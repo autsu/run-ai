@@ -78,7 +78,7 @@ func DbListWorkloadTypeConfigs(ctx context.Context, tenantId uint, permittedScop
 
 	workloadTypeConfigs := []models.ExternalWorkloadTypeConfigView{}
 
-	query := runaidb.DB().WithContext(ctx).
+	query := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(models.ExternalWorkloadTypeConfigView{}.TableName()).
 		Select("DISTINCT ON (id) *").
 		Where("tenant_id = ? OR tenant_id IS NULL", strconv.Itoa(int(tenantId)))
@@ -139,7 +139,7 @@ func dbListWorkloadTypeStatuses(ctx context.Context, workloadTypeIds []string, p
 	errMessage := "Failed to list workload type statuses"
 	dbErr := api.NewError(http.StatusInternalServerError, errMessage, nil)
 
-	query := runaidb.DB().WithContext(ctx).
+	query := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(models.WorkloadTypeStatus{}.TableName()).
 		Where("workload_type_id IN ?", workloadTypeIds)
 
@@ -199,7 +199,7 @@ func DbCountWorkloadTypeConfigsByNameGroup(ctx context.Context, tenantId uint, n
 
 	var count int64
 
-	err := runaidb.DB().WithContext(ctx).
+	err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(models.ExternalWorkloadTypeConfigView{}.TableName()).
 		Where("name = ?", name).
 		Where("\"group\" = ?", group).
@@ -233,7 +233,7 @@ func dbGetWorkloadTypeConfigByFields(ctx context.Context, tenantId uint, byField
 
 	workloadTypeConfig := models.ExternalWorkloadTypeConfigView{}
 
-	query := runaidb.DB().WithContext(ctx).
+	query := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(models.ExternalWorkloadTypeConfigView{}.TableName())
 	for _, byField := range byFields {
 		query = query.Where(fmt.Sprintf("%s = ?", byField.name), byField.value)
@@ -263,7 +263,7 @@ func DbGetWorkloadTypeConfigByIdForScope(ctx context.Context, tenantId uint, wor
 
 	workloadTypeConfig := models.ExternalWorkloadTypeConfig{}
 
-	query := runaidb.DB().WithContext(ctx).
+	query := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(models.ExternalWorkloadTypeConfig{}.TableName()).
 		Where("workload_type_id = ?", workloadTypeId)
 
@@ -291,7 +291,7 @@ func DbListWorkloadTypes(ctx context.Context, filterWorkloadSource *models.Workl
 
 	workloadTypes := []models.WorkloadType{}
 
-	query := runaidb.DB().WithContext(ctx)
+	query := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	if filterWorkloadSource != nil {
 		query = query.Where("source = ?", *filterWorkloadSource)
@@ -347,7 +347,7 @@ func dbGetWorkloadTypeByFields(ctx context.Context, byFields []fieldNameValue) (
 
 	workloadType := models.WorkloadType{}
 
-	query := runaidb.DB().WithContext(ctx).
+	query := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(models.WorkloadType{}.TableName())
 	for _, byField := range byFields {
 		query = query.Where(fmt.Sprintf("%s = ?", byField.name), byField.value)
@@ -368,7 +368,7 @@ func DbCreateWorkloadTypeWithConfig(ctx context.Context, tenantId uint,
 		createFields.WorkloadTypeName, createFields.Group)
 	dbErr := api.NewError(http.StatusInternalServerError, errorMsg, nil)
 
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
@@ -576,7 +576,7 @@ func DbUpdateWorkloadTypeWithConfig(ctx context.Context, tenantId uint, updateFi
 	errorMsg := fmt.Sprintf("Failed to update workload type with config for workloadTypeId <%s>", updateFields.WorkloadTypeId)
 	dbErr := api.NewError(http.StatusInternalServerError, errorMsg, nil)
 
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
@@ -679,7 +679,7 @@ func DbDeleteWorkloadTypeWithConfig(ctx context.Context, tenantId uint, workload
 		workloadTypeId.String(), scopeStr(runaictx.IsManagementTenant(ctx)))
 	dbErr := api.NewError(http.StatusInternalServerError, errorMsg, nil)
 
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
@@ -718,7 +718,7 @@ func DbDeleteWorkloadTypeWithConfig(ctx context.Context, tenantId uint, workload
 }
 
 func DbDoesExternalWorkloadTypeConfigExistForIdForSystemScope(ctx context.Context, workloadTypeId string) (bool, *api.Error) {
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 	count, dbErr := dbCountExternalWorkloadTypeConfigsForIdForScopesInner(ctx, tx, workloadTypeId, true)
 	if dbErr != nil {
 		return false, dbErr
@@ -732,7 +732,7 @@ func DbSyncWorkloadTypeStatuses(
 	workloadTypeStatuses, workloadTypeStatusesToDelete []models.WorkloadTypeStatus, syncDeleted bool) *api.Error {
 	dbErr := api.NewError(http.StatusInternalServerError, "Failed to sync workload type statuses", nil)
 
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 	tx.SavePoint("sp")
@@ -877,7 +877,7 @@ func dbDeleteExternalWorkloadTypeConfig(ctx context.Context, tx orm.DB, tenantId
 
 // DeleteExternalWorkloadTypeConfigsOfTenantId deletes all external workload type configs for a specific tenant
 func DeleteExternalWorkloadTypeConfigsOfTenantId(ctx context.Context, tenantId string) error {
-	_, err := runaidb.DB().WithContext(ctx).
+	_, err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(models.ExternalWorkloadTypeConfig{}.TableName()).
 		Where("tenant_id = ?", tenantId).
 		Delete(&models.ExternalWorkloadTypeConfig{})
@@ -889,7 +889,7 @@ func DeleteExternalWorkloadTypeConfigsOfTenantId(ctx context.Context, tenantId s
 
 // DeleteExternalWorkloadTypeKartasOfTenantId deletes all workload type kartas for a specific tenant
 func DeleteExternalWorkloadTypeKartasOfTenantId(ctx context.Context, tenantId string) error {
-	_, err := runaidb.DB().WithContext(ctx).
+	_, err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(models.WorkloadTypeKarta{}.TableName()).
 		Where("tenant_id = ?", tenantId).
 		Delete(&models.WorkloadTypeKarta{})
@@ -904,7 +904,7 @@ var DeleteExternalWorkloadTypeResourceInterfacesOfTenantId = DeleteExternalWorkl
 
 // DeleteWorkloadTypeStatusesOfTenantId deletes all workload type statuses for a specific tenant
 func DeleteWorkloadTypeStatusesOfTenantId(ctx context.Context, tenantId string) error {
-	_, err := runaidb.DB().WithContext(ctx).Unscoped().
+	_, err := runaidb.DBForContext(ctx).WithContext(ctx).Unscoped().
 		Table(models.WorkloadTypeStatus{}.TableName()).
 		Where("tenant_id = ?", tenantId).
 		Delete(&models.WorkloadTypeStatus{})

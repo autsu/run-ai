@@ -89,7 +89,7 @@ func InitInternalKartas(ctx context.Context) error {
 // another internal func - mainly for tests purposes
 func initInternalKartas(ctx context.Context, kartaConfigs []source.KartaConfiguration) error {
 	existingGroupKinds := map[string]bool{}
-	tx := runaidb.DB().Begin()
+	tx := runaidb.DBForContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 

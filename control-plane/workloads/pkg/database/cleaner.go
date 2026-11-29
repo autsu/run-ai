@@ -44,7 +44,11 @@ const (
 )
 
 func InitGoRoutines(stopCh <-chan struct{}) {
-	client := runaidb.DB()
+	InitGoRoutinesWithContext(context.Background(), stopCh)
+}
+
+func InitGoRoutinesWithContext(ctx context.Context, stopCh <-chan struct{}) {
+	client := runaidb.DBForContext(ctx)
 
 	dbCleanerConf := runai_config.Get[*config.DBCleanerConfig]()
 	serverConf := runai_config.Get[*config.ServerConfig]()
@@ -59,7 +63,7 @@ func InitGoRoutines(stopCh <-chan struct{}) {
 		logging.Warnf("chart_retention_minutes is %d; disabling transient chart cleanup", chartUploadConf.RetentionMinutes)
 	}
 
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(ctx)
 	go func() {
 		<-stopCh
 		cancel()

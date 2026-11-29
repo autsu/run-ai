@@ -12,12 +12,9 @@ import (
 )
 
 func Migrate() error {
-	ctx := context.Background()
+	return MigrateWithContext(context.Background())
+}
 
-	err := ri_migrations.InitInternalKartas(ctx)
-	if err != nil {
-		return err
-	}
-
-	return nil
+func MigrateWithContext(ctx context.Context) error {
+	return ri_migrations.InitInternalKartas(ctx)
 }

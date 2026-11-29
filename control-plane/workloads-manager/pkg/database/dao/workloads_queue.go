@@ -39,7 +39,7 @@ func DbUpdateWorkloadOptimistic(ctx context.Context, record *models.WorkloadsQue
 		models.WorkloadsQueueColumnUpdatedBy:         record.UpdatedBy,
 	}
 
-	rowsAffected, err := runaidb.DB().WithContext(ctx).
+	rowsAffected, err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(models.WorkloadsQueueTableName).
 		Where(fmt.Sprintf("%s = ? AND %s = ? AND %s = ?",
 			models.WorkloadsQueueColumnId,
@@ -66,7 +66,7 @@ func DbUpdateWorkloadOptimistic(ctx context.Context, record *models.WorkloadsQue
 func DbUpsertWorkload(ctx context.Context, qRecord *models.WorkloadsQueueRecord) *api.Error {
 	dbErr := api.NewError(http.StatusServiceUnavailable, fmt.Sprintf("Failed to upsert %s", qRecord.DebugInfo()), nil)
 
-	_, err := runaidb.DB().WithContext(ctx).Table(models.WorkloadsQueueTableName).Save(&qRecord)
+	_, err := runaidb.DBForContext(ctx).WithContext(ctx).Table(models.WorkloadsQueueTableName).Save(&qRecord)
 	if err != nil {
 		logging.WithCtx(runaictx.LoggerHook(ctx)).Errorf("%s: %v", dbErr.Message, err)
 		return dbErr.WithDetails(err)
@@ -84,7 +84,7 @@ func DbGetWorkload(ctx context.Context, workloadId string, permittedScopes *auth
 		ID: workloadId,
 	}
 
-	tx := runaidb.DB().WithContext(ctx).Model(record).Unscoped().Where(&filters)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Model(record).Unscoped().Where(&filters)
 	tx = addPermittedScopesQueries(tx, ctx, permittedScopes)
 
 	if err := tx.First(&record); err != nil {
@@ -100,7 +100,7 @@ func DbListByIdsToMap(ctx context.Context, ids []string, permittedScopes *author
 
 	var records []models.WorkloadsQueueRecord
 
-	tx := runaidb.DB().WithContext(ctx).Model(&models.WorkloadsQueueRecord{}).
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Model(&models.WorkloadsQueueRecord{}).
 		Where(fmt.Sprintf("%s in ?", models.WorkloadsQueueColumnId), ids)
 	tx = addPermittedScopesQueries(tx, ctx, permittedScopes)
 
@@ -128,7 +128,7 @@ func DbListUpdates(ctx context.Context, clusterId string, afterUpdate int64, bul
 		ClusterId: clusterId,
 	}
 
-	_, err := runaidb.DB().WithContext(ctx).
+	_, err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Model(models.WorkloadsQueueRecord{}).
 		Where(&filters).
 		Where(fmt.Sprintf("%s > ?", models.WorkloadsQueueColumnUpdateCount), afterUpdate).
@@ -195,7 +195,7 @@ func listItemsForQuery(ids []string) string {
 func CleanWorkloadsOfScope(ctx context.Context, tenantId int32, clusterId *string, departmentId *string, projectId *string) *api.Error {
 	dbErr := api.NewError(http.StatusServiceUnavailable, fmt.Sprintf("Failed to cleanup records for tenant %d", tenantId), nil)
 
-	tx := runaidb.DB().WithContext(ctx).
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(models.WorkloadsQueueTableName).
 		Where(fmt.Sprintf("%s = ?", models.WorkloadsQueueColumnTenantId), tenantId)
 

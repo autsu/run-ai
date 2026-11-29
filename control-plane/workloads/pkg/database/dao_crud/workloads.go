@@ -44,7 +44,7 @@ func DbUpsertWorkload(ctx context.Context, workload *models_crud.Workload) *api.
 	stored.Spec = gpucompat.LegacyWorkloadSpec(workload.Spec)
 	stored.MasterSpec = gpucompat.LegacyMasterSpec(workload.MasterSpec)
 
-	_, err := runaidb.DB().WithContext(ctx).Table(models_crud.WorkloadsTableName).Save(&stored)
+	_, err := runaidb.DBForContext(ctx).WithContext(ctx).Table(models_crud.WorkloadsTableName).Save(&stored)
 	if err != nil {
 		logging.WithCtx(runaictx.LoggerHook(ctx)).Errorf("Failed to upsert workload %s, err %v", workload.DebugInfo(), err)
 		return dbErr.WithDetails(err)
@@ -64,7 +64,7 @@ func DbUpdateDesiredPhase(ctx context.Context, tenantId uint, workloadType strin
 	updateTime := time.Now()
 	updatedBy := runaictx.GetString(ctx, runaictx.CfSubjectID)
 
-	query := runaidb.DB().WithContext(ctx).Table(models_crud.WorkloadsTableName).
+	query := runaidb.DBForContext(ctx).WithContext(ctx).Table(models_crud.WorkloadsTableName).
 		Where(fmt.Sprintf("%s = ?", models_crud.WorkloadsColumnTenantId), tenantId).
 		Where(fmt.Sprintf("%s = ?", models_crud.WorkloadsColumnId), workloadId)
 
@@ -122,7 +122,7 @@ func DbAddChangeStateRecord(ctx context.Context, workloadType string, workload *
 		crudWorkload.CreatedBy = *updatedBy
 	}
 
-	_, err := runaidb.DB().WithContext(ctx).Table(models_crud.WorkloadsTableName).Save(&crudWorkload)
+	_, err := runaidb.DBForContext(ctx).WithContext(ctx).Table(models_crud.WorkloadsTableName).Save(&crudWorkload)
 	if err != nil {
 		logging.WithCtx(runaictx.LoggerHook(ctx)).Errorf("Failed to add state-change record %s, err %v", crudWorkload.DebugInfo(), err)
 		return nil, dbErr.WithDetails(err)
@@ -138,7 +138,7 @@ func DbGetWorkload(ctx context.Context, tenantId uint, workloadType string, work
 
 	var workload models_crud.Workload
 
-	query := runaidb.DB().WithContext(ctx).
+	query := runaidb.DBForContext(ctx).WithContext(ctx).
 		Model(workload).
 		Unscoped().
 		Where(fmt.Sprintf("%s = ?", models_crud.WorkloadsColumnTenantId), tenantId).
@@ -163,7 +163,7 @@ func DbListUpdates(ctx context.Context, tenantId uint, workloadType string, clus
 
 	var records []models_crud.WorkloadSyncUpdate
 
-	_, err := runaidb.DB().WithContext(ctx).
+	_, err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(models_crud.WorkloadsTableName).
 		Where(fmt.Sprintf("%s = ?", models_crud.WorkloadsColumnTenantId), tenantId).
 		Where(fmt.Sprintf("%s = ?", models_crud.WorkloadsColumnType), workloadType).
@@ -209,7 +209,7 @@ func addPermittedScopesQueries(tx orm.DB, tenantId uint, permittedScopes *author
 func CleanupObsoleteWorkloadUpdates(ctx context.Context, tenantId uint, workloadType string, clusterId string, afterUpdate int64) *api.Error {
 	dbErr := api.NewError(http.StatusServiceUnavailable, fmt.Sprintf("Failed to delete obsolete %s updates for cluster %s", workloadType, clusterId), nil)
 
-	_, err := runaidb.DB().WithContext(ctx).
+	_, err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(models_crud.WorkloadsTableName).
 		Where(fmt.Sprintf("%s = ?", models_crud.WorkloadsColumnTenantId), tenantId).
 		Where(fmt.Sprintf("%s = ?", models_crud.WorkloadsColumnClusterId), clusterId).
@@ -227,7 +227,7 @@ func CleanupObsoleteWorkloadUpdates(ctx context.Context, tenantId uint, workload
 
 // DeleteWorkloadsOfProjectId deletes workloads of a project
 func DeleteWorkloadsOfProjectId(ctx context.Context, tenantId string, clusterId string, projectId string) error {
-	_, err := runaidb.DB().WithContext(ctx).
+	_, err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(models_crud.WorkloadsTableName).
 		Where(fmt.Sprintf("%s = ?", models_crud.WorkloadsColumnTenantId), tenantId).
 		Where(fmt.Sprintf("%s = ?", models_crud.WorkloadsColumnClusterId), clusterId).
@@ -243,7 +243,7 @@ func DeleteWorkloadsOfProjectId(ctx context.Context, tenantId string, clusterId 
 
 // DeleteWorkloadsOfTenantId cleanup workloads of a tenant from the wl-crud
 func DeleteWorkloadsOfTenantId(ctx context.Context, tenantId string) error {
-	_, err := runaidb.DB().WithContext(ctx).
+	_, err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(models_crud.WorkloadsTableName).
 		Where(fmt.Sprintf("%s = ?", models_crud.WorkloadsColumnTenantId), tenantId).
 		Delete(&models_crud.WorkloadSyncUpdate{})
@@ -255,7 +255,7 @@ func DeleteWorkloadsOfTenantId(ctx context.Context, tenantId string) error {
 
 // DeleteWorkloadsOfClusterId cleanup workloads of a cluster from the wl-crud
 func DeleteWorkloadsOfClusterId(ctx context.Context, tenantId string, clusterId string) error {
-	_, err := runaidb.DB().WithContext(ctx).
+	_, err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(models_crud.WorkloadsTableName).
 		Where(fmt.Sprintf("%s = ?", models_crud.WorkloadsColumnTenantId), tenantId).
 		Where(fmt.Sprintf("%s = ?", models_crud.WorkloadsColumnClusterId), clusterId).
@@ -280,7 +280,7 @@ func DeleteWorkloadById(ctx context.Context, id uuid.UUID) error {
 		ID:       id,
 		TenantId: tenantId,
 	}
-	rows, err := runaidb.DB().WithContext(ctx).Unscoped().Model(&workloadCrudRec).Where(workloadCrudRec).Delete(allRecords)
+	rows, err := runaidb.DBForContext(ctx).WithContext(ctx).Unscoped().Model(&workloadCrudRec).Where(workloadCrudRec).Delete(allRecords)
 	if err != nil {
 		return fmt.Errorf("failed to delete workload with id %s in tenant %d. err: %w", id, tenantId, err)
 	} else if rows > 0 {
@@ -307,7 +307,7 @@ func DbSyncWorkloads(
 ) *api.Error {
 	dbErr := api.NewError(http.StatusInternalServerError, "Failed to sync workloads", nil)
 
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 

@@ -18,7 +18,7 @@ import (
 func GetHighestUpdateCount(ctx context.Context) int64 {
 	var currentValue int64
 
-	_, err := runaidb.DB().WithContext(ctx).Table(models.SequenceWorkloadsCrud).Select(models.SequenceLastValue).Scan(&currentValue)
+	_, err := runaidb.DBForContext(ctx).WithContext(ctx).Table(models.SequenceWorkloadsCrud).Select(models.SequenceLastValue).Scan(&currentValue)
 	if err != nil {
 		logging.WithCtx(runaictx.LoggerHook(ctx)).Errorf("failed to get highest update count: %v", err)
 		return 0

@@ -61,7 +61,7 @@ func applyPodsCompletedFilter(query orm.DB, completed string) orm.DB {
 func DbCountPods(ctx context.Context, tenantId uint, deleted bool, filterBy []queryapi.Filter, search string, completed string, permittedScopes *openapi.PermittedScopes) (int64, *api.Error) {
 	dbErr := api.NewError(http.StatusInternalServerError, "Failed to count pods", nil)
 
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	isTenantPermitted := true
 	if permittedScopes != nil {
@@ -146,7 +146,7 @@ func DbListPods(ctx context.Context, tenantId uint, deleted bool, offset int32, 
 ) (interface{}, *api.Error) {
 	dbErr := api.NewError(http.StatusInternalServerError, "Failed to list pods", nil)
 
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	isTenantPermitted := true
 	if permittedScopes != nil {
@@ -226,7 +226,7 @@ func DbListPods(ctx context.Context, tenantId uint, deleted bool, offset int32, 
 func DbGetRevisionPods(ctx context.Context, tenantId uint, revisionId string, deleted bool, offset int32, limit int32, search string) (*[]models.Pod, *api.Error) {
 	dbErr := api.NewError(http.StatusInternalServerError, "Failed to list revision pods", nil)
 
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	pods := &[]models.Pod{}
 
@@ -268,7 +268,7 @@ func DbGetRevisionPods(ctx context.Context, tenantId uint, revisionId string, de
 // resolve the row.
 func DbGetPod(ctx context.Context, tenantId uint, workloadId uuid.UUID, podId uuid.UUID) (*models.Pod, *api.Error) {
 	var pod models.Pod
-	err := runaidb.DB().WithContext(ctx).
+	err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(PodsTableName).
 		Where("pods.tenant_id = ? AND pods.workload_id = ? AND pods.id = ?", tenantId, workloadId, podId).
 		Preload("Containers").
@@ -285,7 +285,7 @@ func DbGetPod(ctx context.Context, tenantId uint, workloadId uuid.UUID, podId uu
 func DbDeletePod(ctx context.Context, tenantId uint, podId uuid.UUID) *api.Error {
 	dbErr := api.NewError(http.StatusInternalServerError, fmt.Sprintf("Failed to delete pod %s", podId), nil)
 
-	_, err := runaidb.DB().WithContext(ctx).
+	_, err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(PodsTableName).
 		Where("tenant_id = ?", tenantId).
 		Delete(&models.Pod{}, podId)
@@ -304,7 +304,7 @@ func DbDeletePod(ctx context.Context, tenantId uint, podId uuid.UUID) *api.Error
 }
 
 func DbUpdatePodsByNodeName(ctx context.Context, tenantId uint, clusterId uuid.UUID, nodeName string, updateNodePodsRequest api.UpdateNodePodsRequest) (int64, *api.Error) {
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	updates := map[string]any{}
 	if updateNodePodsRequest.NetworkTopologyLabelValues != nil {
@@ -333,7 +333,7 @@ func DbUpdatePodsByNodeName(ctx context.Context, tenantId uint, clusterId uuid.U
 func DbUpsertPod(ctx context.Context, pod models.Pod) *api.Error {
 	dbErr := api.NewError(http.StatusInternalServerError, fmt.Sprintf("Failed to upsert pod %s", pod.Name), nil)
 
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	_, err := tx.Table(PodsTableName).Save(&pod)
 	if err != nil {
@@ -358,7 +358,7 @@ func DbSyncPods(ctx context.Context, tenantId uint, projectId string, clusterId 
 		return pods[i].ID.String() < pods[j].ID.String()
 	})
 
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 	tx.SavePoint("sp")
@@ -414,7 +414,7 @@ func DbSyncPods(ctx context.Context, tenantId uint, projectId string, clusterId 
 func DbUpsertContainers(ctx context.Context, containers []models.Container, failedPods []string) *api.Error {
 	dbErr := api.NewError(http.StatusInternalServerError, "Failed to upsert containers", nil)
 
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
@@ -453,7 +453,7 @@ func DbUpsertPodElements(ctx context.Context, podElements []models.PodElement, f
 
 	dbErr := api.NewError(http.StatusInternalServerError, "Failed to upsert pod elements", nil)
 
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
@@ -538,7 +538,7 @@ func getRunningPodsTopologyLca(ctx context.Context, extraWhere string, extraArgs
 
 	args := append([]any{tenantId, workloadId.String()}, extraArgs...)
 	var result pq.StringArray
-	row := runaidb.DB().WithContext(ctx).Raw(sql, args...).Row()
+	row := runaidb.DBForContext(ctx).WithContext(ctx).Raw(sql, args...).Row()
 	if err := row.Scan(&result); err != nil {
 		logging.WithCtx(runaictx.LoggerHook(ctx)).Warnf("Failed to get topology LCA for workload %s: %v", workloadId, err)
 		return nil, api.NewError(http.StatusInternalServerError, fmt.Sprintf("Failed to get topology LCA for workload %s", workloadId), err)
@@ -549,7 +549,7 @@ func getRunningPodsTopologyLca(ctx context.Context, extraWhere string, extraArgs
 
 func DbGetPodClusterId(ctx context.Context, tenantId uint, workloadId string, podId string) (uuid.UUID, *api.Error) {
 	dbErr := api.NewError(http.StatusInternalServerError, fmt.Sprintf("Failed to get clusterId of pod with id %s", podId), nil)
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	pod := &models.Pod{}
 	query := tx.Table(PodsTableName).

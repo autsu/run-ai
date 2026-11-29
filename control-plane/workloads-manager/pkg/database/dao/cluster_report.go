@@ -29,7 +29,7 @@ func DbApplyClusterReport(ctx context.Context, clusterId string, clusterReports 
 
 	tenantId := auth.TenantIdOf(ctx)
 
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)

@@ -34,7 +34,7 @@ const (
 )
 
 func GetPriorities(ctx context.Context, tenantId string, sortOrder string, sortBy string, filterBy []queryapi.Filter) (*[]models.Priority, error) {
-	query := runaidb.DB().WithContext(ctx).
+	query := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(models.PrioritiesTableName).
 		Preload(models.PriorityStatusPreload)
 
@@ -56,7 +56,7 @@ func GetPriorities(ctx context.Context, tenantId string, sortOrder string, sortB
 }
 
 func GetClusterPriorities(ctx context.Context, tenantId string, clusterId string, sortOrder string, sortBy string, filterBy []queryapi.Filter) (*[]models.PriorityClusterView, error) {
-	query := runaidb.DB().WithContext(ctx).
+	query := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(models.PrioritiesClusterViewName).
 		Where("cluster_id = ?", clusterId)
 
@@ -94,7 +94,7 @@ func GetPrioritiesSync(ctx context.Context, tenantId string, source string) (*[]
 
 	priorities := &[]models.Priority{}
 
-	query := runaidb.DB().WithContext(ctx).
+	query := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(models.PrioritiesTableName).
 		Where("tenant_id = ? or scope_type='system'", tenantId).
 		Where("source = ?", source).
@@ -114,7 +114,7 @@ func GetPriorityByName(ctx context.Context, tenantId string, priorityName string
 	dbErr := api.NewError(http.StatusInternalServerError, fmt.Sprintf("Failed to get priority by name %s", priorityName), nil)
 
 	var priority models.Priority
-	err := runaidb.DB().WithContext(ctx).
+	err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Model(&models.Priority{}).
 		Where("deleted_at IS NULL").
 		Where("name = ?", priorityName).
@@ -133,7 +133,7 @@ func GetPriorityById(ctx context.Context, tenantId, priorityId string) (*models.
 	dbErr := api.NewError(http.StatusInternalServerError, errMessage, nil)
 
 	var priority models.Priority
-	err := runaidb.DB().WithContext(ctx).
+	err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Model(&models.Priority{}).
 		Where("deleted_at IS NULL").
 		Where("id = ?", priorityId).
@@ -260,7 +260,7 @@ func deleteClusterPriorityClassesWithExcluded(tx orm.DB, tenantId string, cluste
 func DeletePrioritiesOfTenantId(ctx context.Context, tenantId string) error {
 	// By default, GORM's Delete() method only performs a soft delete if the model has gorm.DeletedAt.
 	// Using .Unscoped() ensures a hard delete, permanently removing the record from the database.
-	_, err := runaidb.DB().WithContext(ctx).Unscoped().
+	_, err := runaidb.DBForContext(ctx).WithContext(ctx).Unscoped().
 		Table(models.PrioritiesTableName).
 		Where("tenant_id = ?", tenantId).
 		Delete(&models.Priority{})
@@ -272,7 +272,7 @@ func DeletePrioritiesOfTenantId(ctx context.Context, tenantId string) error {
 
 // DeletePrioritiesOfClusterId Delete all priorities in a specific tenant
 func DeletePrioritiesOfClusterId(ctx context.Context, tenantId string, clusterId string) error {
-	_, err := runaidb.DB().WithContext(ctx).
+	_, err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(models.PrioritiesTableName).
 		Where("tenant_id = ?", tenantId).
 		Where("scope_type = ?", ClusterScopeType).
@@ -293,7 +293,7 @@ func SyncClusterPrioritiesStatus(
 	clusterPriorityNamesToDelete []string,
 	syncDeleted bool,
 ) ([]string, []string, error) {
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 	tx.SavePoint("sp")
@@ -348,7 +348,7 @@ func SyncRunaiPrioritiesStatus(
 	deletedPriorityIds []string,
 	syncDeleted bool,
 ) ([]string, []string, error) {
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 	tx.SavePoint("sp")

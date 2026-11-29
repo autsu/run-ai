@@ -29,7 +29,7 @@ func DbUpsertWorkloadV2Snapshot(ctx context.Context, snapshot *models_crud.Workl
 	stored.Spec = gpucompat.LegacyWorkloadSpec(snapshot.Spec)
 	stored.MasterSpec = gpucompat.LegacyMasterSpec(snapshot.MasterSpec)
 
-	_, err := runaidb.DB().WithContext(ctx).Table(models_crud.WorkloadV2SnapshotsTableName).Save(&stored)
+	_, err := runaidb.DBForContext(ctx).WithContext(ctx).Table(models_crud.WorkloadV2SnapshotsTableName).Save(&stored)
 	if err != nil {
 		logging.WithCtx(runaictx.LoggerHook(ctx)).Errorf("Failed to upsert V2 workload snapshot %s, err %v", snapshot.ID, err)
 		return dbErr.WithDetails(err)
@@ -49,7 +49,7 @@ func DbGetWorkloadV2Snapshot(ctx context.Context, tenantId uint, workloadType st
 
 	var snapshot models_crud.WorkloadV2Snapshot
 
-	result := runaidb.DB().WithContext(ctx).
+	result := runaidb.DBForContext(ctx).WithContext(ctx).
 		Model(snapshot).
 		Where(fmt.Sprintf("%s = ?", models_crud.WorkloadV2SnapshotsColumnTenantId), tenantId).
 		Where(fmt.Sprintf("%s = ?", models_crud.WorkloadV2SnapshotsColumnId), workloadId).
@@ -72,7 +72,7 @@ func DbGetWorkloadV2Snapshot(ctx context.Context, tenantId uint, workloadType st
 func DbDeleteWorkloadV2Snapshot(ctx context.Context, tenantId uint, workloadId string, permittedScopes *authorization.PermittedScopes) *api.Error {
 	dbErr := api.NewError(http.StatusServiceUnavailable, fmt.Sprintf("Failed to delete V2 workload snapshot %s", workloadId), nil)
 
-	result := runaidb.DB().WithContext(ctx).
+	result := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(models_crud.WorkloadV2SnapshotsTableName).
 		Where(fmt.Sprintf("%s = ?", models_crud.WorkloadV2SnapshotsColumnTenantId), tenantId).
 		Where(fmt.Sprintf("%s = ?", models_crud.WorkloadV2SnapshotsColumnId), workloadId)
@@ -95,7 +95,7 @@ func DbDeleteWorkloadV2Snapshots(ctx context.Context, tenantId uint, workloadIds
 		return nil
 	}
 
-	result := runaidb.DB().WithContext(ctx).
+	result := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(models_crud.WorkloadV2SnapshotsTableName).
 		Where(fmt.Sprintf("%s = ?", models_crud.WorkloadV2SnapshotsColumnTenantId), tenantId).
 		Where(fmt.Sprintf("%s IN ?", models_crud.WorkloadV2SnapshotsColumnId), workloadIds)

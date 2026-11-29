@@ -19,12 +19,19 @@ import (
 	metrics_pkg "github.com/dsx-ai-factory/run-ai/runai-common-packages/metrics"
 	runaimetrics "github.com/dsx-ai-factory/run-ai/runai-common-packages/metrics/http"
 	runaictx "github.com/dsx-ai-factory/run-ai/runai-common-packages/runaictx/http"
+	"github.com/dsx-ai-factory/run-ai/runai-common-packages/runaidb"
 	tracing "github.com/dsx-ai-factory/run-ai/runai-common-packages/tracing/http"
 	"github.com/go-chi/chi/v5"
+	"net/http"
 )
 
 // CreateRouter sets up the HTTP router with all workloads-service routes and middleware.
 func CreateRouter() chi.Router {
+	return CreateRouterWithDatabase(nil)
+}
+
+// CreateRouterWithDatabase builds the standard API using the supplied service database.
+func CreateRouterWithDatabase(database *runaidb.Instance) chi.Router {
 	tenantSettingsClient := clients.NewTenantSettingsClient(runai_config.Get[*config.ServicesConfig]().TempBackendSettingsUrl)
 
 	setting_cache.RegisterAdvancedGpuMetricsStore()
@@ -86,6 +93,13 @@ func CreateRouter() chi.Router {
 	settingsApiService := services.NewSettingsService()
 	settingsApiController := api.NewSettingsAPIController(settingsApiService)
 	router := api.NewRouter()
+	if database != nil {
+		router.Use(func(next http.Handler) http.Handler {
+			return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				next.ServeHTTP(w, r.WithContext(runaidb.WithInstance(r.Context(), database)))
+			})
+		})
+	}
 
 	router.Group(func(router chi.Router) {
 		api.AddRoutes(router, HealthAPIController)

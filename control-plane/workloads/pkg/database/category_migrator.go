@@ -272,10 +272,14 @@ func (m *CategoryMigrator) Run(ctx context.Context) error {
 }
 
 func InitCategoryMigrator(stopCh <-chan struct{}) {
-	ctx, cancel := context.WithTimeout(context.Background(), RunTimeout)
+	InitCategoryMigratorWithContext(context.Background(), stopCh)
+}
+
+func InitCategoryMigratorWithContext(ctx context.Context, stopCh <-chan struct{}) {
+	ctx, cancel := context.WithTimeout(ctx, RunTimeout)
 	go func() {
 		defer cancel()
-		client := runaidb.DB()
+		client := runaidb.DBForContext(ctx)
 
 		migrator := NewCategoryMigrator(client, defaultBatchSize, defaultSleep, stopCh)
 		err := migrator.Run(ctx)

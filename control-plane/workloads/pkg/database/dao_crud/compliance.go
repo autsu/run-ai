@@ -38,7 +38,7 @@ func (pi *PolicyInfo) WorkloadAndReplicaType() string {
 }
 
 func UpsertPolicyComplianceOfTemplate(ctx context.Context, templateId string, whichPolicy PolicyInfo, reason []api.ComplianceInfoReason) *api.Error {
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	record := models_crud.PolicyComplianceRecord{
 		TenantId:     whichPolicy.TenantId,
@@ -67,7 +67,7 @@ func UpsertPolicyComplianceOfTemplate(ctx context.Context, templateId string, wh
 }
 
 func ListPolicyComplianceOfTemplates(ctx context.Context, assetIds []string, whichPolicy PolicyInfo) ([]models_crud.PolicyComplianceRecord, *api.Error) {
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	//
 	//    remove from policy compliance all the entries of this policy that their policy time is different

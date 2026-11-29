@@ -13,15 +13,29 @@ import (
 	logginghttp "github.com/dsx-ai-factory/run-ai/runai-common-packages/logging/http"
 	runaimetrics "github.com/dsx-ai-factory/run-ai/runai-common-packages/metrics/http"
 	runaictx "github.com/dsx-ai-factory/run-ai/runai-common-packages/runaictx/http"
+	"github.com/dsx-ai-factory/run-ai/runai-common-packages/runaidb"
 	tracing "github.com/dsx-ai-factory/run-ai/runai-common-packages/tracing/http"
 	"github.com/go-chi/chi/v5"
+	"net/http"
 )
 
 func CreateRouter() chi.Router {
+	return CreateRouterWithDatabase(nil)
+}
+
+// CreateRouterWithDatabase builds the standard API using the supplied service database.
+func CreateRouterWithDatabase(database *runaidb.Instance) chi.Router {
 	healthApiService := services.NewHealthApiService()
 	healthApiController := api.NewHealthAPIController(healthApiService)
 
 	router := api.NewRouter()
+	if database != nil {
+		router.Use(func(next http.Handler) http.Handler {
+			return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				next.ServeHTTP(w, r.WithContext(runaidb.WithInstance(r.Context(), database)))
+			})
+		})
+	}
 
 	settingsService := services.NewSettingsService()
 	settingsController := api.NewSettingsAPIController(settingsService)

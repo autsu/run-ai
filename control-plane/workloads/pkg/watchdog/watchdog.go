@@ -6,6 +6,7 @@
 package watchdog
 
 import (
+	"context"
 	"fmt"
 	runai_config "github.com/dsx-ai-factory/run-ai/runai-common-packages/config"
 	"time"
@@ -25,8 +26,12 @@ const (
 
 // InitGoRoutines initializes all go routines for watchdog
 func InitGoRoutines(stopCh <-chan struct{}) {
+	InitGoRoutinesWithContext(context.Background(), stopCh)
+}
+
+func InitGoRoutinesWithContext(ctx context.Context, stopCh <-chan struct{}) {
 	conf := runai_config.Get[*config.WatchDog]()
-	client := runaidb.DB()
+	client := runaidb.DBForContext(ctx)
 	initWatchDog(stopCh, client, conf)
 }
 

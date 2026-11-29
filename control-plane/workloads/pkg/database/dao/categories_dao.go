@@ -24,7 +24,7 @@ const (
 // DbListCategories retrieves all categories for a given tenant and all system categories
 func DbListCategories(ctx context.Context, tenantId uint) ([]api.WorkloadCategory, *api.Error) {
 	var categories []api.WorkloadCategory
-	query := runaidb.DB().WithContext(ctx).
+	query := runaidb.DBForContext(ctx).WithContext(ctx).
 		Model(&models.WorkloadsCategory{}).
 		Where("deleted_at IS NULL").
 		Where(fmt.Sprintf("(scope_type = '%s' OR %s = ?)", api.SCOPETYPE_SYSTEM, TenantIdColumn), tenantId)
@@ -42,7 +42,7 @@ func DbGetCategoryByName(ctx context.Context, tenantId uint, categoryName string
 	dbErr := api.NewError(http.StatusInternalServerError, fmt.Sprintf("Failed to get category by name %s", categoryName), nil)
 
 	var category api.WorkloadCategory
-	err := runaidb.DB().WithContext(ctx).
+	err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Model(&models.WorkloadsCategory{}).
 		Where("deleted_at IS NULL").
 		Where("name = ?", categoryName).
@@ -61,7 +61,7 @@ func DbGetCategoryByName(ctx context.Context, tenantId uint, categoryName string
 // DbGetCategoryById retrieves a category by its ID
 func DbGetCategoryById(ctx context.Context, tenantId uint, categoryId string) (*api.WorkloadCategory, *api.Error) {
 	var category api.WorkloadCategory
-	err := runaidb.DB().WithContext(ctx).
+	err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Model(&models.WorkloadsCategory{}).
 		Where("deleted_at IS NULL").
 		Where("id = ?", categoryId).

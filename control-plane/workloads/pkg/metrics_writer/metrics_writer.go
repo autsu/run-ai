@@ -65,7 +65,7 @@ func InitGoRoutines(ctx context.Context, stopCh <-chan struct{}) {
 
 func updateRunningWorkloadPerTenant(ctx context.Context, conf *config.MetricsWriter, intervalSeconds int) {
 	logging.WithCtx(runaictx.LoggerHook(ctx)).Infof("update running workload per tenant")
-	db := runaidb.DB()
+	db := runaidb.DBForContext(ctx)
 	tenantIds, err := getTenantsWithRunningWorkloads(ctx, db)
 	if err != nil {
 		logging.WithCtx(runaictx.LoggerHook(ctx)).Errorf("failed to get tenants, err %v", err)

@@ -36,7 +36,7 @@ const (
 func DbSyncEvents(ctx context.Context, events []models.Event) *api.Error {
 	dbErr := api.NewError(http.StatusInternalServerError, "Failed to sync events", nil)
 
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	if len(events) > 0 {
 		_, err := tx.Table(EventsTableName).Clauses(clause.OnConflict{DoNothing: true}).Create(&events)
@@ -59,7 +59,7 @@ func dbGetWorkloadOrRevisionEvents[T any](ctx context.Context, tenantId uint, wo
 		return &[]T{}, dbErr
 	}
 
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	events := &[]T{}
 
@@ -114,7 +114,7 @@ func dbGetWorkloadOrRevisionHistoryRecords[T any](ctx context.Context, tenantId 
 		return &[]T{}, dbErr
 	}
 
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	historyRecords := &[]T{}
 
@@ -187,7 +187,7 @@ func DbGetRevisionHistoryRecords(ctx context.Context, tenantId uint, revisionId 
 func DbGetTenantWorkloadPhaseHistoryRecords(ctx context.Context, tenantId string, createdAfter time.Time) (*[]models.WorkloadPhasesView, *api.Error) {
 	dbErr := api.NewError(http.StatusInternalServerError, "Failed to list tenant workloads phase history records", nil)
 
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	phasesRecords := &[]models.WorkloadPhasesView{}
 
@@ -208,7 +208,7 @@ func DbGetTenantWorkloadPhaseHistoryRecords(ctx context.Context, tenantId string
 func DbGetTimeoutEventsWithReason(ctx context.Context, tenantId string, reason string, createdAfter time.Time) (*[]models.TimeoutEventsOfWorkloadView, *api.Error) {
 	dbErr := api.NewError(http.StatusInternalServerError, "Failed to list tenant events with reason", nil)
 
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	events := &[]models.TimeoutEventsOfWorkloadView{}
 
@@ -229,7 +229,7 @@ func DbGetTimeoutEventsWithReason(ctx context.Context, tenantId string, reason s
 func DbDeleteWorkloadEventsOfClusterId(ctx context.Context, tenantId string, clusterId string) error {
 	// By default, GORM's Delete() method only performs a soft delete if the model has gorm.DeletedAt.
 	// Using .Unscoped() ensures a hard delete, permanently removing the record from the database.
-	_, err := runaidb.DB().WithContext(ctx).Unscoped().
+	_, err := runaidb.DBForContext(ctx).WithContext(ctx).Unscoped().
 		Table(EventsTableName).
 		Where("tenant_id = ?", tenantId).
 		Where("cluster_id = ?", clusterId).
@@ -244,7 +244,7 @@ func DbDeleteWorkloadEventsOfClusterId(ctx context.Context, tenantId string, clu
 func DbDeleteWorkloadEventsOfTenantId(ctx context.Context, tenantId string) error {
 	// By default, GORM's Delete() method only performs a soft delete if the model has gorm.DeletedAt.
 	// Using .Unscoped() ensures a hard delete, permanently removing the record from the database.
-	_, err := runaidb.DB().WithContext(ctx).Unscoped().
+	_, err := runaidb.DBForContext(ctx).WithContext(ctx).Unscoped().
 		Table(EventsTableName).
 		Where("tenant_id = ?", tenantId).
 		Delete(&models.Event{})

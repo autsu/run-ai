@@ -30,7 +30,7 @@ func DbGetSyncStatus(ctx context.Context, workloadId string) (*models.SyncStatus
 		TenantId:   auth.TenantIdOf(ctx),
 	}
 
-	if err := runaidb.DB().WithContext(ctx).Model(record).Unscoped().Where(&filters).First(&record); err != nil {
+	if err := runaidb.DBForContext(ctx).WithContext(ctx).Model(record).Unscoped().Where(&filters).First(&record); err != nil {
 		logging.WithCtx(runaictx.LoggerHook(ctx)).Errorf("%s: %v", dbErr.Message, err)
 		return nil, dbErr.WithDetails(err)
 	}
@@ -43,7 +43,7 @@ func DbUpdateSentToAgent(ctx context.Context, clusterId string, updates api.Work
 
 	tenantId := auth.TenantIdOf(ctx)
 
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
@@ -108,7 +108,7 @@ func DbUpdateSentToAgent(ctx context.Context, clusterId string, updates api.Work
 func CleanSyncStatusOfScope(ctx context.Context, tenantId int32, clusterId *string, departmentId *string, projectId *string) *api.Error {
 	dbErr := api.NewError(http.StatusServiceUnavailable, fmt.Sprintf("Failed to cleanup status info record for tenant %d", tenantId), nil)
 
-	tx := runaidb.DB().WithContext(ctx).
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(models.SyncStatusTableName).
 		Where(fmt.Sprintf("%s = ?", models.SyncStatusColumnTenantId), tenantId)
 

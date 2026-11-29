@@ -21,7 +21,7 @@ import (
 )
 
 func CreateApplicationChartUpload(ctx context.Context, upload *models.ApplicationChartUpload, filename string) *api.Error {
-	if _, err := runaidb.DB().WithContext(ctx).Create(upload); err != nil {
+	if _, err := runaidb.DBForContext(ctx).WithContext(ctx).Create(upload); err != nil {
 		logging.WithCtx(runaictx.LoggerHook(ctx)).Errorf("Failed to store chart %q (id %s): %v", filename, upload.ID, err)
 		return api.NewError(http.StatusServiceUnavailable, fmt.Sprintf("Failed to store chart %q", filename), nil).WithDetails(err)
 	}
@@ -36,7 +36,7 @@ func GetApplicationChartUploadByID(ctx context.Context, id uuid.UUID, tenantId s
 	var upload models.ApplicationChartUpload
 	// Both fields are always non-zero here (id is a parsed uuid, tenantId comes from the JWT), so
 	// GORM's zero-value omission on struct conditions can't silently drop the tenant scope.
-	err := runaidb.DB().WithContext(ctx).
+	err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Where(&models.ApplicationChartUpload{ID: id, TenantId: tenantId}).
 		First(&upload)
 	if err != nil {

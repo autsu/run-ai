@@ -31,7 +31,7 @@ func DbInsertWorkloadActions(ctx context.Context, records []models.WorkloadActio
 	if len(records) == 0 {
 		return nil
 	}
-	_, err := runaidb.DB().WithContext(ctx).
+	_, err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Clauses(clause.OnConflict{DoNothing: true}).
 		Create(&records)
 	if err != nil {
@@ -55,7 +55,7 @@ func DbInsertRegisteredWorkloadActions(ctx context.Context, records []models.Wor
 		workloadIDs.Add(record.WorkloadID)
 	}
 	var count int64
-	err := runaidb.DB().WithContext(ctx).Unscoped().Model(&models.Workload{}).
+	err := runaidb.DBForContext(ctx).WithContext(ctx).Unscoped().Model(&models.Workload{}).
 		Where("tenant_id = ? AND id IN ?", tenantID, workloadIDs.Keys()).Count(&count)
 	if err != nil {
 		return api.NewError(http.StatusInternalServerError, "Failed to check workload registration", err)
@@ -81,7 +81,7 @@ func DbGetWorkloadActions(ctx context.Context, workloadID uuid.UUID, offset, lim
 	if limit > maxWorkloadActionsLimit {
 		limit = maxWorkloadActionsLimit
 	}
-	query := runaidb.DB().WithContext(ctx).
+	query := runaidb.DBForContext(ctx).WithContext(ctx).
 		Where("tenant_id = ? AND workload_id = ?", tenantID, workloadID).
 		WithEnricher(querydbenrich.Filters(filters))
 	if term := strings.TrimSpace(search); term != "" {
@@ -105,7 +105,7 @@ func DbGetWorkloadActions(ctx context.Context, workloadID uuid.UUID, offset, lim
 }
 
 func DbDeleteWorkloadActionHistoryOfTenantId(ctx context.Context, tenantID string) *api.Error {
-	_, err := runaidb.DB().WithContext(ctx).
+	_, err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Where("tenant_id = ?", tenantID).
 		Delete(&models.WorkloadActionHistory{})
 	if err != nil {
@@ -115,7 +115,7 @@ func DbDeleteWorkloadActionHistoryOfTenantId(ctx context.Context, tenantID strin
 }
 
 func DbDeleteWorkloadActionHistoryOfClusterId(ctx context.Context, tenantID, clusterID string) *api.Error {
-	_, err := runaidb.DB().WithContext(ctx).
+	_, err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Where("tenant_id = ? AND cluster_id = ?", tenantID, clusterID).
 		Delete(&models.WorkloadActionHistory{})
 	if err != nil {

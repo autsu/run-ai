@@ -40,7 +40,7 @@ func DbListPodsWithResourceClaims(ctx context.Context, tenantId uint, workloadId
 		return []models.Pod{}, nil
 	}
 
-	query := runaidb.DB().WithContext(ctx).
+	query := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(PodsTableName).
 		Select("id, name, task, workload_id, resource_claims").
 		Where("tenant_id = ? AND workload_id IN ?", tenantId, workloadIds).
@@ -94,7 +94,7 @@ func DbListWorkloadsReferencingResourceClaimTemplate(ctx context.Context, tenant
 		podsArgs = append(podsArgs, scopeId)
 	}
 
-	query := runaidb.DB().WithContext(ctx).
+	query := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(WorkloadsTableName+" AS w").
 		Select("w.id, w.name, w.type, w.project_id").
 		Unscoped().

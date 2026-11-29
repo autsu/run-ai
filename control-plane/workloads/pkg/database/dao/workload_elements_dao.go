@@ -29,7 +29,7 @@ import (
 func DbUpsertWorkloadsElements(ctx context.Context, tenantID uint, clusterID string, elementsByWorkload map[uuid.UUID][]models.WorkloadElement, failedWorkloads []string) {
 	failedWorkloadsMap := createMapFromSlice(failedWorkloads)
 
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 	tx.SavePoint("sp")
@@ -60,7 +60,7 @@ func DbUpsertWorkloadsElements(ctx context.Context, tenantID uint, clusterID str
 // DbUpsertWorkloadElements syncs structure elements for a single workload.
 // Elements are immutable — new ones are inserted, removed ones are deleted, existing ones are skipped.
 func DbUpsertWorkloadElements(ctx context.Context, tenantID uint, clusterID string, workloadID uuid.UUID, elements []models.WorkloadElement) *api.Error {
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
@@ -84,7 +84,7 @@ func DbUpsertWorkloadElements(ctx context.Context, tenantID uint, clusterID stri
 func DbGetWorkloadElements(ctx context.Context, tenantID uint, workloadID uuid.UUID, offset int32, limit int32) ([]models.WorkloadElement, *api.Error) {
 	dbErr := api.NewError(http.StatusInternalServerError, fmt.Sprintf("Failed to get elements for workload %s", workloadID), nil)
 	var elements []models.WorkloadElement
-	query := runaidb.DB().WithContext(ctx).
+	query := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(models.WorkloadElementsTableName).
 		Where("tenant_id = ?", tenantID).
 		Where("workload_id = ?", workloadID).
@@ -108,7 +108,7 @@ func DbGetWorkloadElements(ctx context.Context, tenantID uint, workloadID uuid.U
 func DbCountWorkloadElements(ctx context.Context, tenantID uint, workloadID uuid.UUID) (int64, *api.Error) {
 	dbErr := api.NewError(http.StatusInternalServerError, fmt.Sprintf("Failed to count elements for workload %s", workloadID), nil)
 	var count int64
-	err := runaidb.DB().WithContext(ctx).
+	err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(models.WorkloadElementsTableName).
 		Where("tenant_id = ?", tenantID).
 		Where("workload_id = ?", workloadID).
@@ -124,7 +124,7 @@ func DbCountWorkloadElements(ctx context.Context, tenantID uint, workloadID uuid
 func DbGetWorkloadElement(ctx context.Context, tenantID uint, workloadID uuid.UUID, elementID string) (*models.WorkloadElement, *api.Error) {
 	dbErr := api.NewError(http.StatusInternalServerError, fmt.Sprintf("Failed to get element %s for workload %s", elementID, workloadID), nil)
 	var element models.WorkloadElement
-	err := runaidb.DB().WithContext(ctx).
+	err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(models.WorkloadElementsTableName).
 		Where("tenant_id = ?", tenantID).
 		Where("workload_id = ?", workloadID).
@@ -144,7 +144,7 @@ func DbGetWorkloadElement(ctx context.Context, tenantID uint, workloadID uuid.UU
 func DbGetElementPods(ctx context.Context, tenantID uint, workloadID uuid.UUID, elementID string) ([]models.Pod, *api.Error) {
 	dbErr := api.NewError(http.StatusInternalServerError, fmt.Sprintf("Failed to get pods for element %s", elementID), nil)
 	var pods []models.Pod
-	err := runaidb.DB().WithContext(ctx).
+	err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Model(&models.Pod{}).
 		Joins("INNER JOIN pod_elements ON pod_elements.pod_id = pods.id").
 		Where("pods.tenant_id = ?", tenantID).

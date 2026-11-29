@@ -20,7 +20,7 @@ const (
 
 func GetHighestUpdateCount(ctx context.Context) (int64, *api.Error) {
 	var currentValue int64
-	rowsAffected, err := runaidb.DB().WithContext(ctx).Table(SequenceWorkloadsCrud).Select(SequenceLastValue).Scan(&currentValue)
+	rowsAffected, err := runaidb.DBForContext(ctx).WithContext(ctx).Table(SequenceWorkloadsCrud).Select(SequenceLastValue).Scan(&currentValue)
 	if err != nil {
 		return 0, api.NewError(http.StatusServiceUnavailable, "failed to read highest update count", err).WithDetailsFromDbResult(rowsAffected, err)
 	}

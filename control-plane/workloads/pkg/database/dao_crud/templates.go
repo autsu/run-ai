@@ -33,7 +33,7 @@ import (
 func GetTemplateById(ctx context.Context, tenantId uint, templateId string, permittedScopes *openapi.PermittedScopes) (*models_crud.LoadedTemplate, *api.Error) {
 	dbErr := api.NewError(http.StatusInternalServerError, fmt.Sprintf("failed to get template '%s'", templateId), nil)
 
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	templateUuid, uuidErr := uuid.Parse(templateId)
 	if uuidErr != nil {
@@ -88,7 +88,7 @@ func GetTemplateById(ctx context.Context, tenantId uint, templateId string, perm
 func GetRawTemplateById(ctx context.Context, tenantId uint, templateId string, permittedScopes *openapi.PermittedScopes) (*models_crud.Template, *api.Error) {
 	dbErr := api.NewError(http.StatusInternalServerError, fmt.Sprintf("failed to get template '%s'", templateId), nil)
 
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	templateUuid, uuidErr := uuid.Parse(templateId)
 	if uuidErr != nil {
@@ -128,7 +128,7 @@ func GetRawTemplateById(ctx context.Context, tenantId uint, templateId string, p
 func CreateTemplate(ctx context.Context, rec *models_crud.Template, templateAssets []models_crud.TemplateAssets) *api.Error {
 	dbErr := api.NewError(http.StatusInternalServerError, "failed to create template", nil)
 
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
@@ -157,7 +157,7 @@ func CreateTemplate(ctx context.Context, rec *models_crud.Template, templateAsse
 func UpdateTemplate(ctx context.Context, rec *models_crud.Template, templateAssets []models_crud.TemplateAssets) *api.Error {
 	dbErr := api.NewError(http.StatusInternalServerError, fmt.Sprintf("failed to update template '%s'", rec.ID.String()), nil)
 
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
@@ -190,7 +190,7 @@ func UpdateTemplate(ctx context.Context, rec *models_crud.Template, templateAsse
 func DeleteTemplateById(ctx context.Context, tenantId uint, templateId uuid.UUID) *api.Error {
 	dbErr := api.NewError(http.StatusInternalServerError, fmt.Sprintf("failed to delete template '%s'", templateId), nil)
 
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
@@ -230,7 +230,7 @@ func DeleteTemplateById(ctx context.Context, tenantId uint, templateId uuid.UUID
 }
 
 func deleteTemplatesByScope(ctx context.Context, tenantId string, scopeColumn string, scopeValue string) error {
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	tx := db.Begin()
 	committed := false
@@ -320,7 +320,7 @@ func DeleteTemplatesOfTenantId(ctx context.Context, tenantId string) error {
 }
 
 func DeletePresetForTenant(ctx context.Context, tenantId uint, presetTemplateId uuid.UUID) *api.Error {
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	//
 	//   mark the preset as deleted for this tenant
@@ -354,7 +354,7 @@ func ListTemplates(
 ) ([]models_crud.LoadedTemplate, *api.Error) {
 	dbErr := api.NewError(http.StatusInternalServerError, "Failed to list templates", nil)
 
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	query, err := applyFilters(ctx, db, tenantId, permittedScopes, workloadType, filterBy)
 	if err != nil {
@@ -437,7 +437,7 @@ func MakeTemplateNameAndType(Name string, WorkloadType string) TemplateNameAndTy
 func ListPresetTemplates(ctx context.Context) (map[TemplateNameAndType]*models_crud.LoadedTemplate, *api.Error) {
 	dbErr := api.NewError(http.StatusInternalServerError, "Failed to list preset templates", nil)
 
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	templates := make([]models_crud.LoadedTemplate, 0)
 
@@ -474,7 +474,7 @@ func CountTemplates(
 ) (int64, *api.Error) {
 	dbErr := api.NewError(http.StatusInternalServerError, "Failed to count templates", nil)
 
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	query, err := applyFilters(ctx, db, tenantId, permittedScopes, nil, filterBy)
 	if err != nil {
@@ -581,7 +581,7 @@ func ListTemplatesByAssetId(ctx context.Context, tenantId uint, assetId string) 
 
 	templates := make([]models_crud.LoadedTemplate, 0)
 
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	joinQuery := fmt.Sprintf("JOIN %s ON %s.%s = %s.%s AND %s.%s = %s.%s",
 		models_crud.TemplatesAssetsTableName,
@@ -667,7 +667,7 @@ func filterOutForkedSystemTemplates(query orm.DB, tenantId uint) orm.DB {
 }
 
 func CheckTemplateNameAvailability(ctx context.Context, tenantId uint, templateName string, scopeType string, scopeId string, templateId *string) (bool, *api.Error) {
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	nameValidationQuery, err := getTemplateNameValidationQuery(ctx, tenantId, scopeType, scopeId)
 	if err != nil {

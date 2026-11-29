@@ -82,7 +82,7 @@ func NewWorkloadsDao(conf *config.ServerConfig) *WorkloadsDao {
 func (w *WorkloadsDao) DbDeleteWorkload(ctx context.Context, tenantId uint, workloadId uuid.UUID) *api.Error {
 	dbErr := api.NewError(http.StatusInternalServerError, fmt.Sprintf("Failed to delete workload %s", workloadId), nil)
 
-	_, err := runaidb.DB().WithContext(ctx).
+	_, err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(WorkloadsTableName).
 		Where("tenant_id = ?", tenantId).
 		Delete(&models.Workload{}, workloadId)
@@ -97,7 +97,7 @@ func (w *WorkloadsDao) DbDeleteWorkload(ctx context.Context, tenantId uint, work
 func (w *WorkloadsDao) DbUpsertWorkload(ctx context.Context, workload models.Workload) *api.Error {
 	dbErr := api.NewError(http.StatusInternalServerError, fmt.Sprintf("Failed to upsert workload %s", workload.Name), nil)
 
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	query := tx.Table(WorkloadsTableName)
 
@@ -123,7 +123,7 @@ func (w *WorkloadsDao) DbUpsertWorkloadFull(ctx context.Context, tenantID uint, 
 	workload models.Workload, children []models.WorkloadChild, elements []models.WorkloadElement) *api.Error {
 	dbErr := api.NewError(http.StatusInternalServerError, fmt.Sprintf("Failed to upsert workload %s", workload.Name), nil)
 
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
@@ -192,7 +192,7 @@ func DbUpdateWorkloadPhaseWithResult(ctx context.Context, tenantId uint, workloa
 
 	dbErr := api.NewError(http.StatusInternalServerError, fmt.Sprintf("Failed to update workload %s phase", workloadId), nil)
 
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	var deletedAt gorm.DeletedAt
 	if workloadPhase.SoftDelete {
@@ -222,7 +222,7 @@ func DbUpdateWorkloadPhaseWithResult(ctx context.Context, tenantId uint, workloa
 func (w *WorkloadsDao) DbCreateInternalWorkload(ctx context.Context, workload models.Workload, workloadInternalFields models.InternalCreatedWorkload) *api.Error {
 	dbErr := api.NewError(http.StatusInternalServerError, fmt.Sprintf("Failed to upsert workload %s", workload.Name), nil)
 
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
@@ -294,7 +294,7 @@ func (w *WorkloadsDao) DbUpdateWorkloadConnectionMetadata(
 	}
 
 	dbErr := api.NewError(http.StatusInternalServerError, fmt.Sprintf("Failed to update workload %s connection metadata", workloadId.String()), nil)
-	rowsAffected, err := runaidb.DB().
+	rowsAffected, err := runaidb.DBForContext(ctx).
 		WithContext(ctx).
 		Table(WorkloadsTableName).
 		Where("id = ?", workloadId).
@@ -319,7 +319,7 @@ func (w *WorkloadsDao) DbGetWorkloadAdditionalFields(ctx context.Context, tenant
 	dbErr := api.NewError(http.StatusInternalServerError, fmt.Sprintf("Failed to get additional fields of workload %s", workloadId), nil)
 	workload := &models.Workload{}
 
-	err := runaidb.DB().
+	err := runaidb.DBForContext(ctx).
 		WithContext(ctx).
 		Table(WorkloadsTableName).
 		Select(WorkloadsColumnAdditionalFields).
@@ -341,7 +341,7 @@ func (w *WorkloadsDao) DbCountWorkloads(ctx context.Context, tenantId uint, perm
 	deleted bool, filterBy []queryapi.Filter, search string, precise bool, countFromTable bool) (int64, *api.Error) {
 	dbErr := api.NewError(http.StatusInternalServerError, "Failed to count workloads", nil)
 
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	viewNameToFetchFrom := w.view
 	if countFromTable {
@@ -468,7 +468,7 @@ func (w *WorkloadsDao) buildAndExecuteRankingCountQuery(
 		GROUP BY %s
 	`, orgUnitColumn, runningFilter, pendingFilter, w.view, orgUnitColumn, inClause, orgUnitColumn)
 
-	query := runaidb.DB().WithContext(ctx).Raw(sql, params...)
+	query := runaidb.DBForContext(ctx).WithContext(ctx).Raw(sql, params...)
 
 	if orgUnitType == "department" {
 		return w.executeRankingCountQueryForDepartments(ctx, query, dbErr)
@@ -554,7 +554,7 @@ func (w *WorkloadsDao) DbGetWorkloads(
 ) (*[]models.WorkloadView, *api.Error) {
 	dbErr := api.NewError(http.StatusInternalServerError, "Failed to list workloads", nil)
 
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	workloads := &[]models.WorkloadView{}
 
@@ -616,7 +616,7 @@ func (w *WorkloadsDao) DbGetWorkloadsSlim(
 ) (*[]models.WorkloadSlim, *api.Error) {
 	dbErr := api.NewError(http.StatusInternalServerError, "Failed to list workloads", nil)
 
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	workloads := &[]models.WorkloadSlim{}
 
@@ -667,7 +667,7 @@ func (w *WorkloadsDao) DbSyncWorkloads(
 ) ([]string, []string, []string, *api.Error) {
 	dbErr := api.NewError(http.StatusInternalServerError, "Failed to sync workloads", nil)
 
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 	tx.SavePoint("sp")
@@ -810,7 +810,7 @@ func omitWorkloadsEmptyStaticFields(query orm.DB, workload models.Workload) orm.
 func (w *WorkloadsDao) DbUpsertWorkloadsChildren(ctx context.Context, workloadsChildren []models.WorkloadChild, failedWorkloads []string) *api.Error {
 	dbErr := api.NewError(http.StatusInternalServerError, "Failed to create workloads children", nil)
 
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
@@ -923,7 +923,7 @@ func (w *WorkloadsDao) buildTelemetryQuery(
 	phases []api.Phase,
 	filterBy []queryapi.Filter,
 ) orm.DB {
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 	query := tx.Table(w.view).
 		Where("tenant_id = ?", tenantId).
 		Where("deleted_at IS NULL").
@@ -1071,7 +1071,7 @@ func (w *WorkloadsDao) DbGetIdleAllocatedGpus(
 func (w *WorkloadsDao) DbGetWorkloadPhase(ctx context.Context, tenantId uint, clusterId *string, workloadId string) (api.Phase, *api.Error) {
 	dbErr := api.NewError(http.StatusInternalServerError, fmt.Sprintf("Failed to get workload %s phase", workloadId), nil)
 
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	workload := models.Workload{}
 
@@ -1095,7 +1095,7 @@ func (w *WorkloadsDao) DbGetWorkloadPhase(ctx context.Context, tenantId uint, cl
 
 func (w *WorkloadsDao) DbGetChildren(ctx context.Context, workloadId uuid.UUID, childTypes *[]string) (*[]models.WorkloadChild, *api.Error) {
 	dbErr := api.NewError(http.StatusInternalServerError, fmt.Sprintf("Failed to get children of workload %s with childTypes %v", workloadId, childTypes), nil)
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	children := &[]models.WorkloadChild{}
 	query := tx.
@@ -1117,7 +1117,7 @@ func (w *WorkloadsDao) DbGetChildren(ctx context.Context, workloadId uuid.UUID, 
 
 func (w *WorkloadsDao) DbGetWorkloadClusterId(ctx context.Context, tenantId uint, workloadId string) (uuid.UUID, *api.Error) {
 	dbErr := api.NewError(http.StatusInternalServerError, fmt.Sprintf("Failed to get clusterId of workload with id %s", workloadId), nil)
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	workload := &models.Workload{}
 	query := tx.Table(WorkloadsTableName).
@@ -1142,7 +1142,7 @@ func (w *WorkloadsDao) DbGetWorkloadScope(ctx context.Context, tenantId uint, wo
 	dbErr := api.NewError(http.StatusInternalServerError, fmt.Sprintf("Failed to get workload %s", workloadId), nil)
 
 	workload := &models.Workload{}
-	err := runaidb.DB().WithContext(ctx).
+	err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(WorkloadsTableName).
 		Select("cluster_id, project_id, department_id, namespace").
 		Where("tenant_id = ?", tenantId).
@@ -1198,7 +1198,7 @@ func GetWorkloadViewFromDb(ctx context.Context, workloadId string) (*models.Work
 func dbGetWorkload(ctx context.Context, tenantId uint, workloadId uuid.UUID) (*models.WorkloadView, *api.Error) {
 	dbErr := api.NewError(http.StatusInternalServerError, fmt.Sprintf("Failed to get workload %s", workloadId), nil)
 
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	workload := &models.WorkloadView{}
 	err := tx.
@@ -1229,7 +1229,7 @@ func dbGetWorkloads(ctx context.Context, tenantId uint, workloadIds []uuid.UUID,
 		return nil, api.NewError(http.StatusBadRequest, fmt.Sprintf("Maximum of 100 ids can be queried at once, got %d", len(workloadIds)), nil)
 	}
 
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	workloads := []*models.WorkloadView{}
 	query := tx.
@@ -1258,7 +1258,7 @@ func dbGetWorkloads(ctx context.Context, tenantId uint, workloadIds []uuid.UUID,
 func DeleteWorkloadsOfClusterId(ctx context.Context, tenantId string, clusterId string) error {
 	// By default, GORM's Delete() method only performs a soft delete if the model has gorm.DeletedAt.
 	// Using .Unscoped() ensures a hard delete, permanently removing the record from the database.
-	_, err := runaidb.DB().WithContext(ctx).Unscoped().
+	_, err := runaidb.DBForContext(ctx).WithContext(ctx).Unscoped().
 		Table(WorkloadsTableName).
 		Where(fmt.Sprintf("%s = ?", WorkloadsColumnTenantId), tenantId).
 		Where(fmt.Sprintf("%s = ?", WorkloadsColumnClusterId), clusterId).
@@ -1273,7 +1273,7 @@ func DeleteWorkloadsOfClusterId(ctx context.Context, tenantId string, clusterId 
 func DeleteWorkloadsOfTenantId(ctx context.Context, tenantId string) error {
 	// By default, GORM's Delete() method only performs a soft delete if the model has gorm.DeletedAt.
 	// Using .Unscoped() ensures a hard delete, permanently removing the record from the database.
-	_, err := runaidb.DB().WithContext(ctx).Unscoped().
+	_, err := runaidb.DBForContext(ctx).WithContext(ctx).Unscoped().
 		Table(WorkloadsTableName).
 		Where(fmt.Sprintf("%s = ?", WorkloadsColumnTenantId), tenantId).
 		Delete(&models.Workload{})

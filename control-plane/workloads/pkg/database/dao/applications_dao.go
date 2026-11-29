@@ -30,7 +30,7 @@ import (
 const UniqueApplicationConstraint = "applications_unique"
 
 func SyncClusterApplications(ctx context.Context, tenantId string, clusterId uuid.UUID, applicationsForUpsert []models.Application, applicationIdsForDelete []string, syncDeleted bool) ([]string, []string, error) {
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 	tx.SavePoint("sp")
@@ -180,7 +180,7 @@ func GetApplications(
 	search string,
 	verboseView bool,
 ) (*[]models.ApplicationView, error) {
-	query := runaidb.DB().WithContext(ctx)
+	query := runaidb.DBForContext(ctx).WithContext(ctx)
 	if verboseView {
 		query = query.Table(models.ApplicationViewName)
 	} else {
@@ -253,7 +253,7 @@ func CountApplications(
 	filterBy []queryapi.Filter,
 	search string,
 ) (int64, error) {
-	query := runaidb.DB().WithContext(ctx).
+	query := runaidb.DBForContext(ctx).WithContext(ctx).
 		Model(&models.Application{}).
 		Where(fmt.Sprintf("%s = ?", models.ApplicationColumnTenantId), tenantId)
 
@@ -281,7 +281,7 @@ func CountApplications(
 
 func GetApplicationById(ctx context.Context, tenantId string, applicationId uuid.UUID, permittedScopes *openapi.PermittedScopes) (*models.ApplicationView, error) {
 	var application models.ApplicationView
-	query := runaidb.DB().WithContext(ctx).
+	query := runaidb.DBForContext(ctx).WithContext(ctx).
 		Model(&models.ApplicationView{}).
 		Where("tenant_id = ?", tenantId).
 		Where("id = ?", applicationId)
@@ -299,7 +299,7 @@ func GetApplicationById(ctx context.Context, tenantId string, applicationId uuid
 }
 
 func CreateApplication(ctx context.Context, application *models.Application, spec *api.AiApplicationSpec, desiredPhase *string) *api.Error {
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
@@ -337,7 +337,7 @@ func MarkApplicationsAsDeleting(ctx context.Context, tenantId string, applicatio
 	if len(applicationIds) == 0 {
 		return nil
 	}
-	_, err := runaidb.DB().WithContext(ctx).
+	_, err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Model(&models.Application{}).
 		Where(&models.Application{TenantId: tenantId}).
 		Where(fmt.Sprintf("%s IN ?", models.ApplicationColumnId), applicationIds).
@@ -359,7 +359,7 @@ func MarkApplicationsAsDeleting(ctx context.Context, tenantId string, applicatio
 func ListApplicationUpdates(ctx context.Context, tenantId string, clusterId string, afterUpdate int64, bulkSize int) ([]models.ApplicationSyncUpdate, *api.Error) {
 	var records []models.ApplicationSyncUpdate
 
-	err := runaidb.DB().WithContext(ctx).
+	err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(fmt.Sprintf("%s AS s", models.ApplicationCrudSyncTableName)).
 		Select("a.id, a.created_at, a.created_by, a.name, a.source, a.type, a.tenant_id, a.cluster_id, a.department_id, a.project_id, a.project_name, a.actual_phase, s.spec, s.desired_phase, s.update_count").
 		Joins(fmt.Sprintf("JOIN %s AS a ON s.%s = a.%s AND (a.%s IS NULL OR s.%s = ?)",
@@ -386,7 +386,7 @@ func ListApplicationUpdates(ctx context.Context, tenantId string, clusterId stri
 
 func GetApplicationsHighestUpdateCount(ctx context.Context) (int64, *api.Error) {
 	var currentValue int64
-	_, err := runaidb.DB().WithContext(ctx).Table(models.ApplicationCrudSyncSequence).Select(models.ApplicationCrudSyncSequenceLastVal).Scan(&currentValue)
+	_, err := runaidb.DBForContext(ctx).WithContext(ctx).Table(models.ApplicationCrudSyncSequence).Select(models.ApplicationCrudSyncSequenceLastVal).Scan(&currentValue)
 	if err != nil {
 		return 0, api.NewError(http.StatusServiceUnavailable, "failed to read highest application update count", err)
 	}
@@ -399,7 +399,7 @@ func UpdateApplicationSyncMessage(ctx context.Context, tenantId string, clusterI
 	if err != nil {
 		return api.NewError(http.StatusBadRequest, fmt.Sprintf("invalid application id: %s", applicationId), err)
 	}
-	_, err = runaidb.DB().WithContext(ctx).
+	_, err = runaidb.DBForContext(ctx).WithContext(ctx).
 		Model(&models.Application{}).
 		Where(&models.Application{
 			BaseModel: dbmodels.BaseModel{ID: appUUID},
@@ -417,7 +417,7 @@ func UpdateApplicationSyncMessage(ctx context.Context, tenantId string, clusterI
 }
 
 func UpdateCrudSyncDesiredPhase(ctx context.Context, tenantId string, applicationId uuid.UUID, desiredPhase string) *api.Error {
-	_, err := runaidb.DB().WithContext(ctx).
+	_, err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Model(&models.ApplicationCrudSync{}).
 		Where(&models.ApplicationCrudSync{
 			ApplicationId: applicationId,
@@ -440,7 +440,7 @@ func UpdateCrudSyncDesiredPhase(ctx context.Context, tenantId string, applicatio
 // the delete instruction on its next poll — this handles the race where the
 // agent already picked up the create but hasn't reported back yet.
 func DeleteApplicationImmediate(ctx context.Context, tenantId string, applicationId uuid.UUID) *api.Error {
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
@@ -466,7 +466,7 @@ func DeleteApplicationImmediate(ctx context.Context, tenantId string, applicatio
 }
 
 func CleanupApplicationCrudSync(ctx context.Context, tenantId string, clusterId string, afterUpdate int64) *api.Error {
-	_, err := runaidb.DB().WithContext(ctx).
+	_, err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Where(&models.ApplicationCrudSync{
 			TenantId:     tenantId,
 			ClusterId:    clusterId,

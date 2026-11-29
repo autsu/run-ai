@@ -31,7 +31,7 @@ const (
 func DbUpsertRevisionsChildren(ctx context.Context, revisionsChildren []models.RevisionChild, failedRevisions []string) *api.Error {
 	dbErr := api.NewError(http.StatusInternalServerError, "Failed to create revisions children", nil)
 
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
@@ -94,7 +94,7 @@ func omitRevisionsEmptyStaticFields(query orm.DB, revision models.Revision) orm.
 func DbSyncRevisions(ctx context.Context, tenantId uint, clusterId string, projectId string, revisions []models.Revision, to *uuid.UUID, from *uuid.UUID, excludingIds []string) ([]string, []string, *api.Error) {
 	dbErr := api.NewError(http.StatusInternalServerError, "Failed to sync revisions", nil)
 
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 	tx.SavePoint("sp")
@@ -145,7 +145,7 @@ func DbSyncRevisions(ctx context.Context, tenantId uint, clusterId string, proje
 func DbGetWorkloadRevisions(ctx context.Context, tenantId uint, workloadId string, permittedScopes *openapi.PermittedScopes, deleted bool) (*[]models.RevisionView, *api.Error) {
 	dbErr := api.NewError(http.StatusInternalServerError, "Failed to list revisions", nil)
 
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	revisions := &[]models.RevisionView{}
 
@@ -182,7 +182,7 @@ func DbGetWorkloadRevisions(ctx context.Context, tenantId uint, workloadId strin
 func DbCountWorkloadRevisions(ctx context.Context, tenantId uint, workloadId string, permittedScopes *openapi.PermittedScopes, deleted bool) (int64, *api.Error) {
 	dbErr := api.NewError(http.StatusInternalServerError, "Failed to count revisions", nil)
 
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	query := tx.
 		Table(RevisionsViewName).
@@ -213,7 +213,7 @@ func DbCountWorkloadRevisions(ctx context.Context, tenantId uint, workloadId str
 
 func DbGetRevisionChildren(ctx context.Context, revisionId string, childTypes *[]string) (*[]models.RevisionChild, *api.Error) {
 	dbErr := api.NewError(http.StatusInternalServerError, fmt.Sprintf("Failed to get children of revision %s with childTypes %v", revisionId, childTypes), nil)
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	children := &[]models.RevisionChild{}
 	query := tx.
@@ -238,7 +238,7 @@ func DbGetRevision(ctx context.Context, tenantId uint, revisionId string) (*mode
 
 	revision := &models.RevisionView{}
 
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	query := tx.
 		Table(RevisionsViewName).
@@ -260,7 +260,7 @@ func DbGetRevision(ctx context.Context, tenantId uint, revisionId string) (*mode
 func DbDeleteRevision(ctx context.Context, tenantId uint, revisionId uuid.UUID) *api.Error {
 	dbErr := api.NewError(http.StatusInternalServerError, fmt.Sprintf("Failed to delete revision %s", revisionId), nil)
 
-	_, err := runaidb.DB().WithContext(ctx).
+	_, err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(RevisionsTableName).
 		Where("tenant_id = ?", tenantId).
 		Delete(&models.Revision{}, revisionId)
