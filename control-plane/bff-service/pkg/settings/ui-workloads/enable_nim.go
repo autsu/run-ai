@@ -6,6 +6,7 @@
 package workloads
 
 import (
+	"context"
 	"github.com/dsx-ai-factory/run-ai/control-plane/bff-service/internal/generated/pkg/api"
 	"github.com/dsx-ai-factory/run-ai/control-plane/bff-service/pkg/utils"
 	"github.com/dsx-ai-factory/run-ai/runai-common-packages/setting"
@@ -69,11 +70,11 @@ func (e *EnableNIM) TransformToResponse() interface{} {
 	}
 }
 
-func GetEnableNIM(tenantID string) (setting_pkg.Settinger, error) {
-	return setting.Get[*EnableNIM](tenantID)
+func GetEnableNIM(ctx context.Context, tenantID string) (setting_pkg.Settinger, error) {
+	return setting.GetForContext[*EnableNIM](ctx, tenantID)
 }
 
-func UpdateEnableNIM(tenantID string, updateRequest any) error {
+func UpdateEnableNIM(ctx context.Context, tenantID string, updateRequest any) error {
 	req, ok := updateRequest.(api.UpdateWorkloadsSettingByKeyRequest)
 	if !ok {
 		return utils.ErrInvalidInput
@@ -84,5 +85,5 @@ func UpdateEnableNIM(tenantID string, updateRequest any) error {
 	settingValue := EnableNIM{
 		Enabled: *req.Enabled,
 	}
-	return setting.Update[*EnableNIM](tenantID, settingValue).UpdatedByUser().Execute()
+	return setting.Update[*EnableNIM](tenantID, settingValue).UpdatedByUser().ExecuteForContext(ctx)
 }

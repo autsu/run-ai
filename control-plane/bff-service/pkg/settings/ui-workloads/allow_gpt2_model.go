@@ -6,6 +6,7 @@
 package workloads
 
 import (
+	"context"
 	"github.com/dsx-ai-factory/run-ai/control-plane/bff-service/internal/generated/pkg/api"
 	"github.com/dsx-ai-factory/run-ai/control-plane/bff-service/pkg/utils"
 	"github.com/dsx-ai-factory/run-ai/runai-common-packages/setting"
@@ -69,11 +70,11 @@ func (a *AllowGPT2Model) TransformToResponse() interface{} {
 	}
 }
 
-func GetAllowGPT2Model(tenantID string) (setting_pkg.Settinger, error) {
-	return setting.Get[*AllowGPT2Model](tenantID)
+func GetAllowGPT2Model(ctx context.Context, tenantID string) (setting_pkg.Settinger, error) {
+	return setting.GetForContext[*AllowGPT2Model](ctx, tenantID)
 }
 
-func UpdateAllowGPT2Model(tenantID string, updateRequest any) error {
+func UpdateAllowGPT2Model(ctx context.Context, tenantID string, updateRequest any) error {
 	req, ok := updateRequest.(api.UpdateWorkloadsSettingByKeyRequest)
 	if !ok {
 		return utils.ErrInvalidInput
@@ -84,5 +85,5 @@ func UpdateAllowGPT2Model(tenantID string, updateRequest any) error {
 	settingValue := AllowGPT2Model{
 		Enabled: *req.Enabled,
 	}
-	return setting.Update[*AllowGPT2Model](tenantID, settingValue).UpdatedByUser().Execute()
+	return setting.Update[*AllowGPT2Model](tenantID, settingValue).UpdatedByUser().ExecuteForContext(ctx)
 }

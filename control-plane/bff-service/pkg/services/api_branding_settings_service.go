@@ -36,7 +36,7 @@ func (s *BrandingSettingsAPIService) GetBrandingSettings(ctx context.Context, te
 	if tenantID == nil {
 		return api.Response(http.StatusInternalServerError, nil), utils.Error{Code: http.StatusInternalServerError, Message: "failed to get tenant ID"}
 	}
-	settingsList, err := s.settingManager.GetSettings(*tenantID, utils.BrandingCategory)
+	settingsList, err := s.settingManager.GetSettingsWithContext(ctx, *tenantID, utils.BrandingCategory)
 	if err != nil {
 		return api.Response(http.StatusInternalServerError, nil), utils.Error{Code: http.StatusInternalServerError, Message: fmt.Sprintf("failed to get branding settings for tenant id: %s.", tenantId)}
 	}
@@ -55,7 +55,7 @@ func (s *BrandingSettingsAPIService) GetBrandingSettingByKey(ctx context.Context
 	if tenantID == nil {
 		return api.Response(http.StatusInternalServerError, nil), utils.Error{Code: http.StatusInternalServerError, Message: "failed to get tenant ID"}
 	}
-	settingValue, err := s.settingManager.GetSettingByKey(string(key), *tenantID)
+	settingValue, err := s.settingManager.GetSettingByKeyWithContext(ctx, string(key), *tenantID)
 	if err != nil {
 		return s.settingsHelper.HandleSettingsError(err, tenantId, fmt.Sprintf("get branding setting by key: '%s'", key))
 	}

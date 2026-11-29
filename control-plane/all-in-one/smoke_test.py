@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import argparse
+import base64
 import datetime
 import contextlib
 import json
@@ -14,6 +15,7 @@ import subprocess
 import tempfile
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 
@@ -35,7 +37,13 @@ def port():
 
 
 def call(base, method, path, data=None, request_headers=headers):
-    body = json.dumps(data).encode() if data is not None else None
+    body = (
+        data
+        if isinstance(data, bytes)
+        else json.dumps(data).encode()
+        if data is not None
+        else None
+    )
     req = urllib.request.Request(
         base + path, method=method, data=body, headers=request_headers
     )
@@ -51,7 +59,7 @@ def ensure(status, result):
     return json.loads(result[1]) if result[1] else None
 
 
-def smoke(binary, pg, with_frontend, with_identity):
+def smoke(binary, pg, with_frontend, with_identity, gateway_credentials):
     with contextlib.ExitStack() as stack:
         data = pathlib.Path(
             stack.enter_context(
@@ -105,10 +113,18 @@ def smoke(binary, pg, with_frontend, with_identity):
             "PUBSUB_URL": "nats://127.0.0.1:4222",
         }
         if with_identity:
-            env |= {"RUNAI_IDENTITY_REALM": "smoke", "APP_URL": base, "NOTIFY_ENABLED": "false"}
+            env |= {
+                "RUNAI_IDENTITY_REALM": "smoke",
+                "APP_URL": base,
+                "NOTIFY_ENABLED": "false",
+            }
         else:
             env.pop("SECRETS_MOUNT_PATH", None)
             env.pop("KEYCLOAK_HOST", None)
+        if gateway_credentials:
+            entry = f"127.0.0.1:{port()}"
+            public = f"http://{entry}"
+            env |= {"RUNAI_PUBLIC_LISTEN_ADDRESS": entry, "APP_URL": public}
         with (data / "runtime.log").open("w") as log:
             app = subprocess.Popen(
                 [binary], env=env, stdout=log, stderr=subprocess.STDOUT
@@ -181,6 +197,12 @@ def smoke(binary, pg, with_frontend, with_identity):
                 200, call(base, "GET", "/internal/management/api/v1/tenants")
             )
             assert [tenant["name"] for tenant in tenants] == ["smoke"], tenants
+            app_base = public if gateway_credentials else base
+            boot = ensure(
+                200, call(app_base, "GET", "/api/v1/boot-config", request_headers={})
+            )
+            assert boot["distributionAssets"]["profile"] in {"cc", "ce"}, boot
+            submit_headers = headers
             if with_identity:
                 query("""
                     INSERT INTO identity_manager.realms (id, realm, tenant_id)
@@ -192,11 +214,120 @@ def smoke(binary, pg, with_frontend, with_identity):
                 assert auth_config["tenantName"] == "smoke", auth_config
                 discovery = ensure(
                     200,
-                    call(base, "GET", "/.well-known/openid-configuration", request_headers={}),
+                    call(
+                        base,
+                        "GET",
+                        "/.well-known/openid-configuration",
+                        request_headers={},
+                    ),
                 )
                 assert discovery["issuer"].endswith("/realms/smoke"), discovery
-                assert discovery["token_endpoint"] == f"{base}/api/v2/token", discovery
-                print("Original identity API reads real Keycloak OIDC discovery", flush=True)
+                expected_app = public if gateway_credentials else base
+                assert discovery["token_endpoint"] == f"{expected_app}/api/v2/token", (
+                    discovery
+                )
+                print(
+                    "Original identity API reads real Keycloak OIDC discovery",
+                    flush=True,
+                )
+            if gateway_credentials:
+                assert call(public, "GET", "/api/v1/workloads")[0] == 401
+                no_token = {
+                    name: value
+                    for name, value in headers.items()
+                    if name != "Authorization"
+                }
+                assert (
+                    call(public, "GET", "/api/v1/workloads", request_headers=no_token)[
+                        0
+                    ]
+                    == 401
+                )
+                assert (
+                    call(public, "GET", "/internal/management/api/v1/tenants")[0] == 404
+                )
+                assert call(public, "GET", "/auth/admin/realms")[0] == 404
+                assert (
+                    call(
+                        public,
+                        "GET",
+                        "/auth/realms/smoke/.well-known/openid-configuration",
+                        request_headers={},
+                    )[0]
+                    == 200
+                )
+                form = urllib.parse.urlencode(
+                    {"grant_type": "password", **gateway_credentials}
+                )
+                token = ensure(
+                    200,
+                    call(
+                        public,
+                        "POST",
+                        "/api/v2/token",
+                        form.encode(),
+                        request_headers={
+                            "Content-Type": "application/x-www-form-urlencoded"
+                        },
+                    ),
+                )["access_token"]
+                claims = token.split(".")[1]
+                principal = uuid.UUID(
+                    json.loads(base64.urlsafe_b64decode(claims + "==="))["sub"]
+                )
+                bearer = {"Authorization": f"Bearer {token}"}
+                submit_headers = bearer | {"Content-Type": "application/json"}
+                assert (
+                    call(public, "GET", "/api/v1/workloads", request_headers=bearer)[0]
+                    == 403
+                )
+                query(f"""
+                    INSERT INTO "authorization".access_rules
+                        (subject_id, subject_type, role_id, scope_id, scope_type, scope_name, tenant_id, cluster_uuid)
+                    SELECT '{principal}', 'user', id, '1', 'tenant', 'local', 1, ''
+                    FROM "authorization".roles WHERE name = 'System administrator';
+                """)
+                spoofed = headers | bearer | {"X-Runai-Tenant-Id": "2"}
+                listing = ensure(
+                    200,
+                    call(public, "GET", "/api/v1/workloads", request_headers=spoofed),
+                )
+                assert listing["workloads"] == [], listing
+                print(
+                    "Real Keycloak token authorizes the API and replaces caller-supplied identity",
+                    flush=True,
+                )
+            bff_setting_path = "/api/v1/ui-workloads/settings/enableNIM"
+            bff_setting = ensure(
+                200,
+                call(app_base, "GET", bff_setting_path, request_headers=submit_headers),
+            )
+            assert bff_setting["value"]["enabled"] is True, bff_setting
+            ensure(
+                200,
+                call(
+                    app_base,
+                    "PUT",
+                    bff_setting_path,
+                    {"enabled": False},
+                    request_headers=submit_headers,
+                ),
+            )
+            bff_setting = ensure(
+                200,
+                call(app_base, "GET", bff_setting_path, request_headers=submit_headers),
+            )
+            assert bff_setting["value"]["enabled"] is False, bff_setting
+            assert (
+                query(
+                    "SELECT value->>'enabled' FROM bff_service.settings WHERE tenant_id = '1' AND key = 'enableNIM'"
+                )
+                == "false"
+            )
+            print(
+                "Original browser API resolves boot config and persists UI settings",
+                flush=True,
+            )
             unprivileged_headers = headers | {
                 "X-Runai-Subject-Id": "runai-smoke-no-access"
             }
@@ -333,7 +464,16 @@ def smoke(binary, pg, with_frontend, with_identity):
                     },
                 },
             }
-            created = ensure(202, call(base, "POST", "/api/v2/workloads", payload))
+            created = ensure(
+                202,
+                call(
+                    app_base,
+                    "POST",
+                    "/api/v2/workloads",
+                    payload,
+                    request_headers=submit_headers,
+                ),
+            )
             workload_id = str(uuid.UUID(created["metadata"]["id"]))
             print("Original submit API accepted", workload_id, flush=True)
             deadline = time.monotonic() + 12
@@ -443,18 +583,28 @@ def main():
     parser.add_argument("--pg-bin", type=pathlib.Path)
     parser.add_argument("--with-frontend", action="store_true")
     parser.add_argument("--with-identity", action="store_true")
+    parser.add_argument("--gateway-credentials", type=pathlib.Path)
     args = parser.parse_args()
     if args.with_identity and not all(
         os.getenv(key) for key in ("KEYCLOAK_HOST", "SECRETS_MOUNT_PATH")
     ):
         parser.error("--with-identity requires KEYCLOAK_HOST and SECRETS_MOUNT_PATH")
+    if args.gateway_credentials and not args.with_identity:
+        parser.error("--gateway-credentials requires --with-identity")
     pg_config = shutil.which("pg_config")
     if args.pg_bin is None and pg_config is None:
         parser.error("add pg_config to PATH or supply --pg-bin")
     pg = args.pg_bin or pathlib.Path(
         subprocess.check_output([pg_config, "--bindir"], text=True).strip()
     )
-    smoke(args.binary.resolve(), pg, args.with_frontend, args.with_identity)
+    credentials = (
+        json.loads(args.gateway_credentials.read_text())
+        if args.gateway_credentials
+        else None
+    )
+    smoke(
+        args.binary.resolve(), pg, args.with_frontend, args.with_identity, credentials
+    )
 
 
 if __name__ == "__main__":

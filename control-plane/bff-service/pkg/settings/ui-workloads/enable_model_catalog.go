@@ -6,6 +6,7 @@
 package workloads
 
 import (
+	"context"
 	"github.com/dsx-ai-factory/run-ai/control-plane/bff-service/internal/generated/pkg/api"
 	"github.com/dsx-ai-factory/run-ai/control-plane/bff-service/pkg/utils"
 	"github.com/dsx-ai-factory/run-ai/runai-common-packages/setting"
@@ -70,11 +71,11 @@ func (e *EnableModelCatalog) TransformToResponse() interface{} {
 	}
 }
 
-func GetEnableModelCatalog(tenantID string) (setting_pkg.Settinger, error) {
-	return setting.Get[*EnableModelCatalog](tenantID)
+func GetEnableModelCatalog(ctx context.Context, tenantID string) (setting_pkg.Settinger, error) {
+	return setting.GetForContext[*EnableModelCatalog](ctx, tenantID)
 }
 
-func UpdateEnableModelCatalog(tenantID string, updateRequest any) error {
+func UpdateEnableModelCatalog(ctx context.Context, tenantID string, updateRequest any) error {
 	req, ok := updateRequest.(api.UpdateWorkloadsSettingByKeyRequest)
 	if !ok {
 		return utils.ErrInvalidInput
@@ -85,5 +86,5 @@ func UpdateEnableModelCatalog(tenantID string, updateRequest any) error {
 	settingValue := EnableModelCatalog{
 		Enabled: *req.Enabled,
 	}
-	return setting.Update[*EnableModelCatalog](tenantID, settingValue).UpdatedByUser().Execute()
+	return setting.Update[*EnableModelCatalog](tenantID, settingValue).UpdatedByUser().ExecuteForContext(ctx)
 }

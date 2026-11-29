@@ -35,7 +35,7 @@ func (s *WorkloadsSettingsAPIService) GetWorkloadsSettings(ctx context.Context, 
 	if tenantID == nil {
 		return api.Response(http.StatusInternalServerError, nil), utils.Error{Code: http.StatusInternalServerError, Message: "failed to get tenant ID"}
 	}
-	settingsList, err := s.settingManager.GetSettings(*tenantID, utils.UIWorkloadsCategory)
+	settingsList, err := s.settingManager.GetSettingsWithContext(ctx, *tenantID, utils.UIWorkloadsCategory)
 	if err != nil {
 		return api.Response(http.StatusInternalServerError, nil), utils.Error{Code: http.StatusInternalServerError, Message: fmt.Sprintf("failed to get workloads settings for tenant id: %s.", tenantId)}
 	}
@@ -54,7 +54,7 @@ func (s *WorkloadsSettingsAPIService) GetWorkloadsSettingByKey(ctx context.Conte
 	if tenantID == nil {
 		return api.Response(http.StatusInternalServerError, nil), utils.Error{Code: http.StatusInternalServerError, Message: "failed to get tenant ID"}
 	}
-	setting, err := s.settingManager.GetSettingByKey(string(key), *tenantID)
+	setting, err := s.settingManager.GetSettingByKeyWithContext(ctx, string(key), *tenantID)
 	if err != nil {
 		return s.settingsHelper.HandleSettingsError(err, tenantId, fmt.Sprintf("get workloads setting by key: '%s'", key))
 	}

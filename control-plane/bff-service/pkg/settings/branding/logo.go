@@ -6,6 +6,7 @@
 package branding
 
 import (
+	"context"
 	"encoding/base64"
 	"net/http"
 	"strings"
@@ -91,18 +92,18 @@ func (l *Logo) TransformForMigration(value interface{}) interface{} {
 	return &Logo{Logo: *decodedBytes}
 }
 
-func GetLogo(tenantID string) (setting_pkg.Settinger, error) {
-	return setting.Get[*Logo](tenantID)
+func GetLogo(ctx context.Context, tenantID string) (setting_pkg.Settinger, error) {
+	return setting.GetForContext[*Logo](ctx, tenantID)
 }
 
-func UpdateLogo(tenantID string, updateRequest any) error {
+func UpdateLogo(ctx context.Context, tenantID string, updateRequest any) error {
 	req, ok := updateRequest.(api.UpdateLogo)
 	if !ok {
 		return utils.ErrInvalidInput
 	}
 
 	if req.Logo == "" {
-		return setting.Update[*Logo](tenantID, Logo{}).UpdatedByUser().Execute()
+		return setting.Update[*Logo](tenantID, Logo{}).UpdatedByUser().ExecuteForContext(ctx)
 	}
 
 	decodedBytes, validationErr := getLogoIfValid(newLogoValidate(), req.Logo)
@@ -110,5 +111,5 @@ func UpdateLogo(tenantID string, updateRequest any) error {
 		return utils.Error{Code: validationErr.Code, Message: validationErr.Message}
 	}
 
-	return setting.Update[*Logo](tenantID, Logo{Logo: *decodedBytes}).UpdatedByUser().Execute()
+	return setting.Update[*Logo](tenantID, Logo{Logo: *decodedBytes}).UpdatedByUser().ExecuteForContext(ctx)
 }

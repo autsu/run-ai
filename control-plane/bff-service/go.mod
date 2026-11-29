@@ -132,4 +132,6 @@ require (
 
 replace github.com/dsx-ai-factory/run-ai/control-plane/bff-service/pkg/client => ./pkg/client
 
+replace github.com/dsx-ai-factory/run-ai/runai-common-packages/setting => ../../runai-common-packages/setting
+
 replace github.com/dsx-ai-factory/run-ai/control-plane/authorization/pkg/client => ../../control-plane/authorization/pkg/client

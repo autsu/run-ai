@@ -6,6 +6,8 @@
 package settings
 
 import (
+	"context"
+
 	"github.com/dsx-ai-factory/run-ai/control-plane/bff-service/internal/generated/pkg/api"
 	"github.com/dsx-ai-factory/run-ai/control-plane/bff-service/pkg/settings/branding"
 	"github.com/dsx-ai-factory/run-ai/control-plane/bff-service/pkg/settings/notifications"
@@ -16,8 +18,8 @@ import (
 )
 
 type settingHandler struct {
-	get    func(tenantID string) (manager.Settinger, error)
-	update func(tenantID string, updateRequest any) error
+	get    func(ctx context.Context, tenantID string) (manager.Settinger, error)
+	update func(ctx context.Context, tenantID string, updateRequest any) error
 }
 
 var settingRegistry = map[string]*settingHandler{

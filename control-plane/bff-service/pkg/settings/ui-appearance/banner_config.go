@@ -6,6 +6,7 @@
 package appearance
 
 import (
+	"context"
 	"github.com/dsx-ai-factory/run-ai/control-plane/bff-service/internal/generated/pkg/api"
 	"github.com/dsx-ai-factory/run-ai/control-plane/bff-service/pkg/utils"
 	"github.com/dsx-ai-factory/run-ai/runai-common-packages/setting"
@@ -69,17 +70,17 @@ func (b *BannerConfig) TransformToResponse() interface{} {
 	}
 }
 
-func GetBannerConfig(tenantID string) (setting_pkg.Settinger, error) {
-	return setting.Get[*BannerConfig](tenantID)
+func GetBannerConfig(ctx context.Context, tenantID string) (setting_pkg.Settinger, error) {
+	return setting.GetForContext[*BannerConfig](ctx, tenantID)
 }
 
-func UpdateBannerConfig(tenantID string, updateRequest any) error {
+func UpdateBannerConfig(ctx context.Context, tenantID string, updateRequest any) error {
 	req, ok := updateRequest.(api.UpdateBannerConfig)
 	if !ok {
 		return utils.ErrInvalidInput
 	}
 
-	existing, err := setting.Get[*BannerConfig](tenantID)
+	existing, err := setting.GetForContext[*BannerConfig](ctx, tenantID)
 	if err != nil {
 		return err
 	}
@@ -105,5 +106,5 @@ func UpdateBannerConfig(tenantID string, updateRequest any) error {
 		return utils.ErrBannerTextRequiredWhenEnabled
 	}
 
-	return setting.Update[*BannerConfig](tenantID, settingValue).UpdatedByUser().Execute()
+	return setting.Update[*BannerConfig](tenantID, settingValue).UpdatedByUser().ExecuteForContext(ctx)
 }

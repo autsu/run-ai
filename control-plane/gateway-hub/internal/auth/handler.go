@@ -42,13 +42,44 @@ func NewHandler(keycloakURL, managementRealm string) *Handler {
 }
 
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	headers := h.authenticate(w, r)
+	if headers == nil {
+		return
+	}
+	for name, values := range *headers {
+		for _, value := range values {
+			w.Header().Add(name, value)
+		}
+	}
+	w.WriteHeader(http.StatusOK)
+}
+
+func (h *Handler) Middleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		for name := range r.Header {
+			if strings.HasPrefix(strings.ToLower(name), "x-runai-") {
+				delete(r.Header, name)
+			}
+		}
+		headers := h.authenticate(w, r)
+		if headers == nil {
+			return
+		}
+		for name, values := range *headers {
+			r.Header[name] = values
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func (h *Handler) authenticate(w http.ResponseWriter, r *http.Request) *http.Header {
 	ctx := r.Context()
 	log := logging.WithCtx(runaictx.LoggerHook(ctx))
 
 	tokenStr, err := extractBearerToken(r)
 	if err != nil {
 		respondError(w, http.StatusUnauthorized, "authorization header is missing or invalid")
-		return
+		return nil
 	}
 
 	// Security ordering: the claims are parsed WITHOUT signature verification here
@@ -61,46 +92,45 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		log.Errorf("failed to parse JWT claims: %v", err)
 		respondError(w, http.StatusUnauthorized, "token could not be parsed")
-		return
+		return nil
 	}
 
 	realm, err := RealmFromIssuer(claims.Issuer)
 	if err != nil {
 		log.Errorf("invalid issuer in JWT: %v", err)
 		respondError(w, http.StatusUnauthorized, "token has invalid issuer")
-		return
+		return nil
 	}
 
 	pubKey, err := h.keycloak.GetPublicKey(ctx, realm)
 	if err != nil {
 		log.Errorf("failed to get Keycloak public key for realm %s: %v", realm, err)
 		respondError(w, http.StatusUnauthorized, "failed to get public key")
-		return
+		return nil
 	}
 
 	if err := verifySignature(tokenStr, pubKey); err != nil {
 		log.Errorf("JWT signature invalid: %v", err)
 		respondError(w, http.StatusUnauthorized, "signature is invalid")
-		return
+		return nil
 	}
 
 	if err := claims.valid(); err != nil {
 		log.Errorf("JWT time claims invalid: %v", err)
 		respondError(w, http.StatusUnauthorized, err.Error())
-		return
+		return nil
 	}
 
 	if claims.Subject == "" || int(claims.TenantId) == 0 {
 		respondError(w, http.StatusUnauthorized, "missing claim")
-		return
+		return nil
 	}
 
 	isManagement := h.managementRealm != "" && realm == h.managementRealm
-	setResponseHeaders(w, ctx, claims, isManagement)
-	w.WriteHeader(http.StatusOK)
+	return identityHeaders(ctx, claims, isManagement)
 }
 
-func setResponseHeaders(w http.ResponseWriter, ctx context.Context, claims *RunaiClaims, isManagement bool) {
+func identityHeaders(ctx context.Context, claims *RunaiClaims, isManagement bool) *http.Header {
 	clientId := ""
 	if isAccessKey(claims) {
 		clientId = claims.ClientId
@@ -119,11 +149,7 @@ func setResponseHeaders(w http.ResponseWriter, ctx context.Context, claims *Runa
 		hctx = context.WithValue(hctx, runaictx.CfGroups, escapeGroups(claims.Groups))
 	}
 
-	for name, values := range *runaictxhttp.GetHeaders(hctx) {
-		for _, v := range values {
-			w.Header().Add(name, v)
-		}
-	}
+	return runaictxhttp.GetHeaders(hctx)
 }
 
 func escapeGroups(groups []string) []string {

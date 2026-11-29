@@ -6,6 +6,7 @@
 package notifications
 
 import (
+	"context"
 	"encoding/json"
 	"regexp"
 	"strings"
@@ -162,11 +163,11 @@ func (a *AdminMessage) TransformForMigration(value interface{}) interface{} {
 	return adminMsg
 }
 
-func GetAdminMessage(tenantID string) (setting_pkg.Settinger, error) {
-	return setting.Get[*AdminMessage](tenantID)
+func GetAdminMessage(ctx context.Context, tenantID string) (setting_pkg.Settinger, error) {
+	return setting.GetForContext[*AdminMessage](ctx, tenantID)
 }
 
-func UpdateAdminMessage(tenantID string, updateRequest any) error {
+func UpdateAdminMessage(ctx context.Context, tenantID string, updateRequest any) error {
 	var msg string
 	var enableDismiss bool
 
@@ -196,5 +197,5 @@ func UpdateAdminMessage(tenantID string, updateRequest any) error {
 		EnableDismiss: enableDismiss,
 	}
 
-	return setting.Update[*AdminMessage](tenantID, settingValue).UpdatedByUser().Execute()
+	return setting.Update[*AdminMessage](tenantID, settingValue).UpdatedByUser().ExecuteForContext(ctx)
 }

@@ -3,7 +3,9 @@ go 1.27.4
 use (
 	.
 	../authorization
+	../bff-service
 	../cluster-service
+	../gateway-hub
 	../identity-manager
 	../org-unit-service
 	../policy-service
@@ -20,6 +22,8 @@ replace github.com/dsx-ai-factory/run-ai/control-plane/audit-service/pkg/client 
 replace github.com/dsx-ai-factory/run-ai/control-plane/bff-service/pkg/client => ../bff-service/pkg/client
 
 replace github.com/dsx-ai-factory/run-ai/control-plane/identity-manager/pkg/client => ../identity-manager/pkg/client
+
+replace github.com/dsx-ai-factory/run-ai/control-plane/temp-backend-settings/pkg/client => ../temp-backend-settings/pkg/client
 
 replace github.com/dsx-ai-factory/run-ai/control-plane/tenants-manager/pkg/client => ../tenants-manager/pkg/client
 

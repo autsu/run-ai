@@ -2,11 +2,12 @@
 
 The experimental binary runs the original `workloads`, `workloads-manager`,
 `workloads-helper`, `temp-backend-settings`, `org-unit-service`, `cluster-service`,
-`authorization`, `policy-service`, `tenants-manager` and their helper jobs on one HTTP listener.
+`authorization`, `policy-service`, `tenants-manager`, `bff-service` and their helper jobs
+on one HTTP listener.
 It applies the embedded PostgreSQL
 migrations to the `workloads`, `workloads_manager`, `backend`,
 `org_unit_service`, `cluster_service`, `authorization`, `policies` and
-`tenants_manager` schemas.
+`tenants_manager` and `bff_service` schemas.
 Use a disposable database when testing the binary.
 
 Build from this directory with Go 1.27.4, Node.js 22+ and npm 10+.
@@ -28,7 +29,8 @@ read the project, department, cluster, node pool and tenant seeded in PostgreSQL
 The test checks a denied request, an administrator submission, a policy lookup
 and an Agent receipt through the original services. With `--with-frontend`
 it also reads the original index, a JavaScript asset and a browser route
-from the binary.
+from the binary. The browser API returns boot configuration and persists tenant UI
+settings in PostgreSQL.
 
 Set `KEYCLOAK_HOST` to the Keycloak base URL to enable the original
 `identity-manager` routes and the `identity_manager` PostgreSQL schema.
@@ -46,5 +48,15 @@ service URLs for the remaining dependencies and configure the event bus with
 `PUBSUB_TYPE` and `PUBSUB_URL`.
 
 The listener defaults to `127.0.0.1:8080`. Set `RUNAI_LISTEN_ADDRESS` to
-change the loopback address or port. The APIs still expect the identity
-headers provided by the original trusted gateway.
+change the trusted loopback address or port used for service-to-service calls.
+Set `RUNAI_PUBLIC_LISTEN_ADDRESS` to a second loopback address and use it for
+browser traffic and external API clients. This listener uses the original
+`gateway-hub` to validate Keycloak access tokens and populate the API identity
+headers. It exposes the configured identity and workload routes and serves the
+embedded frontend.
+
+The gateway smoke test uses a test realm named `smoke` with a confidential
+OpenID Connect client that supports the password grant and includes
+`tenant_id=1` in access tokens. To run it, add `--with-identity` and
+`--gateway-credentials <file>` to the smoke command. Use a temporary user and
+pass `client_id`, `client_secret`, `username`, and `password` in the JSON file.

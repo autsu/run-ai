@@ -46,6 +46,7 @@ import (
 	settingdb "github.com/dsx-ai-factory/run-ai/runai-common-packages/setting/database"
 	"github.com/dsx-ai-factory/run-ai/runai-common-packages/tracing"
 	"github.com/go-chi/chi/v5"
+	"golang.org/x/sync/errgroup"
 
 	_ "github.com/dsx-ai-factory/run-ai/runai-common-packages/fips"
 )
@@ -93,12 +94,31 @@ func run(ctx context.Context) (runErr error) {
 	if err != nil {
 		return err
 	}
-	listener, err := listen()
+	listener, err := listenLoopback("RUNAI_LISTEN_ADDRESS", "127.0.0.1:8080")
 	if err != nil {
 		return err
 	}
 	defer listener.Close()
 	address := "http://" + listener.Addr().String()
+	identityEnabled := os.Getenv("KEYCLOAK_HOST") != ""
+	var entry net.Listener
+	browserAddress := address
+	if os.Getenv("RUNAI_PUBLIC_LISTEN_ADDRESS") != "" {
+		if !identityEnabled {
+			return errors.New("RUNAI_PUBLIC_LISTEN_ADDRESS requires KEYCLOAK_HOST")
+		}
+		entry, err = listenLoopback("RUNAI_PUBLIC_LISTEN_ADDRESS", "")
+		if err != nil {
+			return err
+		}
+		defer entry.Close()
+		browserAddress = "http://" + entry.Addr().String()
+		if os.Getenv("APP_URL") == "" {
+			if err := os.Setenv("APP_URL", browserAddress); err != nil {
+				return fmt.Errorf("set local app URL: %w", err)
+			}
+		}
+	}
 	workloadconfig.Init()
 	managerconfig.Init()
 	policyconfig.Init()
@@ -111,14 +131,16 @@ func run(ctx context.Context) (runErr error) {
 		return fmt.Errorf("initialize organization service configuration: %w", err)
 	}
 	if os.Getenv("TENANT_DOMAIN_TEMPLATE") == "" {
-		if err := os.Setenv("TENANT_DOMAIN_TEMPLATE", address); err != nil {
+		if err := os.Setenv("TENANT_DOMAIN_TEMPLATE", browserAddress); err != nil {
 			return fmt.Errorf("set local tenant domain: %w", err)
 		}
 	}
 	if err := tenantconfig.Init(""); err != nil {
 		return fmt.Errorf("initialize tenant configuration: %w", err)
 	}
-	identityEnabled := os.Getenv("KEYCLOAK_HOST") != ""
+	if err := connectBffClient(address); err != nil {
+		return fmt.Errorf("configure browser service client: %w", err)
+	}
 	if identityEnabled {
 		idmconfig.InitConfig()
 	}
@@ -188,6 +210,15 @@ func run(ctx context.Context) (runErr error) {
 		return err
 	}
 	defer func() { runErr = errors.Join(runErr, tenantDB.Close()) }()
+	bffDB, err := openBffDB(base)
+	if err != nil {
+		return err
+	}
+	defer func() { runErr = errors.Join(runErr, bffDB.Close()) }()
+	bff, err := newBffService(ctx, newServiceRuntime(bffDB, legacyBackend), serviceRuntime{db: tenantDB})
+	if err != nil {
+		return err
+	}
 	var identity identityService
 	if identityEnabled {
 		idmDB, err := openIdentityDB(base)
@@ -239,6 +270,7 @@ func run(ctx context.Context) (runErr error) {
 			auth.router,
 			policy,
 			tenant.router,
+			bff,
 			workloadrouter.CreateHelperRouter(),
 		},
 		frontend: frontend,
@@ -253,7 +285,17 @@ func run(ctx context.Context) (runErr error) {
 	clusters.startHelpers(workerCtx)
 	auth.startHelpers(workerCtx)
 	tenant.startHelpers(workerCtx)
-	return serve(ctx, listener, handler)
+	if entry == nil {
+		return serve(ctx, listener, localRequest(handler))
+	}
+	public, err := newGateway(handler, globalconfig.Get[*idmconfig.Iam]().Url)
+	if err != nil {
+		return err
+	}
+	servers, serverCtx := errgroup.WithContext(ctx)
+	servers.Go(func() error { return serve(serverCtx, listener, localRequest(handler)) })
+	servers.Go(func() error { return serve(serverCtx, entry, localRequest(public)) })
+	return servers.Wait()
 }
 
 func setDefaultEnvironment() (func(), error) {
@@ -284,14 +326,14 @@ func setDefaultEnvironment() (func(), error) {
 	return cleanup, nil
 }
 
-func listen() (net.Listener, error) {
-	address := os.Getenv("RUNAI_LISTEN_ADDRESS")
+func listenLoopback(setting, defaultAddress string) (net.Listener, error) {
+	address := os.Getenv(setting)
 	if address == "" {
-		address = "127.0.0.1:8080"
+		address = defaultAddress
 	}
 	host, _, err := net.SplitHostPort(address)
 	if err != nil || !net.ParseIP(host).IsLoopback() {
-		return nil, fmt.Errorf("RUNAI_LISTEN_ADDRESS must use a loopback IP address")
+		return nil, fmt.Errorf("%s must use a loopback IP address", setting)
 	}
 	listener, err := net.Listen("tcp", address)
 	if err != nil {
@@ -378,18 +420,6 @@ type routes struct {
 }
 
 func (r routes) ServeHTTP(w http.ResponseWriter, request *http.Request) {
-	host, _, err := net.SplitHostPort(request.Host)
-	if err != nil {
-		host = strings.Trim(request.Host, "[]")
-	}
-	if !net.ParseIP(host).IsLoopback() && !strings.EqualFold(host, "localhost") {
-		http.Error(w, "local host required", http.StatusForbidden)
-		return
-	}
-	if origin := request.Header.Get("Origin"); origin != "" && origin != "http://"+request.Host {
-		http.Error(w, "same origin required", http.StatusForbidden)
-		return
-	}
 	if r.frontend != nil && request.URL.Path == "/" && acceptsHTML(request) {
 		r.frontend.ServeHTTP(w, request)
 		return
@@ -405,6 +435,24 @@ func (r routes) ServeHTTP(w http.ResponseWriter, request *http.Request) {
 		return
 	}
 	http.NotFound(w, request)
+}
+
+func localRequest(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, request *http.Request) {
+		host, _, err := net.SplitHostPort(request.Host)
+		if err != nil {
+			host = strings.Trim(request.Host, "[]")
+		}
+		if !net.ParseIP(host).IsLoopback() && !strings.EqualFold(host, "localhost") {
+			http.Error(w, "local host required", http.StatusForbidden)
+			return
+		}
+		if origin := request.Header.Get("Origin"); origin != "" && origin != "http://"+request.Host {
+			http.Error(w, "same origin required", http.StatusForbidden)
+			return
+		}
+		next.ServeHTTP(w, request)
+	})
 }
 
 func serve(ctx context.Context, listener net.Listener, handler http.Handler) error {

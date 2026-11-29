@@ -24,12 +24,20 @@ type LogoMigrator struct {
 }
 
 func NewLogoMigrator(tmClient clients.TenantsManagerClient) *LogoMigrator {
-	m := manager.NewManager(nil, nil)
+	return NewLogoMigratorWithDAL(tmClient, nil)
+}
+
+func NewLogoMigratorWithDAL(tmClient clients.TenantsManagerClient, dal manager.SettingsDal) *LogoMigrator {
+	m := manager.NewManager(dal, nil)
 	m.Register(&Logo{})
 	return &LogoMigrator{tmClient: tmClient, m: m}
 }
 
 func (lm *LogoMigrator) Migrate() error {
+	return lm.MigrateWithContext(context.Background())
+}
+
+func (lm *LogoMigrator) MigrateWithContext(ctx context.Context) error {
 	shouldMigrate, err := lm.m.ShouldMigrateSetting(new(Logo).Key())
 	if err != nil {
 		return fmt.Errorf("failed to check logo migration status: %w", err)
@@ -39,7 +47,7 @@ func (lm *LogoMigrator) Migrate() error {
 		return nil
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 
 	logos, err := lm.getAllLogos(ctx)
