@@ -1,0 +1,12 @@
+/* SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved. */
+/* SPDX-License-Identifier: Apache-2.0 */
+:root { color-scheme: light dark; font: 16px/1.5 system-ui, sans-serif; }
+body { margin: 0; padding: 2rem 1rem; }
+main { max-width: 58rem; margin: 0 auto; }
+section { margin-block: 1.5rem; padding: 1rem; border: 1px solid GrayText; border-radius: .5rem; }
+h1, h2 { margin-top: 0; }
+textarea { display: block; width: 100%; box-sizing: border-box; margin-block: .4rem .75rem; padding: .6rem; font: .875rem/1.45 monospace; }
+button { padding: .35rem .85rem; }
+.table-wrap { overflow: auto; }
+table { width: 100%; border-collapse: collapse; text-align: left; }
+th, td { border-bottom: 1px solid GrayText; padding: .45rem; }

@@ -1,0 +1,45 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved. -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Run:ai Local</title>
+  <link rel="stylesheet" href="/local.css">
+  <script src="/local.js" defer></script>
+</head>
+<body>
+  <main>
+    <header><h1>Run:ai Local</h1><p id="config"></p></header>
+    <section>
+      <h2>提交 Job</h2>
+      <form id="submit">
+        <label for="manifest">Kubernetes Job YAML</label>
+        <textarea id="manifest" rows="14" required spellcheck="false">apiVersion: batch/v1
+kind: Job
+metadata:
+  generateName: training-
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: train
+          image: busybox:1.37
+          command: ["sh", "-c", "sleep 15; echo completed"]
+          resources:
+            requests: {cpu: 100m, memory: 32Mi}</textarea>
+        <button type="submit">提交</button>
+      </form>
+      <p id="feedback" role="status"></p>
+    </section>
+    <section>
+      <h2>任务列表</h2>
+      <p id="list-error" role="status"></p>
+      <div class="table-wrap"><table><thead><tr><th>名称</th><th>阶段</th><th>调度器</th><th>操作</th></tr></thead><tbody id="workloads"></tbody></table></div>
+      <p id="empty" hidden>暂无任务。</p>
+    </section>
+  </main>
+</body>
+</html>
