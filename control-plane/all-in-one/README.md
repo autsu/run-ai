@@ -60,3 +60,31 @@ OpenID Connect client that supports the password grant and includes
 `tenant_id=1` in access tokens. To run it, add `--with-identity` and
 `--gateway-credentials <file>` to the smoke command. Use a temporary user and
 pass `client_id`, `client_secret`, `username`, and `password` in the JSON file.
+
+## Workload dispatch in the same process
+
+Point `KUBECONFIG` at the worker cluster, or use the pod's in-cluster credentials.
+Set `RUNAI_AGENT_SECRET_FILE` to the Agent JSON secret containing `CLUSTER_ID`,
+`CLIENT_NAME`, and `CLIENT_SECRET`. The embedded Agent obtains a token from the
+configured Keycloak realm through the public listener. With `RUNAI_DROMOS_CERT_DIR`
+set, the same process also runs the original `anyworkload-controller` with Dromos.
+Set `CERT_DIR` for the Agent project webhook. Those directories must contain
+`tls.crt` and `tls.key`. The embedded controller uses webhook port 9444 and
+metrics port 9401. Apply the original `WorkloadRunner` CRD, and apply
+`RestartRequest` when restart support is enabled. Install the worker cluster's
+Karta operator and CRD at the version pinned by the Run:ai cluster chart.
+Dromos waits for a ready Karta for the submitted workload kind.
+
+For a worker cluster managed separately, the same executable provides
+`runai agent` and `runai anyworkload-controller` entry points. Supply the Agent's
+control-plane URL via its original `ENDPOINT` setting in this mode.
+
+For an alternative scheduler, set `USE_NAMESPACE_PROJECT_LABELS=true` and
+label each preprovisioned workload namespace with `runai/project-id` equal to
+its Run:ai project ID. Keep the configured project namespace in the control
+plane consistent with this label. This mode has the Agent use those namespaces
+and skip KAI department, project, topology, and node-pool reconciliation.
+Kueue queue admission and Volcano scheduling can be selected on a native Job
+using the queue-name label on the Job and `spec.template.spec.schedulerName: volcano`.
+If the Run:ai pod admission webhook enforces the default scheduler, add
+`runai/alternate-scheduler-name: volcano` to the workload namespace.

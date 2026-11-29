@@ -41,8 +41,9 @@ type AgentConfig struct {
 	K8sClientConfigQPS   int `mapstructure:"K8S_CLIENT_CONFIG_QPS"`
 	K8sClientConfigBurst int `mapstructure:"K8S_CLIENT_CONFIG_BURST"`
 
-	EnableLeaderElection bool `mapstructure:"LEADER_ELECT"`
-	EnableWorkloadRunner bool `mapstructure:"ENABLE_WORKLOAD_RUNNER"`
+	EnableLeaderElection      bool `mapstructure:"LEADER_ELECT"`
+	EnableWorkloadRunner      bool `mapstructure:"ENABLE_WORKLOAD_RUNNER"`
+	UseNamespaceProjectLabels bool `mapstructure:"USE_NAMESPACE_PROJECT_LABELS"`
 
 	// Webhook serving configuration for the project/department validating webhook.
 	CertDir     string `mapstructure:"CERT_DIR"`

@@ -435,7 +435,10 @@ func NewWorkloadsHandler(runaiBackendClient *runaiBackendClient.BackendClient, r
 		return nil, err
 	}
 
-	agentConfigData, _ := configmaps.GetAgentConfig(cachedClient)
+	agentConfigData, err := configmaps.GetAgentConfig(runaiClient)
+	if err != nil {
+		return nil, fmt.Errorf("read Agent sync counters: %w", err)
+	}
 	switch workloadType {
 	case common.WorkloadTypeDistributedInference:
 		return &WorkloadsHandler{

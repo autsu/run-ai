@@ -7,6 +7,8 @@ package pkg
 
 import (
 	"context"
+	"fmt"
+	"slices"
 	"sync"
 	"time"
 
@@ -29,8 +31,6 @@ import (
 // NewInteractivePoliciesHandler and NewTrainingPoliciesHandler are added in preInitHandler
 // if PolicySyncEnabled is true
 var handlerInitFuncs = []handlers.ResourceHandlerInitFunc{
-	handlers.NewDepartmentsHandler,
-	handlers.NewProjectsHandler,
 	handlers.NewAccessRulesHandler,
 	handlers.NewDatavolumesHandler,
 	handlers.NewPriorityClassesHandler,
@@ -43,10 +43,8 @@ var handlerInitFuncs = []handlers.ResourceHandlerInitFunc{
 	handlers.NewCredentialAssetsHandler,
 	handlers.NewDatasourceAssetsHandler,
 	handlers.NewK8sObjectsHandler,
-	handlers.NewNetworkTopologiesHandler,
 	handlers.NewWorkloadsV2Handler,
 	handlers.NewApplicationsHandler,
-	handlers.NewKaiNodePoolsHandler,
 }
 
 type RunaiAgent struct {
@@ -78,33 +76,38 @@ func NewRunaiAgent(
 	}
 }
 
-func (agent *RunaiAgent) Start(ctx context.Context) {
-	agent.preInitHandler()
-
-	agent.initResourceHandlers()
+func (agent *RunaiAgent) Start(ctx context.Context) error {
+	if _, err := configmaps.CreateAgentConfigIfNotExists(agent.runaiClient, agent.runaiClient); err != nil {
+		return fmt.Errorf("initialize Agent ConfigMap: %w", err)
+	}
+	if err := agent.initResourceHandlers(); err != nil {
+		return err
+	}
 
 	agent.metricsExporter.Init()
 
 	log.Info().Msgf("Agent will run every <%d> seconds", agent.syncIntervalMillis/1000)
 	agent.syncPeriodically(time.Duration(agent.syncIntervalMillis), ctx.Done())
+	return nil
 }
 
-func (agent *RunaiAgent) preInitHandler() {
-	_, err := configmaps.CreateAgentConfigIfNotExists(agent.runaiClient, agent.cachedClient)
-	if err != nil {
-		log.Fatal().Msgf("Failed to create agent config, error: %s", err.Error())
+func (agent *RunaiAgent) initResourceHandlers() error {
+	initFuncs := slices.Clone(handlerInitFuncs)
+	if !config.Config().UseNamespaceProjectLabels {
+		initFuncs = slices.Insert(initFuncs, 0,
+			handlers.NewDepartmentsHandler, handlers.NewProjectsHandler, handlers.NewNetworkTopologiesHandler,
+		)
+		initFuncs = append(initFuncs, handlers.NewKaiNodePoolsHandler)
 	}
-
 	if config.Config().PolicySyncEnabled {
-		handlerInitFuncs = append(handlerInitFuncs, handlers.NewInteractivePoliciesHandler)
-		handlerInitFuncs = append(handlerInitFuncs, handlers.NewTrainingPoliciesHandler)
-		handlerInitFuncs = append(handlerInitFuncs, handlers.NewDistributedPoliciesHandler)
-		handlerInitFuncs = append(handlerInitFuncs, handlers.NewInferencePoliciesHandler)
+		initFuncs = append(initFuncs,
+			handlers.NewInteractivePoliciesHandler,
+			handlers.NewTrainingPoliciesHandler,
+			handlers.NewDistributedPoliciesHandler,
+			handlers.NewInferencePoliciesHandler,
+		)
 	}
-}
-
-func (agent *RunaiAgent) initResourceHandlers() {
-	for _, handlerInitFunc := range handlerInitFuncs {
+	for _, handlerInitFunc := range initFuncs {
 		resourceHandler, err := handlerInitFunc(agent.backendClient, agent.runaiClient, agent.cachedClient)
 		if err != nil {
 			log.Error().Msgf("Failed to init resource handler, error: %s", err.Error())
@@ -114,8 +117,9 @@ func (agent *RunaiAgent) initResourceHandlers() {
 	}
 
 	if len(agent.resourceHandlers) == 0 {
-		log.Fatal().Msgf("Failed to init all resource handlers, aborting...")
+		return fmt.Errorf("failed to initialize any Agent resource handler")
 	}
+	return nil
 }
 
 func (agent *RunaiAgent) syncPeriodically(millisInterval time.Duration, stopCh <-chan struct{}) {

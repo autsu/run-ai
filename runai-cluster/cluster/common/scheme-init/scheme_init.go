@@ -36,12 +36,10 @@ import (
 	gwv1 "sigs.k8s.io/gateway-api/apis/v1"
 )
 
-var (
-	scheme *runtime.Scheme
-)
+var scheme = NewScheme()
 
-func init() {
-	scheme = runtime.NewScheme()
+func NewScheme() *runtime.Scheme {
+	scheme := runtime.NewScheme()
 
 	f := []func(s *runtime.Scheme) error{
 		clientgoscheme.AddToScheme,
@@ -77,6 +75,7 @@ func init() {
 			panic(fmt.Errorf("could not add types to scheme: %v", err))
 		}
 	}
+	return scheme
 }
 
 func Scheme() *runtime.Scheme {

@@ -13,6 +13,8 @@ use (
 	../tenants-manager
 	../workloads
 	../workloads-manager
+	../../runai-cluster/cluster/agent
+	../../runai-cluster/cluster/anyworkload-controller
 	// The scheduler relocated these SDK types to its separate API module.
 	./kai-api-compat
 )
@@ -36,6 +38,21 @@ replace github.com/dsx-ai-factory/run-ai/runai-common-packages/logging => ../../
 replace github.com/dsx-ai-factory/run-ai/runai-common-packages/runaictx => ../../runai-common-packages/runaictx
 
 replace github.com/dsx-ai-factory/run-ai/runai-common-packages/runaihttp => ../../runai-common-packages/runaihttp
+
+// The combined workspace shares the workloads service's Knative API versions.
+replace (
+	knative.dev/networking => knative.dev/networking v0.0.0-20260120131110-a7cdca238a0d
+	knative.dev/pkg => knative.dev/pkg v0.0.0-20260120122510-4a022ed9999a
+	knative.dev/serving => knative.dev/serving v0.48.1
+)
+
+replace (
+	k8s.io/api => k8s.io/api v0.35.4
+	k8s.io/apiextensions-apiserver => k8s.io/apiextensions-apiserver v0.35.4
+	k8s.io/apimachinery => k8s.io/apimachinery v0.35.4
+	k8s.io/client-go => k8s.io/client-go v0.35.4
+	sigs.k8s.io/controller-runtime => sigs.k8s.io/controller-runtime v0.23.3
+)
 
 // Kubernetes uses local replacements for its own staging modules. Workspace
 // builds resolve their published versions when the placeholder is selected.

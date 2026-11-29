@@ -92,7 +92,7 @@ func NewK8sObjectsHandler(backendClient *runaiBackendClient.BackendClient,
 		kindHandlers[kind] = commonHandler
 	}
 
-	agentConfigData, _ := configmaps.GetAgentConfig(cachedClient)
+	agentConfigData, _ := configmaps.GetAgentConfig(runaiClient)
 	syncCounter := int64(0)
 	if agentConfigData != nil {
 		syncCounter = agentConfigData.K8sObjectsSyncCounter

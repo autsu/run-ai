@@ -12,6 +12,7 @@ import (
 
 	orgUnitApi "github.com/dsx-ai-factory/run-ai/control-plane/org-unit-service/pkg/client/generated"
 	"github.com/dsx-ai-factory/run-ai/runai-cluster/cluster/agent/pkg/common"
+	"github.com/dsx-ai-factory/run-ai/runai-cluster/cluster/agent/pkg/config"
 	"github.com/dsx-ai-factory/run-ai/runai-cluster/cluster/common/topology"
 	"github.com/dsx-ai-factory/run-ai/runai-cluster/cluster/sdk/apis/resourcing"
 	"github.com/dsx-ai-factory/run-ai/runai-cluster/cluster/sdk/apis/run/v1alpha1"
@@ -210,6 +211,9 @@ func (h *CommonHandler) RecreateObjects(objects []client.Object) ([]error, error
 
 // ProjectToNamespaceList returns a map from project ID to namespace.
 func (h *CommonHandler) ProjectToNamespaceList() (map[string]string, error) {
+	if cfg := config.Config(); cfg != nil && cfg.UseNamespaceProjectLabels {
+		return namespacesByProjectID(h.cachedClient)
+	}
 	projectIdToNamespace := map[string]string{}
 
 	projectList := &kaiorg.ProjectList{}
@@ -230,6 +234,25 @@ func (h *CommonHandler) ProjectToNamespaceList() (map[string]string, error) {
 	}
 
 	return projectIdToNamespace, nil
+}
+
+func namespacesByProjectID(reader client.Reader) (map[string]string, error) {
+	namespaces := &corev1.NamespaceList{}
+	if err := reader.List(context.Background(), namespaces, client.HasLabels{runaiv2.ProjectIdLabel}); err != nil {
+		return nil, fmt.Errorf("list namespaces with project IDs: %w", err)
+	}
+	result := make(map[string]string, len(namespaces.Items))
+	for _, ns := range namespaces.Items {
+		projectID := ns.Labels[runaiv2.ProjectIdLabel]
+		if projectID == "" || !ns.DeletionTimestamp.IsZero() {
+			continue
+		}
+		if existing, exists := result[projectID]; exists {
+			return nil, fmt.Errorf("project %s labels more than one namespace: %s and %s", projectID, existing, ns.Name)
+		}
+		result[projectID] = ns.Name
+	}
+	return result, nil
 }
 
 // ReconcileObjects creates or updates the 'objects' in the cluster;

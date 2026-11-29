@@ -648,7 +648,10 @@ func NewPoliciesHandler(runaiBackendClient *runaiBackendClient.BackendClient, ru
 		return nil, err
 	}
 
-	agentConfigData, _ := configmaps.GetAgentConfig(cachedClient)
+	agentConfigData, err := configmaps.GetAgentConfig(runaiClient)
+	if err != nil {
+		return nil, fmt.Errorf("read Agent sync counters: %w", err)
+	}
 	switch policyType {
 	case common.PolicyTypeInteractive:
 		return &PoliciesHandler{

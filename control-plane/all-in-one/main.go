@@ -68,9 +68,26 @@ func newServiceRuntime(db *runaidb.Instance, backend setting.BackendClient) serv
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	if err := run(ctx); err != nil {
+	if err := execute(ctx, os.Args[1:]); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
+	}
+}
+
+func execute(ctx context.Context, args []string) error {
+	switch {
+	case len(args) == 0:
+		return run(ctx)
+	case len(args) == 1 && args[0] == "agent":
+		return runAgentCommand(ctx)
+	case len(args) == 1 && args[0] == "anyworkload-controller":
+		run, err := configureAnyWorkload("")
+		if err != nil {
+			return err
+		}
+		return run(ctx)
+	default:
+		return errors.New("usage: runai [agent|anyworkload-controller]")
 	}
 }
 
@@ -285,16 +302,42 @@ func run(ctx context.Context) (runErr error) {
 	clusters.startHelpers(workerCtx)
 	auth.startHelpers(workerCtx)
 	tenant.startHelpers(workerCtx)
-	if entry == nil {
-		return serve(ctx, listener, localRequest(handler))
+	var agent func(context.Context) error
+	if secretFile := os.Getenv("RUNAI_AGENT_SECRET_FILE"); secretFile != "" {
+		if entry == nil {
+			return errors.New("embedded Agent requires RUNAI_PUBLIC_LISTEN_ADDRESS")
+		}
+		agent, err = configureAgent(secretFile, browserAddress)
+		if err != nil {
+			return err
+		}
 	}
-	public, err := newGateway(handler, globalconfig.Get[*idmconfig.Iam]().Url)
-	if err != nil {
-		return err
+	var anyWorkload func(context.Context) error
+	if certDir := os.Getenv("RUNAI_DROMOS_CERT_DIR"); certDir != "" {
+		anyWorkload, err = configureAnyWorkload(certDir)
+		if err != nil {
+			return err
+		}
+	}
+
+	var public http.Handler
+	if entry != nil {
+		public, err = newGateway(handler, globalconfig.Get[*idmconfig.Iam]().Url)
+		if err != nil {
+			return err
+		}
 	}
 	servers, serverCtx := errgroup.WithContext(ctx)
 	servers.Go(func() error { return serve(serverCtx, listener, localRequest(handler)) })
-	servers.Go(func() error { return serve(serverCtx, entry, localRequest(public)) })
+	if entry != nil {
+		servers.Go(func() error { return serve(serverCtx, entry, localRequest(public)) })
+	}
+	if agent != nil {
+		servers.Go(func() error { return agent(serverCtx) })
+	}
+	if anyWorkload != nil {
+		servers.Go(func() error { return anyWorkload(serverCtx) })
+	}
 	return servers.Wait()
 }
 
