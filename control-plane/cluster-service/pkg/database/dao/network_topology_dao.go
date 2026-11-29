@@ -42,12 +42,12 @@ func SyncNetworkTopologies(ctx context.Context, tenantId int32, subjectId string
 }
 
 func DeleteNetworkTopology(ctx context.Context, tenantId int32, clusterUuid uuid.UUID, networkTopologyId string) *api.Error {
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 	return deleteNetworkTopology(ctx, tx, tenantId, clusterUuid, &networkTopologyId, nil)
 }
 
 func CreateNetworkTopology(ctx context.Context, networkTopology models.NetworkTopology) (*models.NetworkTopology, *api.Error) {
-	_, err := runaidb.DB().WithContext(ctx).
+	_, err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(models.NetworkTopologyTable).
 		Create(&networkTopology)
 	if err != nil {
@@ -64,7 +64,7 @@ func CreateNetworkTopology(ctx context.Context, networkTopology models.NetworkTo
 }
 
 func GetNetworkTopologiesView(ctx context.Context, tenantId int32, permittedScopes *openapi.PermittedScopes, filterBy []queryapi.Filter) ([]models.NetworkTopologyView, *api.Error) {
-	query := runaidb.DB().WithContext(ctx).
+	query := runaidb.DBForContext(ctx).WithContext(ctx).
 		Model(&models.NetworkTopologyView{}).
 		Where("tenant_id = ?", tenantId)
 
@@ -86,7 +86,7 @@ func GetNetworkTopologiesView(ctx context.Context, tenantId int32, permittedScop
 
 func GetNetworkTopologyById(ctx context.Context, tenantId int32, networkTopologyId string) (*models.NetworkTopology, *api.Error) {
 	var networkTopology models.NetworkTopology
-	err := runaidb.DB().WithContext(ctx).
+	err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Where("tenant_id = ?", tenantId).
 		Where("id = ?", networkTopologyId).
 		Where("deleted_at IS NULL").
@@ -104,7 +104,7 @@ func GetNetworkTopologyById(ctx context.Context, tenantId int32, networkTopology
 
 func GetNetworkTopologyViewById(ctx context.Context, tenantId int32, networkTopologyId string) (*models.NetworkTopologyView, *api.Error) {
 	var networkTopologyView models.NetworkTopologyView
-	err := runaidb.DB().WithContext(ctx).
+	err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Model(&models.NetworkTopologyView{}).
 		Where("tenant_id = ?", tenantId).
 		Where("id = ?", networkTopologyId).
@@ -120,7 +120,7 @@ func GetNetworkTopologyViewById(ctx context.Context, tenantId int32, networkTopo
 }
 
 func CountNetworkTopologies(ctx context.Context, tenantId int32, permittedScopes openapi.PermittedScopes, filterBy []queryapi.Filter) (int64, *api.Error) {
-	query := runaidb.DB().WithContext(ctx).
+	query := runaidb.DBForContext(ctx).WithContext(ctx).
 		Model(&models.NetworkTopology{}).
 		Where("tenant_id = ?", tenantId).
 		Where("deleted_at IS NULL").
@@ -303,7 +303,7 @@ func fullSyncNetworkTopologies(ctx context.Context, tenantId int32, subjectId st
 	clusterNetworkTopologiesFields := adapters.NewNetworkTopologiesSyncAdapter(request.NetworkTopologies).
 		BySources(NetworkTopologiesClusterSource, "").ToFields()
 	// Use a transaction for consistency
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
@@ -380,7 +380,7 @@ func syncActionNetworkTopologies(ctx context.Context, tenantId int32, subjectId 
 		BySources(NetworkTopologiesClusterSource, "").ToFields()
 
 	// Use a transaction for consistency
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)

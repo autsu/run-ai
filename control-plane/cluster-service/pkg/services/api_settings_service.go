@@ -44,7 +44,7 @@ func (s *SettingsService) GetClusterSettings(ctx context.Context, tenantId strin
 		return NewErrorResponse(apiErr), nil
 	}
 
-	settingsList, err := setting_pkg.GetAll(resolvedTenantId, settings.ClusterCategory)
+	settingsList, err := setting_pkg.GetAllForContext(ctx, resolvedTenantId, settings.ClusterCategory)
 	if err != nil {
 		errMessage := fmt.Sprintf("failed to get cluster settings for tenant: '%s': %v", resolvedTenantId, err)
 		logging.WithCtx(runaictx.LoggerHook(ctx)).Errorf("%s", errMessage)
@@ -62,7 +62,7 @@ func (s *SettingsService) GetClusterSettingByKey(ctx context.Context, key api.Cl
 		return NewErrorResponse(apiErr), nil
 	}
 
-	setting, err := s.settingsManager.GetSettingByKey(key, resolvedTenantId)
+	setting, err := s.settingsManager.GetSettingByKey(ctx, key, resolvedTenantId)
 	if err != nil {
 		if strings.Contains(err.Error(), settings.ErrUnknownSettingKey) {
 			return api.Response(http.StatusBadRequest, api.NewError(http.StatusBadRequest, err.Error(), nil)), nil
@@ -119,7 +119,7 @@ func (s *SettingsService) GetNodePoolSettings(ctx context.Context, tenantId stri
 		return NewErrorResponse(apiErr), nil
 	}
 
-	settingsList, err := setting_pkg.GetAll(resolvedTenantId, settings.NodePoolCategory)
+	settingsList, err := setting_pkg.GetAllForContext(ctx, resolvedTenantId, settings.NodePoolCategory)
 	if err != nil {
 		errMessage := fmt.Sprintf("failed to get node pool settings for tenant: '%s': %v", resolvedTenantId, err)
 		logging.WithCtx(runaictx.LoggerHook(ctx)).Errorf("%s", errMessage)
@@ -137,7 +137,7 @@ func (s *SettingsService) GetNodePoolSettingByKey(ctx context.Context, key api.N
 		return NewErrorResponse(apiErr), nil
 	}
 
-	setting, err := s.nodePoolSettingsManager.GetSettingByKey(key, resolvedTenantId)
+	setting, err := s.nodePoolSettingsManager.GetSettingByKey(ctx, key, resolvedTenantId)
 	if err != nil {
 		if strings.Contains(err.Error(), settings.ErrUnknownSettingKey) {
 			return api.Response(http.StatusBadRequest, api.NewError(http.StatusBadRequest, err.Error(), nil)), nil

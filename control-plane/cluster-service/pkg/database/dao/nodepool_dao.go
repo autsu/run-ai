@@ -41,7 +41,7 @@ func GetNodepoolMinimalFields() []string {
 }
 
 func CreateNodepool(ctx context.Context, nodepool models.Nodepool) (models.Nodepool, error) {
-	if _, err := runaidb.DB().WithContext(ctx).Create(&nodepool); err != nil {
+	if _, err := runaidb.DBForContext(ctx).WithContext(ctx).Create(&nodepool); err != nil {
 		logging.WithCtx(runaictx.LoggerHook(ctx)).Errorf("Failed to create nodepool <%s> in cluster <%s>, error: %v",
 			nodepool.Name, nodepool.ClusterId, err)
 		return models.Nodepool{}, err
@@ -56,7 +56,7 @@ func CreateNodepools(ctx context.Context, nodepools []models.Nodepool) error {
 		return nil
 	}
 
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
@@ -79,7 +79,7 @@ func CreateNodepools(ctx context.Context, nodepools []models.Nodepool) error {
 }
 
 func UpdateNodepool(ctx context.Context, nodepool models.Nodepool) (models.Nodepool, error) {
-	_, err := runaidb.DB().WithContext(ctx).
+	_, err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Where("tenant_id = ? AND id = ?", nodepool.TenantId, nodepool.ID).
 		Save(&nodepool)
 	if err != nil {
@@ -97,7 +97,7 @@ func SyncNodepools(ctx context.Context, nodepools []models.Nodepool, tenantId in
 	})
 	const savingPoint = "sp"
 
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 	tx.SavePoint(savingPoint)
@@ -179,7 +179,7 @@ func SyncNodepools(ctx context.Context, nodepools []models.Nodepool, tenantId in
 
 func GetNodepoolById(ctx context.Context, tenantId int32, nodepoolId string) (models.Nodepool, error) {
 	nodepool := models.Nodepool{}
-	query := runaidb.DB().WithContext(ctx)
+	query := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	query = query.
 		Where("tenant_id = ?", tenantId).
@@ -194,7 +194,7 @@ func GetNodepoolById(ctx context.Context, tenantId int32, nodepoolId string) (mo
 }
 
 func GetNodepools(ctx context.Context, tenantId int32, permittedScopes openapi.PermittedScopes, offset int32, limit int32, sortOrder string, sortBy string, filterBy []queryapi.Filter) ([]models.Nodepool, error) {
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	nodepools := []models.Nodepool{}
 
@@ -227,7 +227,7 @@ func GetNodepoolsWithFields(
 	filterBy []queryapi.Filter,
 	permittedScopes openapi.PermittedScopes,
 ) ([]models.Nodepool, error) {
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	nodepools := []models.Nodepool{}
 
@@ -252,7 +252,7 @@ func GetNodepoolsWithFields(
 // GetNodepoolMinimalById retrieves a nodepool by ID with specified fields.
 func GetNodepoolMinimalById(ctx context.Context, tenantId int32, selectFields []string, nodepoolId string, permittedScopes openapi.PermittedScopes) (models.Nodepool, error) {
 	nodepool := models.Nodepool{}
-	query := runaidb.DB().WithContext(ctx)
+	query := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	// Select only the specified fields to optimize query performance
 	query = query.
@@ -271,7 +271,7 @@ func GetNodepoolMinimalById(ctx context.Context, tenantId int32, selectFields []
 }
 
 func GetNodepoolsForTenants(ctx context.Context, tenantIds []string, permittedScopes *openapi.PermittedScopes) ([]models.Nodepool, error) {
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	nodepools := []models.Nodepool{}
 
@@ -293,7 +293,7 @@ func GetNodepoolsForTenants(ctx context.Context, tenantIds []string, permittedSc
 }
 
 func GetNodepoolsForCluster(ctx context.Context, tenantId string, clusterId string, permittedScopes *openapi.PermittedScopes) ([]models.Nodepool, error) {
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	nodepools := []models.Nodepool{}
 
@@ -316,7 +316,7 @@ func GetNodepoolsForCluster(ctx context.Context, tenantId string, clusterId stri
 }
 
 func CountNodepools(ctx context.Context, tenantId int32, permittedScopes openapi.PermittedScopes, filterBy []queryapi.Filter) (int64, error) {
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	query := tx.
 		Table(models.NodepoolTable).
@@ -347,7 +347,7 @@ func DeleteNodepool(ctx context.Context, tenantId int32, subjectId string, nodep
 		},
 	}
 
-	_, err := runaidb.DB().WithContext(ctx).
+	_, err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(models.NodepoolTable).
 		Where("tenant_id = ?", tenantId).
 		Where("id = ?", nodepoolId).
@@ -378,7 +378,7 @@ func SetNodepoolPhase(ctx context.Context, tenantId int32, subjectId string, nod
 		}
 	}
 
-	_, err := runaidb.DB().WithContext(ctx).
+	_, err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(models.NodepoolTable).
 		Where("tenant_id = ?", tenantId).
 		Where("id = ?", nodepoolId).
@@ -402,7 +402,7 @@ func DeleteClusterNodepools(ctx context.Context, tenantId int32, subjectId strin
 		},
 	}
 
-	_, err := runaidb.DB().WithContext(ctx).
+	_, err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(models.NodepoolTable).
 		Where("tenant_id = ?", tenantId).
 		Where("cluster_id = ?", clusterId).
@@ -441,7 +441,7 @@ func UpdateSystemSettingsOnTenantNodepools(ctx context.Context, tenantId int32, 
 		}
 	}
 
-	_, err := runaidb.DB().WithContext(ctx).
+	_, err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(models.NodepoolTable).
 		Where("tenant_id = ?", tenantId).
 		Where("deleted_at IS NULL").

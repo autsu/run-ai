@@ -9,6 +9,7 @@ import (
 	"context"
 	"errors"
 
+	clusterasync "github.com/dsx-ai-factory/run-ai/control-plane/cluster-service/pkg/services/async"
 	orgpubsub "github.com/dsx-ai-factory/run-ai/control-plane/org-unit-service/pkg/pubsub"
 	orgservices "github.com/dsx-ai-factory/run-ai/control-plane/org-unit-service/pkg/services"
 	manager "github.com/dsx-ai-factory/run-ai/control-plane/workloads-manager/pkg/services"
@@ -18,7 +19,7 @@ import (
 	"github.com/dsx-ai-factory/run-ai/runai-common-packages/runaipubsub"
 )
 
-func registerEvents(workloadService, managerService serviceRuntime, org organizationService) {
+func registerEvents(workloadService, managerService serviceRuntime, org organizationService, cluster clusterService) {
 	subscribe(workloadService, workloadcrud.AssetModified)
 	subscribe(workloadService, workloadcrud.AssetDeleted)
 	subscribe(workloadService, workloads.HandleProjectDeleteRequest)
@@ -27,11 +28,14 @@ func registerEvents(workloadService, managerService serviceRuntime, org organiza
 	// The combined process dispatches each event with every subscriber's context.
 	deleteTenant := orgpubsub.TenantDeletionHandler(orgservices.NewHardTenantDeletionService())
 	deleteCluster := orgpubsub.ClusterDeletionHandler(org.notifications)
+	clusterDelete := clusterasync.NewClusterDeleteSubscriber(cluster.startup.Services.ClusterDeleter)
+	clusterTenantDelete := clusterasync.NewTenantDeleteSubscriber(cluster.startup.Services.ClusterDeleter)
 	runaipubsub.SubscribeAsync(func(ctx context.Context, event *events.TenantDelete) error {
 		return errors.Join(
 			workloads.HandleTenantDeleteRequest(workloadService.context(ctx), event),
 			manager.HandleTenantDeleteEvent(managerService.context(ctx), event),
 			deleteTenant(org.runtime.context(ctx), event),
+			clusterTenantDelete.TenantDeleteSubscribeHandler(cluster.runtime.context(ctx), event),
 		)
 	})
 	runaipubsub.SubscribeAsync(func(ctx context.Context, event *events.ClusterDelete) error {
@@ -39,6 +43,7 @@ func registerEvents(workloadService, managerService serviceRuntime, org organiza
 			workloads.HandleClusterDeleteRequest(workloadService.context(ctx), event),
 			manager.HandleClusterDeleteEvent(managerService.context(ctx), event),
 			deleteCluster(org.runtime.context(ctx), event),
+			clusterDelete.ClusterDeleteSubscribeHandler(cluster.runtime.context(ctx), event),
 		)
 	})
 }

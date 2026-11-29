@@ -69,7 +69,7 @@ func UpsertNode(ctx context.Context, node *models.Node) (*UpsertNodeResult, *api
 	dbErr := api.NewError(http.StatusInternalServerError,
 		fmt.Sprintf("Failed to upsert node <%s> in cluster <%s>", node.Name, node.ClusterUuid), nil)
 
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	nodeParams := prepareNodeForUpsert(node)
 
@@ -127,7 +127,7 @@ func UpsertNodes(ctx context.Context, nodes *[]models.Node, clusterUuid string) 
 	dbErr := api.NewError(http.StatusInternalServerError,
 		fmt.Sprintf("Failed to upsert nodes in cluster <%s>", clusterUuid), nil)
 
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	// Build map of node name -> new topology values for result building
 	nodeNewNetworkTopologyLabelValues := make(map[string]*pq.StringArray)
@@ -202,7 +202,7 @@ func GetNodeById(ctx context.Context, tenantId int32, nodeId string, permittedSc
 		fmt.Sprintf("Failed to get node with id <%s>", nodeId), nil)
 
 	node := &models.Node{}
-	query := runaidb.DB().WithContext(ctx)
+	query := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	if !runaictx.IsManagementTenant(ctx) {
 		// TODO remove the OR once all tenants are in CP version 2.18 or higher
@@ -228,7 +228,7 @@ func GetNodeInternal(ctx context.Context, tenantId int32, clusterId, nodeName st
 		fmt.Sprintf("Failed to get node <%s> in cluster <%s> tenantId <%d>", nodeName, clusterId, tenantId), nil)
 
 	node := &models.Node{}
-	query := runaidb.DB().WithContext(ctx).
+	query := runaidb.DBForContext(ctx).WithContext(ctx).
 		Select(selectFields).
 		Where("tenant_id = ?", tenantId).
 		Where("cluster_uuid = ?", clusterId).
@@ -254,7 +254,7 @@ func GetNodesByClusterUuid(
 	limit int32,
 	search string,
 ) (*[]models.Node, *api.Error) {
-	query := runaidb.DB().WithContext(ctx).
+	query := runaidb.DBForContext(ctx).WithContext(ctx).
 		Where("cluster_uuid = ?", clusterUuid)
 	return getNodesInternal(ctx, query, tenantId, &permittedScopes, filterBy, sortBy, sortOrder, offset, limit, search)
 }
@@ -307,7 +307,7 @@ func getNodesInternal(
 func GetNodes(ctx context.Context, tenantId int32, permittedScopes *openapi.PermittedScopes, filterBy []queryapi.Filter,
 	sortBy string, sortOrder string, offset int32, limit int32, search string,
 ) (*[]models.Node, *api.Error) {
-	query := runaidb.DB().WithContext(ctx)
+	query := runaidb.DBForContext(ctx).WithContext(ctx)
 	return getNodesInternal(ctx, query, tenantId, permittedScopes, filterBy, sortBy, sortOrder, offset, limit, search)
 }
 
@@ -315,7 +315,7 @@ func CountNodesByClusterUuid(ctx context.Context, tenantId int32, clusterUuid st
 	dbErr := api.NewError(http.StatusInternalServerError,
 		fmt.Sprintf("Failed to count nodes in cluster <%s>", clusterUuid), nil)
 
-	query := runaidb.DB().WithContext(ctx).Table(models.NodeTable)
+	query := runaidb.DBForContext(ctx).WithContext(ctx).Table(models.NodeTable)
 
 	if !runaictx.IsManagementTenant(ctx) {
 		// TODO remove the OR once all tenants are in CP version 2.18 or higher
@@ -344,7 +344,7 @@ func CountNodesByClusterUuid(ctx context.Context, tenantId int32, clusterUuid st
 func CountNodes(ctx context.Context, tenantId int32, permittedScopes *openapi.PermittedScopes, filterBy []queryapi.Filter, search string) (int64, *api.Error) {
 	dbErr := api.NewError(http.StatusInternalServerError, "Failed to count nodes", nil)
 
-	query := runaidb.DB().WithContext(ctx).Table(models.NodeTable)
+	query := runaidb.DBForContext(ctx).WithContext(ctx).Table(models.NodeTable)
 
 	if !runaictx.IsManagementTenant(ctx) {
 		// TODO remove the OR once all tenants are in CP version 2.18 or higher
@@ -374,7 +374,7 @@ func DeleteNode(ctx context.Context, tenantId int32, clusterUuid, nodeName strin
 	dbErr := api.NewError(http.StatusInternalServerError,
 		fmt.Sprintf("Failed to delete node <%s> in cluster <%s>", nodeName, clusterUuid), nil)
 
-	rowsAffected, err := runaidb.DB().WithContext(ctx).
+	rowsAffected, err := runaidb.DBForContext(ctx).WithContext(ctx).
 		// TODO remove the OR once all tenants are in CP version 2.18 or higher
 		Where("tenant_id = ? OR tenant_id IS NULL", tenantId).
 		Where("cluster_uuid = ?", clusterUuid).
@@ -400,7 +400,7 @@ func DeleteUnreferencedNodes(ctx context.Context, nodes *[]models.Node, tenantId
 	dbErr := api.NewError(http.StatusInternalServerError,
 		errorStr, nil)
 
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
@@ -445,7 +445,7 @@ func getGpuNodeTelemetry(ctx context.Context, tenantId int32, tenantIds []string
 
 	nodepoolName string, permittedScopes *openapi.PermittedScopes, groupBy [][]string, dataField string, onlyReadyNodes bool,
 ) (*[]models.TelemetryGroupValue, error) {
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	telemetryGroupValues := []models.TelemetryGroupValue{}
 
@@ -574,7 +574,7 @@ func GetNodepoolsGpuTypes(ctx context.Context, tenantId int32, permittedScopes o
 	}
 
 	rows := []nodepoolGpuTypeRow{}
-	query := runaidb.DB().WithContext(ctx).
+	query := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(models.NodeTable).
 		Select("cluster_uuid, node_pool, gpu_type, gpu_memory_bytes, COALESCE(SUM(gpu_count), 0) as total_devices, COALESCE(MAX(gpu_count), 0) as max_devices_per_node").
 		Where("tenant_id = ?", tenantId).
@@ -612,7 +612,7 @@ func GetNodepoolsGpuTypes(ctx context.Context, tenantId int32, permittedScopes o
 }
 
 func HardDeleteAllTenantNodes(ctx context.Context, tenantId int32) error {
-	tx := runaidb.DB().WithContext(ctx).Begin().Unscoped()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin().Unscoped()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
@@ -630,7 +630,7 @@ func HardDeleteAllTenantNodes(ctx context.Context, tenantId int32) error {
 }
 
 func DeleteClusterNodes(ctx context.Context, tenantId int32, clusterUuid string) error {
-	_, err := runaidb.DB().WithContext(ctx).
+	_, err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Where("tenant_id = ?", tenantId).
 		Where("cluster_uuid = ?", clusterUuid).
 		Delete(&models.Node{})
@@ -692,7 +692,7 @@ func nodeLabelsQuery(
 	// Node pool creation accepts label keys up to 253 characters.
 	const maxNodepoolLabelKeyLength = 253
 
-	query := runaidb.DB().WithContext(ctx).Table(models.NodeTable).
+	query := runaidb.DBForContext(ctx).WithContext(ctx).Table(models.NodeTable).
 		Where("cluster_uuid = ?", clusterID).
 		Where(GetPermittedScopesFilter(permittedScopes, "cluster_uuid"))
 	if !runaictx.IsManagementTenant(ctx) {

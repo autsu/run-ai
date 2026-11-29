@@ -35,7 +35,10 @@ func NewNodePoolsSync(nodepoolsClient api.NodePoolsAPIServicer) *NodePoolsSync {
 }
 
 func (nps *NodePoolsSync) Start() {
-	ctx := context.Background()
+	nps.StartWithContext(context.Background())
+}
+
+func (nps *NodePoolsSync) StartWithContext(ctx context.Context) {
 	ctx = context.WithValue(ctx, runaictx.CfSubjectID, "internal-NodePoolsSync")
 
 	logging.WithCtx(runaictx.LoggerHook(ctx)).Infof("Starting NodePoolsSync within cluster service")
@@ -48,15 +51,21 @@ func (nps *NodePoolsSync) Start() {
 	ticker := time.NewTicker(time.Duration(intervalMinutes) * time.Minute)
 
 	go func() {
-		for range ticker.C {
-			nps.syncClustersDefaultNodepool(ctx)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				nps.syncClustersDefaultNodepool(ctx)
+			}
 		}
 	}()
 }
 
 func (nps *NodePoolsSync) syncClustersDefaultNodepool(ctx context.Context) error {
 	logging.WithCtx(runaictx.LoggerHook(ctx)).Infof("sync cluster default nodepools per tenant")
-	db := runaidb.DB()
+	db := runaidb.DBForContext(ctx)
 	tenantIds, err := getTenantsWithConnectedCluster(ctx, db)
 	if err != nil {
 		logging.WithCtx(runaictx.LoggerHook(ctx)).Errorf("failed to get tenants, err %v", err)
@@ -83,7 +92,11 @@ func (nps *NodePoolsSync) syncClustersDefaultNodepool(ctx context.Context) error
 			end = tenantsNum
 		}
 		tenantIdsChunk := tenantIds[i:end]
-		<-ticker.C
+		select {
+		case <-ctx.Done():
+			return errors.Join(err, ctx.Err())
+		case <-ticker.C:
+		}
 		err = errors.Join(err, nps.syncDefaultNodepoolPerCluster(ctx, db, tenantIdsChunk))
 	}
 

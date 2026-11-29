@@ -1,9 +1,10 @@
 # Combined control-plane binary
 
 The experimental binary runs the original `workloads`, `workloads-manager`,
-`workloads-helper`, `temp-backend-settings`, `org-unit-service` and its helper
-jobs on one HTTP listener. It applies the embedded PostgreSQL migrations to
-the `workloads`, `workloads_manager`, `backend` and `org_unit_service` schemas.
+`workloads-helper`, `temp-backend-settings`, `org-unit-service`, `cluster-service`
+and their helper jobs on one HTTP listener. It applies the embedded PostgreSQL
+migrations to the `workloads`, `workloads_manager`, `backend`,
+`org_unit_service` and `cluster_service` schemas.
 Use a disposable database when testing the binary.
 
 Build from this directory with Go 1.27.4.
@@ -17,9 +18,9 @@ The smoke test uses `initdb`, `pg_ctl` and `psql` in the directory reported
 by `pg_config --bindir`. Pass `--pg-bin` to select another PostgreSQL
 installation. The test submits a Kubernetes Job manifest through the original
 HTTP API, exercises the Agent polling and receipt API, and checks the task in
-all three PostgreSQL workload tables. The original project API reads the
-project and department seeded in the organization schema. Test doubles
-provide authorization, cluster information and policy lookup.
+all three PostgreSQL workload tables. The original project and cluster APIs
+read the project, department, cluster and node pool seeded in PostgreSQL.
+Test doubles provide authorization and policy lookup.
 
 To run against an existing PostgreSQL instance, set `DB_HOST`, `DB_USER` and
 the usual connection options `DB_NAME`, `DB_PORT`, `DB_PASSWORD` and

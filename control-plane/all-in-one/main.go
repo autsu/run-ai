@@ -17,6 +17,7 @@ import (
 	"syscall"
 	"time"
 
+	clusterconfig "github.com/dsx-ai-factory/run-ai/control-plane/cluster-service/pkg/config"
 	orgconfig "github.com/dsx-ai-factory/run-ai/control-plane/org-unit-service/pkg/config"
 	legacyconfig "github.com/dsx-ai-factory/run-ai/control-plane/temp-backend-settings/pkg/config"
 	legacymigrations "github.com/dsx-ai-factory/run-ai/control-plane/temp-backend-settings/pkg/database/migrations"
@@ -95,6 +96,7 @@ func run(ctx context.Context) (runErr error) {
 	workloadconfig.Init()
 	managerconfig.Init()
 	legacyconfig.InitConfig()
+	clusterconfig.Init("")
 	if err := orgconfig.Init(); err != nil {
 		return fmt.Errorf("initialize organization service configuration: %w", err)
 	}
@@ -143,6 +145,11 @@ func run(ctx context.Context) (runErr error) {
 		return err
 	}
 	defer func() { runErr = errors.Join(runErr, orgDB.Close()) }()
+	clusterDB, err := openClusterDB(base)
+	if err != nil {
+		return err
+	}
+	defer func() { runErr = errors.Join(runErr, clusterDB.Close()) }()
 	runaipubsub.SetLogger(logging.Actual())
 	if _, err := runaipubsub.InitAsync(nil); err != nil {
 		return fmt.Errorf("initialize event bus: %w", err)
@@ -152,19 +159,25 @@ func run(ctx context.Context) (runErr error) {
 	if err != nil {
 		return err
 	}
-	registerEvents(workloadService, managerService, org)
+	clusters, err := newClusterService(ctx, newServiceRuntime(clusterDB, legacyBackend))
+	if err != nil {
+		return err
+	}
+	registerEvents(workloadService, managerService, org, clusters)
 
 	handler := routes{
 		workloadrouter.CreateRouterWithRuntime(workloadDB, workloadService.settings),
 		managerrouter.CreateRouterWithRuntime(managerDB, managerService.settings),
 		legacyRouter,
 		org.router,
+		clusters.router,
 		workloadrouter.CreateHelperRouter(),
 	}
 	workerCtx, stopWorkers := context.WithCancel(ctx)
 	defer stopWorkers()
 	workloadstartup.StartHelpers(workloadService.context(workerCtx))
 	org.startHelpers(workerCtx)
+	clusters.startHelpers(workerCtx)
 	return serve(ctx, listener, handler)
 }
 
@@ -217,15 +230,24 @@ func connectLocalClients(address string) error {
 	m := *globalconfig.Get[*managerconfig.Services]()
 	legacy := *globalconfig.Get[*legacyconfig.ServicesConfig]()
 	org := *globalconfig.Get[*orgconfig.Server]()
+	clusters := *globalconfig.Get[*clusterconfig.App]()
+	clusterBackend := *globalconfig.Get[*clusterconfig.Backend]()
 	w.WorkloadsManagerServiceUrl = address
 	w.TempBackendSettingsUrl = address
 	w.OrgUnitUrl = address
+	w.ClusterServiceUrl = address
 	m.WorkloadsUrl = address
 	m.OrgUnitUrl = address
+	m.ClusterServiceUrl = address
 	legacy.WorkloadsServiceURL = address
 	legacy.OrgUnitServiceURL = address
+	legacy.ClusterServiceURL = address
 	org.WorkloadsServiceUrl = address
 	org.TempBackendSettingsUrl = address
+	org.ClustersServiceUrl = address
+	clusters.OrgUnitServiceUrl = address
+	clusters.WorkloadsServiceUrl = address
+	clusterBackend.TempBackendSettingsUrl = address
 	if err := globalconfig.Set(&w); err != nil {
 		return fmt.Errorf("configure workloads client: %w", err)
 	}
@@ -237,6 +259,12 @@ func connectLocalClients(address string) error {
 	}
 	if err := globalconfig.Set(&org); err != nil {
 		return fmt.Errorf("configure organization service: %w", err)
+	}
+	if err := globalconfig.Set(&clusters); err != nil {
+		return fmt.Errorf("configure cluster service: %w", err)
+	}
+	if err := globalconfig.Set(&clusterBackend); err != nil {
+		return fmt.Errorf("configure cluster service settings client: %w", err)
 	}
 	return nil
 }

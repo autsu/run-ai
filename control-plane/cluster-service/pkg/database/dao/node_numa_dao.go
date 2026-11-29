@@ -27,7 +27,7 @@ type NodeNumaSnapshot struct {
 
 func GetNumaNodes(ctx context.Context, tenantId int32, nodeId uuid.UUID) ([]models.NodeNuma, *api.Error) {
 	numaNodes := []models.NodeNuma{}
-	err := runaidb.DB().WithContext(ctx).
+	err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Where("tenant_id = ?", tenantId).
 		Where("node_id = ?", nodeId).
 		Order("name ASC").
@@ -57,7 +57,7 @@ func SyncNumaNodes(
 		nil,
 	)
 
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 

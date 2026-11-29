@@ -27,10 +27,10 @@ func NewClusterDeleteSubscriber(clusterDeleter clusterdelete.ClusterDeleter) *Cl
 }
 
 func (c *ClusterDeleteSubscriber) SubscribeClusterDelete() <-chan error {
-	return runaipubsub.SubscribeAsync[events.ClusterDelete](c.clusterDeleteSubscribeHandler)
+	return runaipubsub.SubscribeAsync[events.ClusterDelete](c.ClusterDeleteSubscribeHandler)
 }
 
-func (c *ClusterDeleteSubscriber) clusterDeleteSubscribeHandler(ctx context.Context, msg *events.ClusterDelete) error {
+func (c *ClusterDeleteSubscriber) ClusterDeleteSubscribeHandler(ctx context.Context, msg *events.ClusterDelete) error {
 	tenantId, err := utils.ParseTenantId(ctx)
 	if err != nil {
 		return err

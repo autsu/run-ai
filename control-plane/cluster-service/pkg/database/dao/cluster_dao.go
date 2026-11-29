@@ -37,7 +37,7 @@ func GetClusterByIdAndTenantId(ctx context.Context, clusterId string, tenantId i
 
 	getClusterFromDbFn := func() (*models.Cluster, error) {
 		cluster := &models.Cluster{}
-		tx := runaidb.DB().WithContext(ctx)
+		tx := runaidb.DBForContext(ctx).WithContext(ctx)
 		if verbosity == ext_api.VerbosityMetadata {
 			tx = tx.Select(models.BasicVerbosityClusterFields)
 		}
@@ -71,7 +71,7 @@ func GetClusterByIdAndTenantId(ctx context.Context, clusterId string, tenantId i
 
 func GetClusterDomainById(ctx context.Context, clusterId string) (string, *api.Error) {
 	var cluster models.Cluster
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	if err := tx.Select("domain").Where("id = ?", clusterId).First(&cluster); err != nil {
 		return "", api.NewError(http.StatusInternalServerError, fmt.Sprintf("Failed to get cluster domain for cluster <%s>", clusterId), nil).WithDetails(err)
@@ -84,7 +84,7 @@ func GetClusterDomainById(ctx context.Context, clusterId string) (string, *api.E
 func GetClusterCountGroupBySubdomain(ctx context.Context, tenantId int32, permittedScopes openapi.PermittedScopes) (*models.ClustersCountSubdomainStatus, *api.Error) {
 	var clustersCount models.ClustersCountSubdomainStatus
 
-	_, err := runaidb.DB().WithContext(ctx).Model(&models.ClustersCountSubdomainStatus{}).
+	_, err := runaidb.DBForContext(ctx).WithContext(ctx).Model(&models.ClustersCountSubdomainStatus{}).
 		Where("tenant_id = ?", tenantId).
 		Where(GetPermittedScopesFilter(permittedScopes, "id")).
 		Where("delete_requested_at IS NULL").
@@ -109,7 +109,7 @@ func GetClusters(ctx context.Context, tenantId int32, verbosity ext_api.Verbosit
 
 	getClustersFromDbFn := func() (*[]models.Cluster, error) {
 		clusters := &[]models.Cluster{}
-		query := runaidb.DB().WithContext(ctx)
+		query := runaidb.DBForContext(ctx).WithContext(ctx)
 		if includeDeleted {
 			query = query.Unscoped()
 		}
@@ -173,7 +173,7 @@ func CreateCluster(ctx context.Context, cluster *models.Cluster) (*models.Cluste
 	dbErr := api.NewError(http.StatusInternalServerError,
 		fmt.Sprintf("Failed to create cluster <%s>", cluster.ID), nil)
 
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
@@ -201,7 +201,7 @@ func CreateCluster(ctx context.Context, cluster *models.Cluster) (*models.Cluste
 func checkClusterNameUniqueness(ctx context.Context, cluster *models.Cluster) *api.Error {
 	count := int64(0)
 
-	err := runaidb.DB().WithContext(ctx).Model(cluster).
+	err := runaidb.DBForContext(ctx).WithContext(ctx).Model(cluster).
 		Where("tenant_id = ?", cluster.TenantId).
 		Where("name = ?", cluster.Name).
 		Where("delete_requested_at IS NULL").
@@ -224,7 +224,7 @@ func DeleteCluster(ctx context.Context, clusterId string, tenantId int32) *api.E
 	dbErr := api.NewError(http.StatusInternalServerError,
 		fmt.Sprintf("Failed to delete cluster <%s> of tenant <%d>", clusterId, tenantId), nil)
 
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
@@ -255,7 +255,7 @@ func HardDeleteAllTenantClusters(ctx context.Context, tenantId int32) error {
 	}
 	defer invalidateAllTenantClustersMetaDataAndLog(ctx, tenantId, clusters)
 
-	tx := runaidb.DB().WithContext(ctx).Begin().Unscoped()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin().Unscoped()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
@@ -282,7 +282,7 @@ func UpdateClusterName(ctx context.Context, cluster *models.Cluster) *api.Error 
 	dbErr := api.NewError(http.StatusInternalServerError,
 		fmt.Sprintf("Failed to update cluster <%s> of tenant <%d>", cluster.ID, cluster.TenantId), nil)
 
-	rowsAffected, err := runaidb.DB().WithContext(ctx).
+	rowsAffected, err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table("clusters").
 		Where("tenant_id = ?", cluster.TenantId).
 		Where("id = ?", cluster.ID).
@@ -299,7 +299,7 @@ func UpdateClusterLiveness(ctx context.Context, clusterId string, tenantId int32
 	dbErr := api.NewError(http.StatusInternalServerError,
 		fmt.Sprintf("Failed to update liveness of cluster <%s> of tenant <%d>", clusterId, tenantId), nil)
 
-	rowsAffected, err := runaidb.DB().WithContext(ctx).
+	rowsAffected, err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table("clusters").
 		Where("tenant_id = ?", tenantId).
 		Where("id = ?", clusterId).
@@ -331,7 +331,7 @@ func UpdateClusterInfo(ctx context.Context, c *models.Cluster) *api.Error {
 		}
 	}
 
-	rowsAffected, updateErr := runaidb.DB().WithContext(ctx).
+	rowsAffected, updateErr := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table("clusters").
 		Where("tenant_id = ?", c.TenantId).
 		Where("id = ?", c.ID).
@@ -359,7 +359,7 @@ func GetClusterVersions(ctx context.Context, tenantId int32, clusterIds []string
 	versions := []string{}
 	isMgmtTenant := runaictx.IsManagementTenant(ctx)
 
-	query := runaidb.DB().WithContext(ctx).
+	query := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(models.ClusterTable).
 		Select("version").
 		Where("deleted_at IS NULL")
@@ -400,7 +400,7 @@ func GetClusterVersion(ctx context.Context, tenantId int32, clusterId uuid.UUID)
 func UpdateClusterDeleteRequestTimestamp(ctx context.Context, clusterId string, tenantId int32, deleteRequestTimestamp time.Time) *api.Error {
 	dbErr := api.NewError(http.StatusInternalServerError,
 		fmt.Sprintf("Failed to update delete request timestamp of cluster <%s> of tenant <%d>", clusterId, tenantId), nil)
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 	rowsAffected, err := tx.Table("clusters").
@@ -434,7 +434,7 @@ func UpdateClusterDeleteRequestTimestamp(ctx context.Context, clusterId string, 
 func GetPendingDeletionClusters(ctx context.Context) ([]models.Cluster, *api.Error) {
 	var clusters []models.Cluster
 
-	err := runaidb.DB().WithContext(ctx).
+	err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Select("id", "tenant_id", "delete_requested_at").
 		Where("deleted_at IS NULL").
 		Where("delete_requested_at IS NOT NULL").

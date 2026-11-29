@@ -28,10 +28,10 @@ func NewSettingsManager() *SettingsManager {
 	return &SettingsManager{}
 }
 
-func (s *SettingsManager) GetSettingByKey(key api.ClusterSettingsKeyEnum, tenantID string) (manager.Settinger, error) {
+func (s *SettingsManager) GetSettingByKey(ctx context.Context, key api.ClusterSettingsKeyEnum, tenantID string) (manager.Settinger, error) {
 	switch key {
 	case api.CLUSTERSETTINGSKEYENUM_ENABLE_ADVANCED_GPU_METRICS:
-		setting, err := setting_pkg.Get[*EnableAdvancedGPUMetrics](tenantID)
+		setting, err := setting_pkg.GetForContext[*EnableAdvancedGPUMetrics](ctx, tenantID)
 		if err != nil {
 			return nil, err
 		}
@@ -48,7 +48,7 @@ func (s *SettingsManager) UpdateSettingByKey(ctx context.Context, key api.Cluste
 	switch key {
 	case api.CLUSTERSETTINGSKEYENUM_ENABLE_ADVANCED_GPU_METRICS:
 		settingValue := EnableAdvancedGPUMetrics{Enabled: *updateRequest.Enabled}
-		return setting_pkg.Update[*EnableAdvancedGPUMetrics](tenantID, settingValue).UpdatedByUser().Execute()
+		return setting_pkg.Update[*EnableAdvancedGPUMetrics](tenantID, settingValue).UpdatedByUser().ExecuteForContext(ctx)
 	default:
 		return fmt.Errorf("%s: %s", ErrUnknownSettingKey, key)
 	}

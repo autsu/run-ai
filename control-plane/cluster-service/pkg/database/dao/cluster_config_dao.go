@@ -20,7 +20,7 @@ import (
 )
 
 func GetClusterConfigByClusterId(ctx context.Context, tenantId int32, clusterIdStr string) (*models.ClusterConfig, error) {
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	clusterId, err := uuid.Parse(clusterIdStr)
 	if err != nil {
@@ -45,7 +45,7 @@ func GetClusterConfigByClusterId(ctx context.Context, tenantId int32, clusterIdS
 
 func SetClusterConfig(ctx context.Context, tenantId int32, clusterId string, clusterConfig *models.ClusterConfigData) (*models.ClusterConfig, error) {
 	config := models.NewClusterConfig(tenantId, clusterId)
-	tx := runaidb.DB().WithContext(ctx).Begin().Clauses(clause.Locking{Strength: "SHARE"})
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin().Clauses(clause.Locking{Strength: "SHARE"})
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 	_, err := tx.Where(&models.ClusterConfig{
@@ -73,7 +73,7 @@ func SetClusterConfigStatus(ctx context.Context, tenantId int32, clusterId strin
 	defer invalidateClusterMetadataAndLog(ctx, tenantId, clusterId)
 
 	config := models.NewClusterConfig(tenantId, clusterId)
-	tx := runaidb.DB().WithContext(ctx).Begin().Clauses(clause.Locking{Strength: "SHARE"})
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin().Clauses(clause.Locking{Strength: "SHARE"})
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 	_, err := tx.Where(&models.ClusterConfig{
@@ -96,7 +96,7 @@ func SetClusterConfigStatus(ctx context.Context, tenantId int32, clusterId strin
 
 func SetClusterUserConfig(ctx context.Context, tenantId int32, clusterId string, clusterUserConfig *models.ClusterUserConfigData) (*models.ClusterConfig, error) {
 	existingConfigModel := models.NewClusterConfig(tenantId, clusterId)
-	tx := runaidb.DB().WithContext(ctx).Begin().Clauses(clause.Locking{Strength: "SHARE"})
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin().Clauses(clause.Locking{Strength: "SHARE"})
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 	_, err := tx.Where(&models.ClusterConfig{
@@ -118,7 +118,7 @@ func SetClusterUserConfig(ctx context.Context, tenantId int32, clusterId string,
 }
 
 func DeleteClusterConfig(ctx context.Context, tenantId int32, clusterId string) error {
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 

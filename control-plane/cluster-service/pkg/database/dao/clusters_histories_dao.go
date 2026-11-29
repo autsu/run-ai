@@ -33,7 +33,7 @@ func getClusterHistoriesFromDBAndSetToCache(ctx context.Context, tenantId int32,
 
 	isMgmtTenant := runaictx.IsManagementTenant(ctx)
 
-	query := runaidb.DB().WithContext(ctx).
+	query := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(models.ClusterHistoryTable).
 		Where("cluster_id::text in (?)", ids)
 
@@ -79,7 +79,7 @@ func InsertClusterHistory(ctx context.Context, cluster *models.Cluster) error {
 			UpdateTimestamp: time.Now(),
 			TenantId:        cluster.TenantId,
 		}
-		tx := runaidb.DB().WithContext(ctx).Begin()
+		tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 		committed := false
 		defer orm.FinalizeTransaction(tx, &committed)
 		if _, err := tx.Table(models.ClusterHistoryTable).Create(&h); err != nil {

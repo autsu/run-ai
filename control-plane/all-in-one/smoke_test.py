@@ -38,42 +38,8 @@ class Deps(BaseHTTPRequestHandler):
 
     def handle_request(self):
         path = self.path.split("?")[0]
-        if "/clusters/" in path:
-            result = {
-                "uuid": CLUSTER,
-                "id": CLUSTER,
-                "name": "local",
-                "version": "3.0.0",
-                "agentVersion": "3.0.0",
-                "currentVersion": "3.0.0",
-                "tenantId": 1,
-                "createdAt": "2026-01-01T00:00:00Z",
-            }
-        elif "authoriz" in path or "permissions" in path:
+        if "authoriz" in path or "permissions" in path:
             result = {"system": True, "tenants": ["1"], "projects": [PROJECT]}
-        elif path in (
-            "/internal/node-pools",
-            "/internal/node-pools/minimal",
-            "/api/v1/node-pools/minimal",
-        ):
-            result = {
-                "nodepools": [
-                    {
-                        "name": "default",
-                        "id": "1",
-                        "labelKey": "run.ai/node-pool",
-                        "labelValue": "default",
-                        "tenantId": 1,
-                        "clusterId": CLUSTER,
-                        "clusterName": "local",
-                        "createdAt": "2026-01-01T00:00:00Z",
-                        "updatedAt": "2026-01-01T00:00:00Z",
-                        "createdBy": "system",
-                        "updatedBy": "system",
-                        "isDefault": True,
-                    }
-                ]
-            }
         elif path == "/internal/policy/cross-type":
             result = {}
         elif "/polic" in path:
@@ -175,7 +141,6 @@ def smoke(binary, pg):
             "PUBSUB_ENABLED": "false",
             "PUBSUB_TYPE": "nats",
             "PUBSUB_URL": "nats://127.0.0.1:4222",
-            "CLUSTER_SERVICE_URL": durl,
             "AUTHORIZATION_SERVICE_URL": durl,
             "AUTHORIZATION_URL": durl,
             "POLICY_SERVICE_URL": durl,
@@ -222,6 +187,12 @@ def smoke(binary, pg):
                 ).strip()
 
             query(f"""
+                INSERT INTO cluster_service.clusters (id, name, tenant_id, version, last_liveness)
+                VALUES ('{CLUSTER}', 'local', 1, '3.0.0', now());
+                INSERT INTO cluster_service.nodepools (name, tenant_id, label_key, label_value, phase,
+                    cluster_id, cluster_name, created_at, updated_at, created_by, updated_by, is_default)
+                VALUES ('default', 1, 'runai/node-pool', 'default', 'Ready', '{CLUSTER}', 'local',
+                    now(), now(), 'test', 'test', true);
                 INSERT INTO org_unit_service.org_unit_data (id)
                 VALUES ('00000000-0000-4000-8000-000000000003'), ('00000000-0000-4000-8000-000000000007');
                 INSERT INTO org_unit_service.department (id, tenant_id, cluster_id, name, org_unit_data_id)
@@ -231,6 +202,14 @@ def smoke(binary, pg):
                 VALUES ({PROJECT}, '1', '{CLUSTER}', 'training', 'runai-training', 'runai-training', 3,
                     '00000000-0000-4000-8000-000000000007');
             """)
+            cluster = ensure(200, call(base, "GET", f"/internal/clusters/{CLUSTER}"))
+            assert cluster["version"] == "3.0.0", cluster
+            nodepools = ensure(
+                200, call(base, "GET", f"/internal/node-pools?clusterId={CLUSTER}")
+            )
+            assert [pool["name"] for pool in nodepools["nodepools"]] == ["default"], (
+                nodepools
+            )
             project = ensure(
                 200, call(base, "GET", f"/api/v1/org-unit/projects/{PROJECT}")
             )

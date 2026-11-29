@@ -25,16 +25,16 @@ func NewNodePoolSettingsManager() *NodePoolSettingsManager {
 	return &NodePoolSettingsManager{}
 }
 
-func (s *NodePoolSettingsManager) GetSettingByKey(key api.NodePoolSettingsKeyEnum, tenantID string) (manager.Settinger, error) {
+func (s *NodePoolSettingsManager) GetSettingByKey(ctx context.Context, key api.NodePoolSettingsKeyEnum, tenantID string) (manager.Settinger, error) {
 	switch key {
 	case api.NODEPOOLSETTINGSKEYENUM_PROJECT_MANUAL_OVER_QUOTA:
-		setting, err := setting_pkg.Get[*ProjectManualOverQuota](tenantID)
+		setting, err := setting_pkg.GetForContext[*ProjectManualOverQuota](ctx, tenantID)
 		if err != nil {
 			return nil, err
 		}
 		return setting, nil
 	case api.NODEPOOLSETTINGSKEYENUM_CPU_RESOURCES_QUOTA:
-		setting, err := setting_pkg.Get[*CPUResourcesQuota](tenantID)
+		setting, err := setting_pkg.GetForContext[*CPUResourcesQuota](ctx, tenantID)
 		if err != nil {
 			return nil, err
 		}
@@ -51,10 +51,10 @@ func (s *NodePoolSettingsManager) UpdateSettingByKey(ctx context.Context, key ap
 	switch key {
 	case api.NODEPOOLSETTINGSKEYENUM_PROJECT_MANUAL_OVER_QUOTA:
 		settingValue := ProjectManualOverQuota{Enabled: *updateRequest.Enabled}
-		return setting_pkg.Update[*ProjectManualOverQuota](tenantID, settingValue).UpdatedByUser().Execute()
+		return setting_pkg.Update[*ProjectManualOverQuota](tenantID, settingValue).UpdatedByUser().ExecuteForContext(ctx)
 	case api.NODEPOOLSETTINGSKEYENUM_CPU_RESOURCES_QUOTA:
 		settingValue := CPUResourcesQuota{Enabled: *updateRequest.Enabled}
-		return setting_pkg.Update[*CPUResourcesQuota](tenantID, settingValue).UpdatedByUser().Execute()
+		return setting_pkg.Update[*CPUResourcesQuota](tenantID, settingValue).UpdatedByUser().ExecuteForContext(ctx)
 	default:
 		return fmt.Errorf("%s: %s", ErrUnknownSettingKey, key)
 	}

@@ -42,7 +42,7 @@ func isCpuQuotaFFOn(ctx context.Context) bool {
 		logging.WithCtx(runaictx.LoggerHook(ctx)).Warnf("Missing tenant id, assuming cpu_quota FF is Off")
 		return false
 	}
-	setting, err := setting_pkg.Get[*settings.CPUResourcesQuota](*tenantId)
+	setting, err := setting_pkg.GetForContext[*settings.CPUResourcesQuota](ctx, *tenantId)
 	if err != nil {
 		logging.WithCtx(runaictx.LoggerHook(ctx)).Warnf("Failed to get cpu_quota setting, assuming the FF is Off. err: %v", err)
 		return false
@@ -57,7 +57,7 @@ func isAdjustableWeightsFFOn(ctx context.Context) bool {
 		logging.WithCtx(runaictx.LoggerHook(ctx)).Warnf("Missing tenant id, assuming adjustable_weights FF is Off")
 		return false
 	}
-	setting, err := setting_pkg.Get[*settings.ProjectManualOverQuota](*tenantId)
+	setting, err := setting_pkg.GetForContext[*settings.ProjectManualOverQuota](ctx, *tenantId)
 	if err != nil {
 		logging.WithCtx(runaictx.LoggerHook(ctx)).Warnf("Failed to get adjustable_weights setting, assuming the FF is Off. err: %v", err)
 		return false

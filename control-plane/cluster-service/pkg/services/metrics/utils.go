@@ -436,7 +436,7 @@ func IsAdvancedGpuMetricsFFOn(ctx context.Context) bool {
 		logging.WithCtx(runaictx.LoggerHook(ctx)).Warnf("missing tenant id in context")
 		return false
 	}
-	s, err := setting_pkg.Get[*settings.EnableAdvancedGPUMetrics](*tenantId)
+	s, err := setting_pkg.GetForContext[*settings.EnableAdvancedGPUMetrics](ctx, *tenantId)
 	if err != nil {
 		logging.WithCtx(runaictx.LoggerHook(ctx)).Warnf("Failed to get EnableAdvancedGPUMetrics setting: %v", err)
 		return false

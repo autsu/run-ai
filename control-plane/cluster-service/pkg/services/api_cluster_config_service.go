@@ -155,8 +155,7 @@ func clusterConfigToClusterConfigResponse(icc *models.ClusterConfig) api.GetPutP
 }
 
 func (s *ClusterConfigApiService) postStatusUpdateHandlersRun(ctx context.Context, clusterUuid string, tenantId int32) {
-	copyCtxMap := runaictx.ToMap(ctx)
-	ctx = runaictx.FromMap(context.Background(), copyCtxMap)
+	ctx = context.WithoutCancel(ctx)
 	clusterConfig, err := dao.GetClusterConfigByClusterId(ctx, tenantId, clusterUuid)
 	if err != nil {
 		logging.WithCtx(runaictx.LoggerHook(ctx)).Debugf("Could not find get cluster config, tenantId:<%d>, clusterUId:<%s>. err: %v", tenantId, clusterUuid, err)
