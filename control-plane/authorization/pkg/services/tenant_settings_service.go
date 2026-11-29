@@ -38,7 +38,7 @@ func (ts *TenantSettings) IsScopedAuthorizationEnabled(ctx context.Context) bool
 	if tenantId == "" {
 		return false
 	}
-	s, err := setting_pkg.Get[*settings.EnableScopedAuthorization](tenantId)
+	s, err := setting_pkg.GetForContext[*settings.EnableScopedAuthorization](ctx, tenantId)
 	if err != nil {
 		logging.WithCtx(runaictx.LoggerHook(ctx)).Warnf("Failed to get EnableScopedAuthorization setting, assuming the FF is Off. err: %v", err)
 		return false

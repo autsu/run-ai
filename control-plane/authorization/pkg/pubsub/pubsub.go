@@ -43,16 +43,16 @@ func Register(internalService api.InternalAPIServicer) error {
 	}
 
 	once.Do(func() {
-		runaipubsub.SubscribeAsync(getClusterDeleteRequestHandler(internalService))
-		runaipubsub.SubscribeAsync(getClusterPendingDeleteHandler())
-		runaipubsub.SubscribeAsync(getProjectDeletionHandler(internalService))
-		runaipubsub.SubscribeAsync(getTenantDeletionHandler())
+		runaipubsub.SubscribeAsync(ClusterDeleteRequestHandler(internalService))
+		runaipubsub.SubscribeAsync(ClusterPendingDeleteHandler())
+		runaipubsub.SubscribeAsync(ProjectDeletionHandler(internalService))
+		runaipubsub.SubscribeAsync(TenantDeletionHandler())
 	})
 
 	return nil
 }
 
-func getClusterDeleteRequestHandler(internalService api.InternalAPIServicer) pubSubHandler[async_events.ClusterDelete] {
+func ClusterDeleteRequestHandler(internalService api.InternalAPIServicer) pubSubHandler[async_events.ClusterDelete] {
 	return func(ctx context.Context, event *async_events.ClusterDelete) error {
 		response, err := internalService.DeleteScopeAccessRules(ctx, string(api.SCOPETYPE_CLUSTER), event.ClusterId, "", "")
 		if err != nil {
@@ -68,14 +68,14 @@ func getClusterDeleteRequestHandler(internalService api.InternalAPIServicer) pub
 	}
 }
 
-func getClusterPendingDeleteHandler() pubSubHandler[async_events.ClusterPendingDelete] {
+func ClusterPendingDeleteHandler() pubSubHandler[async_events.ClusterPendingDelete] {
 	return func(ctx context.Context, event *async_events.ClusterPendingDelete) error {
 		cache.MarkClusterPendingDeletion(ctx, event.ClusterId)
 		return nil
 	}
 }
 
-func getProjectDeletionHandler(internalService api.InternalAPIServicer) pubSubHandler[async_events.ProjectDeleted] {
+func ProjectDeletionHandler(internalService api.InternalAPIServicer) pubSubHandler[async_events.ProjectDeleted] {
 	return func(ctx context.Context, event *async_events.ProjectDeleted) error {
 		response, err := internalService.DeleteScopeAccessRules(ctx, string(api.SCOPETYPE_PROJECT), event.ProjectId, "", "")
 		if err != nil {
@@ -92,7 +92,7 @@ func getProjectDeletionHandler(internalService api.InternalAPIServicer) pubSubHa
 	}
 }
 
-func getTenantDeletionHandler() pubSubHandler[async_events.TenantDelete] {
+func TenantDeletionHandler() pubSubHandler[async_events.TenantDelete] {
 	return func(ctx context.Context, event *async_events.TenantDelete) error {
 		service := hard_delete.NewHardDeletionService()
 		err := service.DeleteTenant(ctx, event.TenantId)

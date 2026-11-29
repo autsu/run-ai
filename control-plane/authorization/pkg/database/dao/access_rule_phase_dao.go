@@ -43,7 +43,7 @@ func DbUpdateAccessRulePhase(ctx context.Context, accessRuleId uint, tenantId ui
 func DbUpdateAccessRulePhaseAndMessage(ctx context.Context, accessRuleId uint, tenantId uint, clusterId string, accessRulesStatusRequest api.AccessRuleStatusRequest) *api.Error {
 	dbErr := api.NewError(http.StatusInternalServerError, fmt.Sprintf("Failed to update access rule %d phase", accessRuleId), nil)
 
-	err := runaidb.DB().WithContext(ctx).Transaction(func(tx orm.DB) error {
+	err := runaidb.DBForContext(ctx).WithContext(ctx).Transaction(func(tx orm.DB) error {
 		_, err := tx.
 			Model(&models.AccessRule{}).
 			Where("tenant_id = ?", tenantId).
@@ -75,7 +75,7 @@ func dbUpdateAccessRulePhaseAndPhaseByCluster(ctx context.Context, accessRuleId 
 
 	dbErr := api.NewError(http.StatusInternalServerError, fmt.Sprintf("Failed to update access rule %d phase and phase detailed", accessRuleId), nil)
 
-	err := runaidb.DB().WithContext(ctx).Transaction(func(tx orm.DB) error {
+	err := runaidb.DBForContext(ctx).WithContext(ctx).Transaction(func(tx orm.DB) error {
 		_, err := tx.
 			Model(&models.AccessRule{}).
 			Where("tenant_id = ?", tenantId).

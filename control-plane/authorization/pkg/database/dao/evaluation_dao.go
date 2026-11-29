@@ -33,7 +33,7 @@ func EvaluatePermission(ctx context.Context, tenantId uint, subjectId string, gr
 
 	isGlobal := request.ResourceType == nil || IsGlobalResource(*request.ResourceType)
 	accessRules := make([]models.AccessRule, 0)
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 	query := db.
 		Table("access_rules").
 		Select("scope_type, scope_id, cluster_uuid, tenant_id").

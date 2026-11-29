@@ -20,7 +20,7 @@ import (
 func DbGetPermissionSets(ctx context.Context, includeInternal bool) (*[]models.PermissionSet, *api.Error) {
 	dbErr := api.NewError(http.StatusInternalServerError, "Failed to get permission sets", nil)
 
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 	permissionSets := &[]models.PermissionSet{}
 	query := tx.Preload("Permissions")
 
@@ -43,7 +43,7 @@ func DbGetPermissionSets(ctx context.Context, includeInternal bool) (*[]models.P
 func DbGetPermissionSetsByIds(ctx context.Context, ids []string) (*[]models.PermissionSet, *api.Error) {
 	dbErr := api.NewError(http.StatusInternalServerError, "Failed to get permission sets", nil)
 
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 	permissionSets := &[]models.PermissionSet{}
 	err := tx.Preload("Permissions").
 		Where("id in ?", ids).
@@ -61,7 +61,7 @@ func DbGetPermissionSetById(ctx context.Context, id uuid.UUID) (*models.Permissi
 	dbErr := api.NewError(http.StatusInternalServerError, "Failed to get permission set", nil)
 
 	permissionSet := &models.PermissionSet{}
-	err := runaidb.DB().WithContext(ctx).
+	err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Preload("Permissions").
 		Where("internal = false").
 		Where("id = ?", id).
@@ -80,7 +80,7 @@ func DbGetPermissionSetsByRoleId(ctx context.Context, roleId uint) (*[]models.Pe
 
 	permissionSets := &[]models.PermissionSet{}
 
-	err := runaidb.DB().WithContext(ctx).
+	err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table("permission_sets").
 		Joins("JOIN role_to_permission_set rps ON rps.permission_set_id = permission_sets.id").
 		Where("rps.role_id = ?", roleId).

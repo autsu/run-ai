@@ -40,7 +40,7 @@ func (r *RoleDaoInitializer) DbUpsertRole(ctx context.Context, roleRequest model
 	}
 
 	roleRequest.ID = existingRole.ID
-	err = runaidb.DB().WithContext(ctx).Session(&gorm.Session{FullSaveAssociations: true}).Transaction(func(tx orm.DB) error {
+	err = runaidb.DBForContext(ctx).WithContext(ctx).Session(&gorm.Session{FullSaveAssociations: true}).Transaction(func(tx orm.DB) error {
 		// there is a role with that name - update the role and the associated permission sets
 		if err := tx.Actual().Model(existingRole).Association(PermissionSetsField).Clear(); err != nil {
 			logging.WithCtx(runaictx.LoggerHook(ctx)).Errorf("Failed to clear permission sets: %+v", err)
@@ -76,7 +76,7 @@ func (r *RoleDaoInitializer) DbUpsertLegacyRole(ctx context.Context, roleRequest
 	// requires referencing actual columns, not expressions.
 	// So we explicitly check if the role exists and update or create accordingly.
 	if existingRole != nil {
-		err = runaidb.DB().WithContext(ctx).Session(&gorm.Session{FullSaveAssociations: true}).Transaction(func(tx orm.DB) error {
+		err = runaidb.DBForContext(ctx).WithContext(ctx).Session(&gorm.Session{FullSaveAssociations: true}).Transaction(func(tx orm.DB) error {
 			// Update existing role - preserve immutable/system fields from existing role
 			existingRole.Description = roleRequest.Description
 			existingRole.UpdatedAt = roleRequest.UpdatedAt
@@ -104,7 +104,7 @@ func (r *RoleDaoInitializer) DbUpsertLegacyRole(ctx context.Context, roleRequest
 	roleRequest.PermissionSets = &[]models.PermissionSet{*permissionSet}
 	roleRequest.Permissions = nil
 
-	_, createErr := runaidb.DB().WithContext(ctx).Session(&gorm.Session{FullSaveAssociations: true}).
+	_, createErr := runaidb.DBForContext(ctx).WithContext(ctx).Session(&gorm.Session{FullSaveAssociations: true}).
 		Session(&gorm.Session{FullSaveAssociations: true}).
 		Create(&roleRequest)
 	if createErr != nil {
@@ -117,7 +117,7 @@ func (r *RoleDaoInitializer) DbUpsertLegacyRole(ctx context.Context, roleRequest
 
 func (r *RoleDaoInitializer) getRoleByName(ctx context.Context, roleName string, scopeId *string, scopeType models.RoleScope) (*models.Role, error) {
 	role := &models.Role{}
-	query := runaidb.DB().
+	query := runaidb.DBForContext(ctx).
 		Preload("PermissionSets").
 		Where("name = ?", roleName).
 		Where("scope_type = ?", scopeType)

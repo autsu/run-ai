@@ -19,10 +19,19 @@ import (
 )
 
 func CreateRouter() chi.Router {
+	tenantSettings := services.NewTenantSettings()
+	return createRouter(tenantSettings, services.NewInternalApiService(tenantSettings))
+}
+
+func CreateRouterWithManagedEvents() (chi.Router, api.InternalAPIServicer) {
+	tenantSettings := services.NewTenantSettings()
+	internal := services.NewInternalService(tenantSettings)
+	return createRouter(tenantSettings, internal), internal
+}
+
+func createRouter(tenantSettings services.TenantSettingsService, internal api.InternalAPIServicer) chi.Router {
 	HealthApiService := services.NewHealthApiService()
 	HealthApiController := api.NewHealthAPIController(HealthApiService)
-
-	tenantSettings := services.NewTenantSettings()
 
 	clustersClient := cluster_service_client.NewAPIClient(&cluster_service_client.Configuration{
 		Servers: cluster_service_client.ServerConfigurations{
@@ -38,8 +47,7 @@ func CreateRouter() chi.Router {
 	AccessRulesApiService := services.NewAccessRulesApiService(tenantSettings)
 	AccessRulesApiController := api.NewAccessRulesAPIController(AccessRulesApiService)
 
-	InternalApiService := services.NewInternalApiService(tenantSettings)
-	InternalApiController := api.NewInternalAPIController(InternalApiService)
+	InternalApiController := api.NewInternalAPIController(internal)
 
 	PermissionsApiService := services.NewPermissionsApiService()
 	PermissionsApiController := api.NewPermissionsAPIController(PermissionsApiService)

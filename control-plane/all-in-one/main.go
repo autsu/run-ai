@@ -17,6 +17,8 @@ import (
 	"syscall"
 	"time"
 
+	authclient "github.com/dsx-ai-factory/run-ai/control-plane/authorization/pkg/client"
+	authconfig "github.com/dsx-ai-factory/run-ai/control-plane/authorization/pkg/config"
 	clusterconfig "github.com/dsx-ai-factory/run-ai/control-plane/cluster-service/pkg/config"
 	orgconfig "github.com/dsx-ai-factory/run-ai/control-plane/org-unit-service/pkg/config"
 	legacyconfig "github.com/dsx-ai-factory/run-ai/control-plane/temp-backend-settings/pkg/config"
@@ -97,6 +99,9 @@ func run(ctx context.Context) (runErr error) {
 	managerconfig.Init()
 	legacyconfig.InitConfig()
 	clusterconfig.Init("")
+	if err := authconfig.Init(); err != nil {
+		return fmt.Errorf("initialize authorization configuration: %w", err)
+	}
 	if err := orgconfig.Init(); err != nil {
 		return fmt.Errorf("initialize organization service configuration: %w", err)
 	}
@@ -105,6 +110,7 @@ func run(ctx context.Context) (runErr error) {
 	}
 	managerstartup.InitializeClients()
 	workloadstartup.InitializeClients()
+	authclient.Init(&authclient.Config{Url: "http://" + listener.Addr().String()})
 
 	runaidb.SetLogger(logging.Actual())
 	workloadDB, err := openServiceDB(base, "workloads", "workloads", workloadmigrations.Up)
@@ -150,6 +156,11 @@ func run(ctx context.Context) (runErr error) {
 		return err
 	}
 	defer func() { runErr = errors.Join(runErr, clusterDB.Close()) }()
+	authDB, err := openAuthorizationDB(base)
+	if err != nil {
+		return err
+	}
+	defer func() { runErr = errors.Join(runErr, authDB.Close()) }()
 	runaipubsub.SetLogger(logging.Actual())
 	if _, err := runaipubsub.InitAsync(nil); err != nil {
 		return fmt.Errorf("initialize event bus: %w", err)
@@ -163,7 +174,11 @@ func run(ctx context.Context) (runErr error) {
 	if err != nil {
 		return err
 	}
-	registerEvents(workloadService, managerService, org, clusters)
+	auth, err := newAuthorizationService(ctx, newServiceRuntime(authDB, legacyBackend))
+	if err != nil {
+		return err
+	}
+	registerEvents(workloadService, managerService, org, clusters, auth)
 
 	handler := routes{
 		workloadrouter.CreateRouterWithRuntime(workloadDB, workloadService.settings),
@@ -171,6 +186,7 @@ func run(ctx context.Context) (runErr error) {
 		legacyRouter,
 		org.router,
 		clusters.router,
+		auth.router,
 		workloadrouter.CreateHelperRouter(),
 	}
 	workerCtx, stopWorkers := context.WithCancel(ctx)
@@ -178,6 +194,7 @@ func run(ctx context.Context) (runErr error) {
 	workloadstartup.StartHelpers(workloadService.context(workerCtx))
 	org.startHelpers(workerCtx)
 	clusters.startHelpers(workerCtx)
+	auth.startHelpers(workerCtx)
 	return serve(ctx, listener, handler)
 }
 
@@ -232,6 +249,7 @@ func connectLocalClients(address string) error {
 	org := *globalconfig.Get[*orgconfig.Server]()
 	clusters := *globalconfig.Get[*clusterconfig.App]()
 	clusterBackend := *globalconfig.Get[*clusterconfig.Backend]()
+	auth := *globalconfig.Get[*authconfig.Server]()
 	w.WorkloadsManagerServiceUrl = address
 	w.TempBackendSettingsUrl = address
 	w.OrgUnitUrl = address
@@ -239,15 +257,20 @@ func connectLocalClients(address string) error {
 	m.WorkloadsUrl = address
 	m.OrgUnitUrl = address
 	m.ClusterServiceUrl = address
+	m.AuthorizationUrl = address
 	legacy.WorkloadsServiceURL = address
 	legacy.OrgUnitServiceURL = address
 	legacy.ClusterServiceURL = address
+	legacy.AuthorizationServiceURL = address
 	org.WorkloadsServiceUrl = address
 	org.TempBackendSettingsUrl = address
 	org.ClustersServiceUrl = address
 	clusters.OrgUnitServiceUrl = address
 	clusters.WorkloadsServiceUrl = address
 	clusterBackend.TempBackendSettingsUrl = address
+	auth.TempBackendSettingsUrl = address
+	auth.ClusterServiceUrl = address
+	auth.OrgUnitServiceUrl = address
 	if err := globalconfig.Set(&w); err != nil {
 		return fmt.Errorf("configure workloads client: %w", err)
 	}
@@ -265,6 +288,9 @@ func connectLocalClients(address string) error {
 	}
 	if err := globalconfig.Set(&clusterBackend); err != nil {
 		return fmt.Errorf("configure cluster service settings client: %w", err)
+	}
+	if err := globalconfig.Set(&auth); err != nil {
+		return fmt.Errorf("configure authorization service: %w", err)
 	}
 	return nil
 }

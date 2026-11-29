@@ -99,7 +99,7 @@ func syncScopeAccessRulesTenant(ctx context.Context, tenant tenants_openapi.Tena
 }
 
 func executeCleanup(ctx context.Context, tenantId string, ids []string, scope string, deletedAfter time.Time) {
-	rowsAffected, err := runaidb.DB().WithContext(ctx).Exec(GhostAccessRules, scope, ids, tenantId)
+	rowsAffected, err := runaidb.DBForContext(ctx).WithContext(ctx).Exec(GhostAccessRules, scope, ids, tenantId)
 	if err != nil {
 		logging.WithCtx(runaictx.LoggerHook(ctx)).Warnf("Failed to execute cleanup for tenant %s, scope type: %s, ids: %v, from time: %v, error: %+v", tenantId, scope, ids, deletedAfter, err)
 		return

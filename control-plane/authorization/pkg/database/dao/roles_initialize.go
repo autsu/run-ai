@@ -71,13 +71,13 @@ var (
 	}
 )
 
-func renameRoleIfLegacyNotExists(oldName, newName string) {
+func renameRoleIfLegacyNotExists(ctx context.Context, oldName, newName string) {
 	var count int64
-	runaidb.DB().Model(&models.Role{}).Where("name = ? AND scope_type = ?", newName, models.ROLE_SCOPE_SYSTEM).Count(&count)
+	runaidb.DBForContext(ctx).Model(&models.Role{}).Where("name = ? AND scope_type = ?", newName, models.ROLE_SCOPE_SYSTEM).Count(&count)
 	if count > 0 {
 		return
 	}
-	if _, err := runaidb.DB().Model(&models.Role{}).
+	if _, err := runaidb.DBForContext(ctx).Model(&models.Role{}).
 		Where("name = ? AND scope_type = ?", oldName, models.ROLE_SCOPE_SYSTEM).
 		Update("name", newName); err != nil {
 		logging.Warnf("Failed to rename '%s' to '%s': %v", oldName, newName, err)
@@ -93,7 +93,7 @@ var RoleToClusterRoleMap = map[string]string{
 // linkRenamedRolesToClusterRole points every role that was renamed in place at the role whose name
 // the cluster knows, using ClusterRolePredefinedId - the column the access rules sync already reads
 // to decide which predefined role an access rule reports to the cluster.
-func linkRenamedRolesToClusterRole() {
+func linkRenamedRolesToClusterRole(ctx context.Context) {
 	for roleName, clusterRoleName := range RoleToClusterRoleMap {
 		clusterRoleId, found := MapStaticRoleNameToRoleId[clusterRoleName]
 		if !found || clusterRoleId == 0 {
@@ -102,7 +102,7 @@ func linkRenamedRolesToClusterRole() {
 			continue
 		}
 
-		if _, err := runaidb.DB().Model(&models.Role{}).
+		if _, err := runaidb.DBForContext(ctx).Model(&models.Role{}).
 			Where("name = ? AND scope_type = ? AND cluster_role_predefined_id IS NULL",
 				roleName, models.ROLE_SCOPE_SYSTEM).
 			Update("cluster_role_predefined_id", clusterRoleId); err != nil {
@@ -112,14 +112,18 @@ func linkRenamedRolesToClusterRole() {
 	}
 }
 
-func migrateDeprecatedRoleNames() {
-	renameRoleIfLegacyNotExists("Department administrator", "Department administrator (Legacy)")
-	renameRoleIfLegacyNotExists("Cluster application", "Cluster service account")
-	renameRoleIfLegacyNotExists("Installer application", "Installer service account")
+func migrateDeprecatedRoleNames(ctx context.Context) {
+	renameRoleIfLegacyNotExists(ctx, "Department administrator", "Department administrator (Legacy)")
+	renameRoleIfLegacyNotExists(ctx, "Cluster application", "Cluster service account")
+	renameRoleIfLegacyNotExists(ctx, "Installer application", "Installer service account")
 }
 
 func InitStaticLegacyRoles() {
-	migrateDeprecatedRoleNames()
+	InitStaticLegacyRolesWithContext(context.Background())
+}
+
+func InitStaticLegacyRolesWithContext(ctx context.Context) {
+	migrateDeprecatedRoleNames(ctx)
 	logging.Infof("Initializing static legacy roles")
 	initializerDao := RoleDaoInitializer{}
 
@@ -128,7 +132,7 @@ func InitStaticLegacyRoles() {
 			role.Permissions = updateCSPPermissions(role.Permissions)
 		}
 
-		id, err := initializerDao.DbUpsertLegacyRole(context.Background(), role)
+		id, err := initializerDao.DbUpsertLegacyRole(ctx, role)
 		if err != nil {
 			logging.Warnf("Error in initializing legacy role %s. err: %+v", role.Name, err)
 		}
@@ -156,10 +160,18 @@ func updatePermissionSetsWithIds(role models.Role) []models.PermissionSet {
 }
 
 func InitStaticRoles() {
-	migrateDeprecatedRoleNames()
+	if err := InitStaticRolesWithContext(context.Background()); err != nil {
+		logging.Errorf("Failed to initialize static roles: %v", err)
+	}
+}
+
+func InitStaticRolesWithContext(ctx context.Context) error {
+	migrateDeprecatedRoleNames(ctx)
 	logging.Infof("Initializing static roles")
 	initializerDao := RoleDaoInitializer{}
-	InitPermissionSetsMap(&MapStaticPermissionSetNameToId)
+	if err := initPermissionSetsMap(ctx, &MapStaticPermissionSetNameToId); err != nil {
+		return err
+	}
 	rolesWithPermissionSets := append(RolesMigrated, RolesNew...)
 	for _, role := range rolesWithPermissionSets {
 		if config.Get[*authorization_config.Server]().IsCSP {
@@ -172,16 +184,17 @@ func InitStaticRoles() {
 		newPermissionSet := updatePermissionSetsWithIds(role)
 		role.PermissionSets = &newPermissionSet
 
-		id, err := initializerDao.DbUpsertRole(context.Background(), role)
+		id, err := initializerDao.DbUpsertRole(ctx, role)
 		if err != nil {
 			logging.Warnf("Error in initializing role %s. err: %+v", role.Name, err)
 		}
 		MapStaticRoleNameToRoleId[role.Name] = id
 	}
 
-	linkRenamedRolesToClusterRole()
+	linkRenamedRolesToClusterRole(ctx)
 
 	logging.Infof("Initializing static roles completed")
+	return nil
 }
 
 func getCspPermissionSets(original *[]models.PermissionSet, changeMap map[string]string) []models.PermissionSet {

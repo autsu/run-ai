@@ -28,7 +28,7 @@ func DbSetRoleDisabledPerTenant(ctx context.Context, tenantId string, roleId uin
 		ScopeType: models.ROLE_SCOPE_TENANT,
 		ScopeId:   tenantId,
 	}
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 	_, err := db.
 		Table(disabledRolesTable).
 		Where(disabledRole).FirstOrCreate(&disabledRole)
@@ -44,7 +44,7 @@ func DbSetRoleDisabledPerTenant(ctx context.Context, tenantId string, roleId uin
 func DbSetRoleEnabledPerTenant(ctx context.Context, tenantId string, roleId uint) *api.Error {
 	dbErr := api.NewError(http.StatusInternalServerError, fmt.Sprintf("Failed to set role %d to enabled", roleId), nil)
 
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 	_, err := db.
 		Table(disabledRolesTable).
 		Where("role_id = ?", roleId).

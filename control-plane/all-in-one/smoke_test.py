@@ -38,9 +38,7 @@ class Deps(BaseHTTPRequestHandler):
 
     def handle_request(self):
         path = self.path.split("?")[0]
-        if "authoriz" in path or "permissions" in path:
-            result = {"system": True, "tenants": ["1"], "projects": [PROJECT]}
-        elif path == "/internal/policy/cross-type":
+        if path == "/internal/policy/cross-type":
             result = {}
         elif "/polic" in path:
             print("test dependency", self.command, self.path, "404", flush=True)
@@ -68,9 +66,11 @@ def port():
         return conn.getsockname()[1]
 
 
-def call(base, method, path, data=None):
+def call(base, method, path, data=None, request_headers=headers):
     body = json.dumps(data).encode() if data is not None else None
-    req = urllib.request.Request(base + path, method=method, data=body, headers=headers)
+    req = urllib.request.Request(
+        base + path, method=method, data=body, headers=request_headers
+    )
     try:
         with urllib.request.urlopen(req, timeout=5) as resp:
             return resp.status, resp.read().decode()
@@ -141,8 +141,6 @@ def smoke(binary, pg):
             "PUBSUB_ENABLED": "false",
             "PUBSUB_TYPE": "nats",
             "PUBSUB_URL": "nats://127.0.0.1:4222",
-            "AUTHORIZATION_SERVICE_URL": durl,
-            "AUTHORIZATION_URL": durl,
             "POLICY_SERVICE_URL": durl,
             "ASSETS_SERVICE_URL": durl,
         }
@@ -187,6 +185,14 @@ def smoke(binary, pg):
                 ).strip()
 
             query(f"""
+                INSERT INTO "authorization".access_rules
+                    (subject_id, subject_type, role_id, scope_id, scope_type, scope_name, tenant_id, cluster_uuid)
+                SELECT 'runai-smoke-user', 'user', id, '', 'system', '', 1, ''
+                FROM "authorization".roles WHERE name = 'System administrator';
+                INSERT INTO "authorization".access_rules
+                    (subject_id, subject_type, role_id, scope_id, scope_type, scope_name, tenant_id, cluster_uuid)
+                SELECT 'runai-smoke-agent', 'service-account', id, '{CLUSTER}', 'cluster', 'local', 1, '{CLUSTER}'
+                FROM "authorization".roles WHERE name = 'Cluster service account';
                 INSERT INTO cluster_service.clusters (id, name, tenant_id, version, last_liveness)
                 VALUES ('{CLUSTER}', 'local', 1, '3.0.0', now());
                 INSERT INTO cluster_service.nodepools (name, tenant_id, label_key, label_value, phase,
@@ -202,6 +208,22 @@ def smoke(binary, pg):
                 VALUES ({PROJECT}, '1', '{CLUSTER}', 'training', 'runai-training', 'runai-training', 3,
                     '00000000-0000-4000-8000-000000000007');
             """)
+            unprivileged_headers = headers | {
+                "X-Runai-Subject-Id": "runai-smoke-no-access"
+            }
+            assert (
+                call(
+                    base,
+                    "GET",
+                    "/api/v1/workloads",
+                    request_headers=unprivileged_headers,
+                )[0]
+                == 403
+            )
+            agent_headers = headers | {
+                "X-Runai-Subject-Id": "runai-smoke-agent",
+                "X-Runai-Subject-Type": "service-account",
+            }
             cluster = ensure(200, call(base, "GET", f"/internal/clusters/{CLUSTER}"))
             assert cluster["version"] == "3.0.0", cluster
             nodepools = ensure(
@@ -279,6 +301,7 @@ def smoke(binary, pg):
                             }
                         ],
                     },
+                    request_headers=agent_headers,
                 ),
             )
             payload = {
@@ -325,7 +348,16 @@ def smoke(binary, pg):
                     "expected manager to notify the status service using the same listener"
                 )
             updates = f"/api/v2/workloads/updates?clusterId={CLUSTER}&updatesAfter="
-            response = ensure(200, call(base, "POST", updates + "0", {"updates": []}))
+            response = ensure(
+                200,
+                call(
+                    base,
+                    "POST",
+                    updates + "0",
+                    {"updates": []},
+                    request_headers=agent_headers,
+                ),
+            )
             update = next(
                 item for item in response["workloads"] if item["id"] == workload_id
             )
@@ -349,6 +381,7 @@ def smoke(binary, pg):
                             }
                         ]
                     },
+                    request_headers=agent_headers,
                 ),
             )
             print("Original Agent polling and receipt API:", sent, flush=True)

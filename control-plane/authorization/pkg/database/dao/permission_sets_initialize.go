@@ -83,11 +83,15 @@ var (
 )
 
 func InitStaticPermissionSets() {
+	InitStaticPermissionSetsWithContext(context.Background())
+}
+
+func InitStaticPermissionSetsWithContext(ctx context.Context) {
 	logging.Infof("Initializing static permission sets")
 
 	initializerDao := PermissionSetDaoInitializer{}
 	for _, permissionSet := range PermissionSets {
-		id, err := initializerDao.DbUpsertPermissionSet(context.Background(), permissionSet)
+		id, err := initializerDao.DbUpsertPermissionSet(ctx, permissionSet)
 		if err != nil {
 			logging.Warnf("Error in initializing permission set %s. err: %+v", permissionSet.Name, err)
 		}
@@ -98,10 +102,20 @@ func InitStaticPermissionSets() {
 }
 
 func InitPermissionSetsMap(psMap *map[string]uuid.UUID) {
+	if err := initPermissionSetsMap(context.Background(), psMap); err != nil {
+		logging.Errorf("Failed to initialize permission sets map: %v", err)
+	}
+}
+
+func initPermissionSetsMap(ctx context.Context, psMap *map[string]uuid.UUID) error {
 	logging.Infof("Initializing permission sets map")
-	permissionSets, _ := DbGetPermissionSets(context.Background(), true)
+	permissionSets, err := DbGetPermissionSets(ctx, true)
+	if err != nil {
+		return err
+	}
 
 	for _, ps := range *permissionSets {
 		(*psMap)[ps.Name] = ps.ID
 	}
+	return nil
 }

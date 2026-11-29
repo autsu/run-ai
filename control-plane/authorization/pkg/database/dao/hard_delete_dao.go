@@ -25,7 +25,7 @@ func logError(ctx context.Context, tenantId string, err error) {
 }
 
 func HardDeleteTenantAccessRules(ctx context.Context, tenantId string) error {
-	err := runaidb.DB().WithContext(ctx).Unscoped().Transaction(func(tx orm.DB) error {
+	err := runaidb.DBForContext(ctx).WithContext(ctx).Unscoped().Transaction(func(tx orm.DB) error {
 		_, err := tx.
 			Where("tenant_id = ?", tenantId).
 			Delete(&[]models.AccessRule{})

@@ -36,7 +36,7 @@ const (
 )
 
 func createNonExistingRole(ctx context.Context, roleRequest models.Role) (uint, error) {
-	_, err := runaidb.DB().
+	_, err := runaidb.DBForContext(ctx).
 		Omit(fmt.Sprintf("%s.*", PermissionSetsField)).
 		Create(&roleRequest)
 	if err != nil {
@@ -178,7 +178,7 @@ func DbUpdateRole(ctx context.Context, tenantId string, roleId int32, roleSpec m
 		return nil, err
 	}
 
-	transactionErr := runaidb.DB().WithContext(ctx).Session(&gorm.Session{FullSaveAssociations: true}).Transaction(func(tx orm.DB) error {
+	transactionErr := runaidb.DBForContext(ctx).WithContext(ctx).Session(&gorm.Session{FullSaveAssociations: true}).Transaction(func(tx orm.DB) error {
 		setStaticData(&roleSpec, existingRole)
 		deleteInternalPermissionSet := false
 		if *existingRole.NoPermissionSet {
@@ -278,7 +278,7 @@ func deleteInternalPS(tx orm.DB, tenantId string, roleName string) error {
 func DbSetRoleEnabled(ctx context.Context, tenantId string, roleId int32, enabled bool) *api.Error {
 	dbErr := api.NewError(http.StatusInternalServerError, "Failed to set role enabled", nil)
 
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	_, err := tx.
 		Table(RolesTable).
@@ -309,7 +309,7 @@ func DbCreateRole(ctx context.Context, subjectId string, roleSpec models.Role) (
 
 	roleSpec.CreatedBy = subjectId
 
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 	var resultErr error
 	if len(roleSpec.Permissions) > 0 && (roleSpec.PermissionSets == nil || len(*roleSpec.PermissionSets) == 0) {
 		roleSpec.NoPermissionSet = ptr.To(true)
@@ -380,7 +380,7 @@ func DbDeleteRole(ctx context.Context, tenantId string, roleId uint) *api.Error 
 	// either all apply or none of them, otherwise a failure leaves the role without its
 	// permission sets or leaves an orphan internal permission set behind.
 	var apiErr *api.Error
-	transactionErr := runaidb.DB().WithContext(ctx).Transaction(func(tx orm.DB) error {
+	transactionErr := runaidb.DBForContext(ctx).WithContext(ctx).Transaction(func(tx orm.DB) error {
 		clearErr := tx.Actual().Model(&role).Association(PermissionSetsField).Clear()
 		if clearErr != nil {
 			apiErr = api.NewError(http.StatusInternalServerError, "Failed to delete role", clearErr)
@@ -441,7 +441,7 @@ func DbGetRoles(
 ) (*[]models.Role, *api.Error) {
 	dbErr := api.NewError(http.StatusInternalServerError, "Failed to get roles", nil)
 
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 	roles := &[]models.Role{}
 	query := tx.
 		Preload("PermissionSets").
@@ -543,7 +543,7 @@ func DbGetRoleByIdWithInternal(ctx context.Context, tenantId string, roleId uint
 func dbGetRoleById(ctx context.Context, tenantId string, roleId uint, internalOnly *bool) (*models.Role, *api.Error) {
 	dbErr := api.NewError(http.StatusInternalServerError, "Failed to get role", nil)
 
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 	role := &models.Role{}
 	query := tx.
 		Preload("PermissionSets").
@@ -579,7 +579,7 @@ func IsRoleInUse(ctx context.Context, roleId uint) (bool, *api.Error) {
 	dbErr := api.NewError(http.StatusInternalServerError, "Failed to check if role in use", nil)
 
 	count := int64(0)
-	err := runaidb.DB().WithContext(ctx).
+	err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(AccessRulesTableName).
 		Where("role_id = ?", roleId).
 		Where("deleted_at IS NULL").
@@ -596,7 +596,7 @@ func IsRoleInScopeType(ctx context.Context, roleId uint, scopyType string) (bool
 	dbErr := api.NewError(http.StatusInternalServerError, "Failed to check if role in use", nil)
 
 	count := int64(0)
-	err := runaidb.DB().WithContext(ctx).
+	err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(RolesTable).
 		Where("id = ?", roleId).
 		Where("scope_type = ?", scopyType).

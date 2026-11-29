@@ -29,7 +29,7 @@ type PermissionSetDaoInitializer struct {
 func (ps *PermissionSetDaoInitializer) DbUpsertPermissionSet(ctx context.Context, psRequest models.PermissionSet) (uuid.UUID, error) {
 	psRequest.CreatedBy = RunAiRoleCreator
 
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 	_, dbError := tx.Create(&psRequest)
 	if dbError != nil {
 		if isPermissionSetNameConflict(dbError) {
@@ -131,7 +131,7 @@ func (ps *PermissionSetDaoInitializer) deleteOldPermissions(tx orm.DB, existingP
 
 func (ps *PermissionSetDaoInitializer) getPermissionSetByName(ctx context.Context, psName string) (*models.PermissionSet, error) {
 	permissionSet := &models.PermissionSet{}
-	err := runaidb.DB().
+	err := runaidb.DBForContext(ctx).
 		Preload("Permissions").
 		Where("name = ?", psName).
 		First(permissionSet)

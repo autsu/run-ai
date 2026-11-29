@@ -32,17 +32,20 @@ type InternalApiService struct {
 }
 
 func NewInternalApiService(tenantSettings TenantSettingsService) api.InternalAPIServicer {
-	internalService := &InternalApiService{
-		OrgHierarchyManager: cache.GetOrgHierarchyManager(),
-		TenantSettings:      tenantSettings,
-	}
-
+	internalService := NewInternalService(tenantSettings)
 	err := pubsub.Register(internalService)
 	if err != nil {
 		logging.Warnf("Failed to register internal service to pubsub server. error: %v", err)
 	}
 
 	return internalService
+}
+
+func NewInternalService(tenantSettings TenantSettingsService) api.InternalAPIServicer {
+	return &InternalApiService{
+		OrgHierarchyManager: cache.GetOrgHierarchyManager(),
+		TenantSettings:      tenantSettings,
+	}
 }
 
 func (i *InternalApiService) GetGroups(ctx context.Context) (api.ImplResponse, error) {

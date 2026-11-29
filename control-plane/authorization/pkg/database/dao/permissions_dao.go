@@ -21,7 +21,7 @@ func GetPermissionSets(ctx context.Context, tenantId uint, subjectId string, gro
 	dbErr := api.NewError(http.StatusInternalServerError, fmt.Sprintf("Failed to get subject %s permissions", subjectId), nil)
 
 	rolePermissions := make([]*models.RolePermission, 0)
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 	err := db.
 		Table("role_permissions").
 		Select("resource_type, "+

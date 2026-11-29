@@ -29,10 +29,10 @@ func NewSettingsManager() *SettingsManager {
 	return &SettingsManager{}
 }
 
-func (s *SettingsManager) GetSettingByKey(key api.AuthorizationSettingsKeyEnum, tenantID string) (manager.Settinger, error) {
+func (s *SettingsManager) GetSettingByKey(ctx context.Context, key api.AuthorizationSettingsKeyEnum, tenantID string) (manager.Settinger, error) {
 	switch key {
 	case api.AUTHORIZATIONSETTINGSKEYENUM_ENABLE_SCOPED_AUTHORIZATION:
-		setting, err := setting_pkg.Get[*EnableScopedAuthorization](tenantID)
+		setting, err := setting_pkg.GetForContext[*EnableScopedAuthorization](ctx, tenantID)
 		if err != nil {
 			return nil, err
 		}
@@ -49,7 +49,7 @@ func (s *SettingsManager) UpdateSettingByKey(ctx context.Context, key api.Author
 	switch key {
 	case api.AUTHORIZATIONSETTINGSKEYENUM_ENABLE_SCOPED_AUTHORIZATION:
 		settingValue := EnableScopedAuthorization{Enabled: *updateRequest.Enabled}
-		return setting_pkg.Update[*EnableScopedAuthorization](tenantID, settingValue).UpdatedByUser().Execute()
+		return setting_pkg.Update[*EnableScopedAuthorization](tenantID, settingValue).UpdatedByUser().ExecuteForContext(ctx)
 	default:
 		return fmt.Errorf("%s: %s", ErrUnknownSettingKey, key)
 	}

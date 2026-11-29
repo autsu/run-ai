@@ -37,7 +37,7 @@ func (s *SettingsService) GetAuthorizationSettings(ctx context.Context, tenantId
 		return api.Response(int(apiErr.Code), apiErr), nil
 	}
 
-	settingsList, err := setting_pkg.GetAll(resolvedTenantId, settings.AuthorizationCategory)
+	settingsList, err := setting_pkg.GetAllForContext(ctx, resolvedTenantId, settings.AuthorizationCategory)
 	if err != nil {
 		errMessage := fmt.Sprintf("failed to get authorization settings for tenant: '%s': %v", resolvedTenantId, err)
 		logging.WithCtx(runaictx.LoggerHook(ctx)).Errorf("%s", errMessage)
@@ -55,7 +55,7 @@ func (s *SettingsService) GetAuthorizationSettingByKey(ctx context.Context, key 
 		return api.Response(int(apiErr.Code), apiErr), nil
 	}
 
-	setting, err := s.settingsManager.GetSettingByKey(key, resolvedTenantId)
+	setting, err := s.settingsManager.GetSettingByKey(ctx, key, resolvedTenantId)
 	if err != nil {
 		if strings.Contains(err.Error(), settings.ErrUnknownSettingKey) {
 			return api.Response(http.StatusBadRequest, api.NewError(http.StatusBadRequest, err.Error(), nil)), nil

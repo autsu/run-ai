@@ -71,7 +71,7 @@ func DbCreateAccessRule(
 		accessRuleSpec.Phase = string(api.ACCESSRULEPHASE_CREATING)
 	}
 
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	_, err := tx.
 		Omit(clause.Associations).
@@ -114,7 +114,7 @@ func DbBatchDeleteAccessRules(ctx context.Context, tenantId uint, accessRuleIds 
 
 	var rowsAffected int64
 	var rowsMismatch bool
-	err := runaidb.DB().WithContext(ctx).Transaction(func(tx orm.DB) error {
+	err := runaidb.DBForContext(ctx).WithContext(ctx).Transaction(func(tx orm.DB) error {
 		var err error
 		rowsAffected, err = tx.
 			Where("tenant_id = ?", tenantId).
@@ -153,7 +153,7 @@ func DbBatchDeleteAccessRules(ctx context.Context, tenantId uint, accessRuleIds 
 // attached to the deprecated role.
 func DbGetDeprecatedAccessRulesForMigration(ctx context.Context, tenantId uint, roleId uint, limit int) ([]models.AccessRule, *api.Error) {
 	var rules []models.AccessRule
-	err := runaidb.DB().WithContext(ctx).
+	err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Where("tenant_id = ?", tenantId).
 		Where("role_id = ?", roleId).
 		Where("scope_type != ?", api.SCOPETYPE_SYSTEM).
@@ -198,7 +198,7 @@ func DbMigrateSingleAccessRule(ctx context.Context, tenantId uint, oldRule *mode
 	step = MigrationStepCreate
 	var deleteRowsAffected int64
 	var deleteRowsMismatch bool
-	transactionErr := runaidb.DB().WithContext(ctx).Transaction(func(tx orm.DB) error {
+	transactionErr := runaidb.DBForContext(ctx).WithContext(ctx).Transaction(func(tx orm.DB) error {
 		rowsAffected, err := tx.
 			Omit(clause.Associations).
 			Clauses(clause.OnConflict{
@@ -269,7 +269,7 @@ func DbGetAccessRulesByIds(
 	dbErr := api.NewError(http.StatusInternalServerError, "Failed to get access rules", nil)
 
 	accessRules := &[]models.AccessRule{}
-	resultErr := runaidb.DB().WithContext(ctx).
+	resultErr := runaidb.DBForContext(ctx).WithContext(ctx).
 		Preload("Role.PermissionSets").
 		Preload("Role.PermissionSets.Permissions").
 		Joins("LEFT JOIN roles ON roles.id = access_rules.role_id").
@@ -342,7 +342,7 @@ func DbGetAccessRules(
 	dbErr := api.NewError(http.StatusInternalServerError, "Failed to get access rules", nil)
 
 	accessRules := &[]models.AccessRule{}
-	db := runaidb.DB().WithContext(ctx).Preload(clause.Associations)
+	db := runaidb.DBForContext(ctx).WithContext(ctx).Preload(clause.Associations)
 	query := db.
 		Joins("LEFT JOIN roles ON roles.id = access_rules.role_id").
 		Where("roles.internal_only = false").
@@ -413,7 +413,7 @@ func DbGetSubjectPermissions(ctx context.Context, tenantId uint, subjectId strin
 	dbErr := api.NewError(http.StatusInternalServerError, "Failed to get access rules", nil)
 
 	accessRules := &[]models.AccessRule{}
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 	resultErr := db.Preload("Role.PermissionSets").
 		Preload("Role.PermissionSets.Permissions").
 		Where("tenant_id = ?", tenantId).
@@ -430,7 +430,7 @@ func DbGetGroupNames(ctx context.Context, tenantId uint) ([]string, *api.Error) 
 	dbErr := api.NewError(http.StatusInternalServerError, "Failed to get group names", nil)
 	GetGroupNamesInner := func() (*[]string, error) {
 		accessRules := []models.AccessRule{}
-		query := runaidb.DB().WithContext(ctx).
+		query := runaidb.DBForContext(ctx).WithContext(ctx).
 			Select("DISTINCT subject_id").
 			Where("tenant_id = ?", tenantId).
 			Where("LOWER(subject_type) = LOWER(?)", api.SUBJECTTYPE_GROUP)
@@ -468,7 +468,7 @@ func DbGetGroupNames(ctx context.Context, tenantId uint) ([]string, *api.Error) 
 func DbGetAccessRulesByScopes(ctx context.Context, roles []string, tenantId uint, clusterId string, departmentIds []string, projectIds []string) (*[]models.AccessRule, *api.Error) {
 	dbErr := api.NewError(http.StatusInternalServerError, "Failed to get access rules", nil)
 	accessRules := &[]models.AccessRule{}
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	query := db.Preload(clause.Associations).
 		Where("access_rules.tenant_id = ?", tenantId)
@@ -543,7 +543,7 @@ func DbGetAccessRuleById(ctx context.Context, accessRuleId uint, tenantId uint,
 	dbErr := api.NewError(http.StatusInternalServerError, "Failed to get access rule", nil)
 
 	accessRule := &models.AccessRule{}
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 	if includeDeleted {
 		db = db.Unscoped()
 	}
@@ -570,7 +570,7 @@ func DbGetAccessRuleById(ctx context.Context, accessRuleId uint, tenantId uint,
 func DbCountSystemAdminAccessRules(ctx context.Context, tenantId uint, excludeIds []string) (int64, error) {
 	roleId := MapStaticRoleNameToRoleId[static_roles.SystemAdmin.Name]
 	var accessRulesNumber int64
-	err := runaidb.DB().Model(&models.AccessRule{}).WithContext(ctx).Preload(clause.Associations).
+	err := runaidb.DBForContext(ctx).Model(&models.AccessRule{}).WithContext(ctx).Preload(clause.Associations).
 		Joins("LEFT JOIN roles ON roles.id = access_rules.role_id").
 		Where("access_rules.tenant_id = ?", tenantId).
 		Where("roles.id = ?", roleId).
@@ -584,7 +584,7 @@ func DbGetIdsForLastSystemAdminDeletion(ctx context.Context, tenantId string, id
 	roleId := fmt.Sprint(MapStaticRoleNameToRoleId[static_roles.SystemAdmin.Name])
 
 	lastSystemAdminAccessRules := []string{}
-	_, err := runaidb.DB().WithContext(ctx).
+	_, err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Raw(systemAdminDeleteQuery, idsToDelete, roleId, tenantId, idsToDelete, roleId, tenantId).
 		Scan(&lastSystemAdminAccessRules)
 
@@ -617,7 +617,7 @@ func DbCreateInternalUserAccessRule(
 		ClusterUuid: clusterUuid,
 	}
 
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 	_, err := tx.Omit(clause.Associations).Create(&accessRuleSpec)
 	if err != nil {
 		if isDuplicateKeyError(err) {
@@ -642,7 +642,7 @@ func DbCreateInternalUserAccessRule(
 func DbDeleteSubjectAccessRules(ctx context.Context, tenantId uint, subjectType string, subjectId string) *api.Error {
 	dbErr := api.NewError(http.StatusInternalServerError, fmt.Sprintf("Failed to delete subject access rules of %s-%s", subjectType, subjectId), nil)
 
-	err := runaidb.DB().WithContext(ctx).Transaction(func(tx orm.DB) error {
+	err := runaidb.DBForContext(ctx).WithContext(ctx).Transaction(func(tx orm.DB) error {
 		_, err := tx.
 			Where("tenant_id = ?", tenantId).
 			Where("subject_type = ?", subjectType).
@@ -662,7 +662,7 @@ func DbDeleteScopeAccessRules(ctx context.Context, tenantId uint, scopeType stri
 	dbErr := api.NewError(http.StatusInternalServerError, fmt.Sprintf("Failed to delete scope access rules of %s-%s", scopeType, scopeId), nil)
 
 	var apiErr *api.Error
-	err := runaidb.DB().WithContext(ctx).Transaction(func(tx orm.DB) error {
+	err := runaidb.DBForContext(ctx).WithContext(ctx).Transaction(func(tx orm.DB) error {
 		query := tx.Where("tenant_id = ?", tenantId)
 		if scopeType == string(api.SCOPETYPE_CLUSTER) {
 			query = query.Where("cluster_uuid = ?", scopeId)
@@ -695,7 +695,7 @@ func DbDeleteScopeAccessRules(ctx context.Context, tenantId uint, scopeType stri
 func DbUpdateScopeAccessRules(ctx context.Context, tenantId uint, scopeType string, scopeId string, request api.UpdateScopeAccessRulesRequest) *api.Error {
 	dbErr := api.NewError(http.StatusInternalServerError, fmt.Sprintf("Failed to update scope access rules of %s-%s", scopeType, scopeId), nil)
 
-	err := runaidb.DB().WithContext(ctx).Transaction(func(tx orm.DB) error {
+	err := runaidb.DBForContext(ctx).WithContext(ctx).Transaction(func(tx orm.DB) error {
 		_, err := tx.
 			Model(&models.AccessRule{}).
 			Where("tenant_id = ?", tenantId).
@@ -715,7 +715,7 @@ func DbUpdateScopeAccessRules(ctx context.Context, tenantId uint, scopeType stri
 func DbCountAccessRules(ctx context.Context, tenantId uint, deleted bool, filterBy []queryapi.Filter, search string) (int64, *api.Error) {
 	dbErr := api.NewError(http.StatusInternalServerError, "Failed to count access rules", nil)
 
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	query := tx.Table(AccessRulesTableName).Joins("LEFT JOIN roles ON roles.id = access_rules.role_id").
 		Where("roles.internal_only = false").Where("access_rules.tenant_id = ?", tenantId)
@@ -748,7 +748,7 @@ func DbGetMeAccessRules(ctx context.Context, tenantId uint, subjectId string, gr
 	dbErr := api.NewError(http.StatusInternalServerError, fmt.Sprintf("Failed to get subject %s access rules", subjectId), nil)
 
 	accessRules := &[]models.AccessRule{}
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 	query := db.Table(AccessRulesTableName).Preload(clause.Associations).
 		Joins("LEFT JOIN roles ON roles.id = access_rules.role_id").
 		Where("roles.internal_only = false").
@@ -779,7 +779,7 @@ func DbGetMeAccessRules(ctx context.Context, tenantId uint, subjectId string, gr
 func DbCountMeAccessRules(ctx context.Context, tenantId uint, subjectId string, groups []string, search string) (int64, *api.Error) {
 	dbErr := api.NewError(http.StatusInternalServerError, fmt.Sprintf("Failed to count subject %s access rules", subjectId), nil)
 
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 	query := db.Table(AccessRulesTableName).
 		Joins("LEFT JOIN roles ON roles.id = access_rules.role_id").
 		Where("roles.internal_only = false").
