@@ -248,7 +248,7 @@ func CheckIfFormatterBeingUsed(ctx context.Context, formatterName string) (bool,
 
 	var count int64
 
-	if _, err := runaidb.DB().WithContext(ctx).Raw(sql,
+	if _, err := runaidb.DBForContext(ctx).WithContext(ctx).Raw(sql,
 		string(api.MAPPINGSCOPE_SYSTEM),
 		string(api.MAPPINGSCOPE_TENANT),
 		tenantID,

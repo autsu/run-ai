@@ -114,7 +114,7 @@ func (ms MappingApiService) createMapping(ctx context.Context, req *dbmodel.Mapp
 	}
 
 	if cv != nil {
-		err = cv.ValidateMappingChange(ctx, runaidb.DB().WithContext(ctx), req.SpecSelectors)
+		err = cv.ValidateMappingChange(ctx, runaidb.DBForContext(ctx).WithContext(ctx), req.SpecSelectors)
 		if err != nil {
 			return nil, err
 		}
@@ -129,7 +129,7 @@ func (ms MappingApiService) createMapping(ctx context.Context, req *dbmodel.Mapp
 
 func (ms MappingApiService) deleteMapping(ctx context.Context, req *api.MappingDeletionRequest, scopeType api.MappingScope) *api.Error {
 	committed := false
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	defer database.FinalizeTransaction(tx, &committed)
 
 	if err := dao.DeleteMappingByGvkAndScope(ctx, tx, req.WorkloadType, scopeType); err != nil {
@@ -195,14 +195,14 @@ func (ms MappingApiService) updateMapping(ctx context.Context, req *api.MappingC
 	row.UpdatedBy = auth.SubjectIdOf(ctx)
 
 	if cv != nil {
-		err = cv.ValidateMappingChange(ctx, runaidb.DB().WithContext(ctx), row.SpecSelectors)
+		err = cv.ValidateMappingChange(ctx, runaidb.DBForContext(ctx).WithContext(ctx), row.SpecSelectors)
 		if err != nil {
 			return nil, err
 		}
 	}
 
 	committed := false
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	defer database.FinalizeTransaction(tx, &committed)
 
 	if err := dao.SaveMapping(ctx, tx, &row); err != nil {
@@ -257,7 +257,7 @@ func (ms MappingApiService) deleteMappingSpecSelectors(ctx context.Context, req 
 	row.UpdatedBy = auth.SubjectIdOf(ctx)
 
 	committed := false
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	defer database.FinalizeTransaction(tx, &committed)
 
 	if err := dao.SaveMapping(ctx, tx, &row); err != nil {

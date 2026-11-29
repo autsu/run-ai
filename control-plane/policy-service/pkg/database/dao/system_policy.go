@@ -66,9 +66,13 @@ type effectiveTypes interface {
 var systemPolicyDB dbmodel.PolicyWithOptionalEffective
 
 func HandleSystemPolicy() {
+	HandleSystemPolicyWithContext(context.Background())
+}
+
+func HandleSystemPolicyWithContext(ctx context.Context) {
 	logging.Infof("handle system policy")
 
-	db := runaidb.DB()
+	db := runaidb.DBForContext(ctx)
 
 	systemPolicyDB = dbmodel.PolicyWithOptionalEffective{
 		Policy: dbmodel.Policy{
@@ -78,8 +82,9 @@ func HandleSystemPolicy() {
 				UpdatedAt: time.Now(),
 				UpdatedBy: "run:ai",
 			},
-			Name:  SystemPolicy.Meta.Name,
-			Scope: SystemPolicy.Meta.Scope,
+			Name:         SystemPolicy.Meta.Name,
+			Scope:        SystemPolicy.Meta.Scope,
+			WorkloadType: FallbackPolicyAsType,
 		},
 	}
 
@@ -97,7 +102,7 @@ func HandleSystemPolicy() {
 	//
 	//   get the system policy from the table in order to check if there is a new version of it
 	//
-	storedSystemPolicy, err := FindGivenPolicyOfOrgUnit(context.Background(), db, api.SCOPETYPE_SYSTEM, nil, nil, nil,
+	storedSystemPolicy, err := FindGivenPolicyOfOrgUnit(ctx, db, api.SCOPETYPE_SYSTEM, nil, nil, nil,
 		FallbackPolicyAsType, false)
 	if err != nil {
 		logging.Errorf("failed to load system policy from DB: %s: %v", err.Message, err.Details)
@@ -130,7 +135,7 @@ func HandleSystemPolicy() {
 	//   legacy non-GVK path, so we discard the returned descendant ids —
 	//   only the GVK flows feed them into the breakdown-cache cleanup.
 	//
-	_, err = SoftDeleteEffectivePoliciesOfSubtree(context.Background(), db, systemScope, scopes.FallbackPolicyAsType)
+	_, err = SoftDeleteEffectivePoliciesOfSubtree(ctx, db, systemScope, scopes.FallbackPolicyAsType)
 	if err != nil {
 		logging.Errorf("failed to delete all effective policies: %s: %v", err.Message, err.Details)
 	} else {
@@ -142,7 +147,7 @@ func HandleSystemPolicy() {
 	//   the DB, we mainly need to keep the name in order to identify a new revision of
 	//   the system policy
 	//
-	err = AddPolicy(context.Background(), db, &systemPolicyDB.Policy)
+	err = AddPolicy(ctx, db, &systemPolicyDB.Policy)
 	if err != nil {
 		logging.Errorf("failed to save system policy: %s: %v", err.Message, err.Details)
 	}

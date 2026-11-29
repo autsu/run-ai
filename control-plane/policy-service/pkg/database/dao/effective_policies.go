@@ -106,7 +106,7 @@ func GetEffectivePolicyById(ctx context.Context, id uuid.UUID, includeDeleted bo
 
 	var record dbmodel.EffectivePolicy
 
-	result := runaidb.DB().Table(dbtables.EffectivePoliciesTable).Where(&effectivePolicy)
+	result := runaidb.DBForContext(ctx).Table(dbtables.EffectivePoliciesTable).Where(&effectivePolicy)
 	if !includeDeleted {
 		result = result.Where(fmt.Sprintf("%s.%s IS NULL", dbtables.EffectivePoliciesTable, dbtables.DeletedAtColumn))
 	} else {
@@ -312,7 +312,7 @@ type ChoiceInfo struct {
 }
 
 func FindPoliciesForSync(ctx context.Context, workloadType string, clusterId string, afterUpdate int64) ([]dbmodel.PolicyAndEffective, *api.Error) {
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	tenantId := auth.TenantIdOf(ctx)
 

@@ -96,7 +96,7 @@ func assetHook(ctx context.Context, assetId string, notification api.AssetChange
 	//  so rare, that it would be a real waste to lock the tree before we even know if the asset is relevant. if
 	//  such rear case ever happens an additional update to the policy will fix it.
 	//
-	policies, err := dao.FindGivenPoliciesOfOrgUnitAllTypes(ctx, runaidb.DB().WithContext(ctx), orgUnit.Scope, orgUnit.ClusterId(),
+	policies, err := dao.FindGivenPoliciesOfOrgUnitAllTypes(ctx, runaidb.DBForContext(ctx).WithContext(ctx), orgUnit.Scope, orgUnit.ClusterId(),
 		orgUnit.DepartmentId(), orgUnit.ProjectId(ctx), dbmodel.NotToIncludeDeletedPolicies)
 	if err != nil {
 		return err

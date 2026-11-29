@@ -11,12 +11,10 @@ import shutil
 import socket
 import subprocess
 import tempfile
-import threading
 import time
 import urllib.error
 import urllib.request
 import uuid
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 CLUSTER = "00000000-0000-4000-8000-000000000010"
 PROJECT = "7"
@@ -27,37 +25,6 @@ headers = {
     "X-Runai-Subject-Type": "user",
     "Authorization": "Bearer <test-only-token>",
 }
-
-
-class Deps(BaseHTTPRequestHandler):
-    def do_GET(self):
-        self.handle_request()
-
-    def do_POST(self):
-        self.handle_request()
-
-    def handle_request(self):
-        path = self.path.split("?")[0]
-        if path == "/internal/policy/cross-type":
-            result = {}
-        elif "/polic" in path:
-            print("test dependency", self.command, self.path, "404", flush=True)
-            self.send_error(404)
-            return
-        else:
-            print("UNEXPECTED test dependency", self.command, self.path, flush=True)
-            self.send_error(404)
-            return
-        print("test dependency", self.command, self.path, "200", flush=True)
-        body = json.dumps(result).encode()
-        self.send_response(200)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
-
-    def log_message(self, *args):
-        pass
 
 
 def port():
@@ -123,12 +90,6 @@ def smoke(binary, pg):
             subprocess.run,
             [pg / "pg_ctl", "-D", data / "db", "-m", "fast", "-w", "stop"],
         )
-        deps = ThreadingHTTPServer(("127.0.0.1", 0), Deps)
-        thread = threading.Thread(target=deps.serve_forever, daemon=True)
-        thread.start()
-        stack.callback(deps.server_close)
-        stack.callback(deps.shutdown)
-        durl = f"http://127.0.0.1:{deps.server_port}"
         httpport = port()
         base = f"http://127.0.0.1:{httpport}"
         env = os.environ | {
@@ -141,8 +102,6 @@ def smoke(binary, pg):
             "PUBSUB_ENABLED": "false",
             "PUBSUB_TYPE": "nats",
             "PUBSUB_URL": "nats://127.0.0.1:4222",
-            "POLICY_SERVICE_URL": durl,
-            "ASSETS_SERVICE_URL": durl,
         }
         env.pop("SECRETS_MOUNT_PATH", None)
         with (data / "runtime.log").open("w") as log:
@@ -187,7 +146,7 @@ def smoke(binary, pg):
             query(f"""
                 INSERT INTO "authorization".access_rules
                     (subject_id, subject_type, role_id, scope_id, scope_type, scope_name, tenant_id, cluster_uuid)
-                SELECT 'runai-smoke-user', 'user', id, '', 'system', '', 1, ''
+                SELECT 'runai-smoke-user', 'user', id, '1', 'tenant', 'local', 1, ''
                 FROM "authorization".roles WHERE name = 'System administrator';
                 INSERT INTO "authorization".access_rules
                     (subject_id, subject_type, role_id, scope_id, scope_type, scope_name, tenant_id, cluster_uuid)

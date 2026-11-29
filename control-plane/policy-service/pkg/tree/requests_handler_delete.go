@@ -37,7 +37,7 @@ type DeleteRequestOpt struct {
 func (ht *HierarchyTree) HandleDeleteRequest(ctx context.Context, request *GenericPolicyRequest, opt DeleteRequestOpt) *api.Error {
 	logging.WithCtx(runaictx.LoggerHook(ctx)).Infof("[%s] delete %s policy started", ht.treeId.ToString(), request.WorkloadType)
 
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	// attempt to find the policy in the DB
 	policy, err := dao.FindPolicyOfOrgUnit(ctx, db, request.PolicyMeta.Scope, request.PolicyMeta.DepartmentId,

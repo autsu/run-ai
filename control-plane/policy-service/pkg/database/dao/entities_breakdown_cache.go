@@ -31,7 +31,7 @@ import (
 // group, formatter) version bumps, every tenant's cached breakdown could be
 // affected and the cheapest correct response is to drop everything.
 func WipeAllEntityCaches(ctx context.Context) *api.Error {
-	db := runaidb.DB().WithContext(ctx).Session(&gorm.Session{AllowGlobalUpdate: true})
+	db := runaidb.DBForContext(ctx).WithContext(ctx).Session(&gorm.Session{AllowGlobalUpdate: true})
 
 	if _, err := db.Delete(&dbmodel.EntitiesDependency{}); err != nil {
 		dbErr := database.Error(database.DELETE, database.EntitiesDependency).WithDetails(err)

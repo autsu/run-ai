@@ -48,7 +48,7 @@ const (
 )
 
 func (pa *PolicyApiService) createGvkPolicy(ctx context.Context, req api.CreateGvkPolicyReq) (*api.Policy, *api.Error) {
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 	tenantId := auth.TenantIdOf(ctx)
 
 	appliedOrgUnit, scopeParams, scopeErr := NewScopeInfo(ctx, req.Scope, req.ClusterId, req.DepartmentId, req.ProjectId)
@@ -94,7 +94,7 @@ func (pa *PolicyApiService) createGvkPolicy(ctx context.Context, req api.CreateG
 		}
 		projectIdNum = &n
 	}
-	existing, findErr := dao.FindPolicyOfOrgUnit(ctx, runaidb.DB().WithContext(ctx),
+	existing, findErr := dao.FindPolicyOfOrgUnit(ctx, runaidb.DBForContext(ctx).WithContext(ctx),
 		req.Scope, req.DepartmentId, projectIdNum, req.ClusterId, workloadTypeKey,
 		dbmodel.NotToIncludeDeletedPolicies)
 	if findErr != nil {
@@ -271,7 +271,7 @@ func (pa *PolicyApiService) getGvkPolicyByTypeAndScope(ctx context.Context, req 
 		projectId = &pid
 	}
 
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	stored, findErr := dao.FindPolicyOfOrgUnit(ctx, db, req.Scope, nil, projectId, nil, workloadType, dbmodel.IncludeDeletedPolicies)
 	if findErr != nil {
@@ -304,7 +304,7 @@ func (pa *PolicyApiService) getGvkPolicyByTypeAndScope(ctx context.Context, req 
 }
 
 func (pa *PolicyApiService) getGvkPolicyById(ctx context.Context, policyId string, toAddBreakdown bool) (*api.GetGvkPolicyResp, *api.Error) {
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	stored, findErr := dao.FindPolicyByID(ctx, db, policyId, findGvkPolicyOptions)
 	if findErr != nil {
@@ -542,7 +542,7 @@ func (pa *PolicyApiService) GeneratePolicyBreakdown(ctx context.Context, tx orm.
 
 // getMappingMinimal returns minimal information about all fields in a mapping.
 func (pa *PolicyApiService) getMappingMinimal(ctx context.Context, gvk api.Gvk) (*api.GetMappingMinimalResp, *api.Error) {
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	bg, bgErr := NewBreakdownGenerator(ctx, tx, gvk)
 	if bgErr != nil {
@@ -614,7 +614,7 @@ func (pa *PolicyApiService) getMappingFieldInfo(ctx context.Context, gvk api.Gvk
 		return nil, api.NewError(http.StatusBadRequest, "fieldsRef is required", nil)
 	}
 
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	bg, bgErr := NewBreakdownGenerator(ctx, tx, gvk)
 	if bgErr != nil {
@@ -727,7 +727,7 @@ func (pa *PolicyApiService) listGvkPolicies(ctx context.Context, filterBy []stri
 
 func (pa *PolicyApiService) deleteGvkPolicy(ctx context.Context, policyId string) *api.Error {
 	committed := false
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	defer database.FinalizeTransaction(tx, &committed)
 
 	stored, findErr := dao.FindPolicyByID(ctx, tx, policyId, findGvkPolicyOptions)
@@ -778,7 +778,7 @@ func (pa *PolicyApiService) deleteGvkPolicy(ctx context.Context, policyId string
 }
 
 func (pa *PolicyApiService) deleteGvkPolicyRules(ctx context.Context, policyId string, req api.DeleteGvkPolicyRulesReq) (*api.Policy, *api.Error) {
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	stored, findErr := dao.FindPolicyByID(ctx, db, policyId, findGvkPolicyOptions)
 	if findErr != nil {
@@ -931,7 +931,7 @@ func (pa *PolicyApiService) deleteGvkPolicyRules(ctx context.Context, policyId s
 }
 
 func (pa *PolicyApiService) updateGvkPolicy(ctx context.Context, policyId string, req api.UpdateGvkPolicyReq, options updateOptions) (*api.Policy, *api.Error) {
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	stored, findErr := dao.FindPolicyByID(ctx, db, policyId, findGvkPolicyOptions)
 	if findErr != nil {

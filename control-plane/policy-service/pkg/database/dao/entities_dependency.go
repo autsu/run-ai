@@ -141,7 +141,7 @@ func MarkUncachedPoliciesPending(_ context.Context, db orm.DB) (int, *api.Error)
 // db must be a *gorm.DB scoped to the right context. when the caller already
 // owns a transaction, pass it here so the invalidation is atomic with the
 // main change and happens before the caller's commit. when there is no
-// surrounding transaction, pass runaidb.DB().WithContext(ctx).
+// surrounding transaction, pass runaidb.DBForContext(ctx).WithContext(ctx).
 func OnComponentDeleted(ctx context.Context, db orm.DB, componentType dbmodel.ComponentType, componentId string) *api.Error {
 	tenantId := auth.TenantIdOf(ctx)
 

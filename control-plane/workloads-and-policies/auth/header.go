@@ -64,7 +64,10 @@ func MockAuthInfo() context.Context {
 }
 
 func MockAuthContext(requester string, tenantId int32) context.Context {
-	r := context.WithValue(context.Background(), runaictx.CfSubjectID, requester)
-	r = context.WithValue(r, runaictx.CfTenantId, tenantId)
-	return r
+	return ContextWithIdentity(context.Background(), requester, tenantId)
+}
+
+func ContextWithIdentity(ctx context.Context, requester string, tenantId int32) context.Context {
+	ctx = context.WithValue(ctx, runaictx.CfSubjectID, requester)
+	return context.WithValue(ctx, runaictx.CfTenantId, tenantId)
 }

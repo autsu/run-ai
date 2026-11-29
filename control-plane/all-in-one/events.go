@@ -13,6 +13,7 @@ import (
 	clusterasync "github.com/dsx-ai-factory/run-ai/control-plane/cluster-service/pkg/services/async"
 	orgpubsub "github.com/dsx-ai-factory/run-ai/control-plane/org-unit-service/pkg/pubsub"
 	orgservices "github.com/dsx-ai-factory/run-ai/control-plane/org-unit-service/pkg/services"
+	policies "github.com/dsx-ai-factory/run-ai/control-plane/policy-service/pkg/services"
 	manager "github.com/dsx-ai-factory/run-ai/control-plane/workloads-manager/pkg/services"
 	workloads "github.com/dsx-ai-factory/run-ai/control-plane/workloads/pkg/common"
 	workloadcrud "github.com/dsx-ai-factory/run-ai/control-plane/workloads/pkg/services_crud"
@@ -20,11 +21,26 @@ import (
 	"github.com/dsx-ai-factory/run-ai/runai-common-packages/runaipubsub"
 )
 
-func registerEvents(workloadService, managerService serviceRuntime, org organizationService, cluster clusterService, auth authorizationService) {
-	subscribe(workloadService, workloadcrud.AssetModified)
-	subscribe(workloadService, workloadcrud.AssetDeleted)
-	subscribe(workloadService, workloads.HandleProjectDeleteRequest)
+func registerEvents(workloadService, managerService serviceRuntime, org organizationService, cluster clusterService, auth authorizationService, policy serviceRuntime) {
 	subscribe(auth.runtime, authpubsub.ClusterPendingDeleteHandler())
+	runaipubsub.SubscribeAsync(func(ctx context.Context, event *events.AssetModified) error {
+		return errors.Join(
+			workloadcrud.AssetModified(workloadService.context(ctx), event),
+			policies.AssetModified(policy.context(ctx), event),
+		)
+	})
+	runaipubsub.SubscribeAsync(func(ctx context.Context, event *events.AssetDeleted) error {
+		return errors.Join(
+			workloadcrud.AssetDeleted(workloadService.context(ctx), event),
+			policies.AssetDeleted(policy.context(ctx), event),
+		)
+	})
+	runaipubsub.SubscribeAsync(func(ctx context.Context, event *events.ProjectDeleteRequest) error {
+		return errors.Join(
+			workloads.HandleProjectDeleteRequest(workloadService.context(ctx), event),
+			policies.HandleProjectDeleteRequest(policy.context(ctx), event),
+		)
+	})
 
 	// The combined process dispatches each event with every subscriber's context.
 	deleteTenant := orgpubsub.TenantDeletionHandler(orgservices.NewHardTenantDeletionService())
@@ -47,6 +63,7 @@ func registerEvents(workloadService, managerService serviceRuntime, org organiza
 			deleteTenant(org.runtime.context(ctx), event),
 			clusterTenantDelete.TenantDeleteSubscribeHandler(cluster.runtime.context(ctx), event),
 			deleteAccessRulesForTenant(auth.runtime.context(ctx), event),
+			policies.HandleTenantDeleteRequest(policy.context(ctx), event),
 		)
 	})
 	runaipubsub.SubscribeAsync(func(ctx context.Context, event *events.ClusterDelete) error {
@@ -56,6 +73,7 @@ func registerEvents(workloadService, managerService serviceRuntime, org organiza
 			deleteCluster(org.runtime.context(ctx), event),
 			clusterDelete.ClusterDeleteSubscribeHandler(cluster.runtime.context(ctx), event),
 			deleteAccessRulesForCluster(auth.runtime.context(ctx), event),
+			policies.HandleClusterDeleteRequest(policy.context(ctx), event),
 		)
 	})
 }

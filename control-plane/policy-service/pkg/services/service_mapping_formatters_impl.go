@@ -30,7 +30,7 @@ func (ms MappingApiService) createFormatter(ctx context.Context, req *dbmodel.Ma
 		return nil, api.NewValidationError(fmt.Sprintf("formatter %s is a builtin formatter and cannot be created", req.Name))
 	}
 
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	_, getErr := dao.GetFormatterByName(ctx, db, req.Name)
 	if getErr == nil {
@@ -84,7 +84,7 @@ func (ms MappingApiService) getFormatter(ctx context.Context, formatterName stri
 		return nil, api.NewError(http.StatusBadRequest, "formatter name is required", nil)
 	}
 
-	formatter, err := dao.GetFormatterByName(ctx, runaidb.DB().WithContext(ctx), formatterName)
+	formatter, err := dao.GetFormatterByName(ctx, runaidb.DBForContext(ctx).WithContext(ctx), formatterName)
 	if err != nil {
 		return nil, err
 	}
@@ -107,7 +107,7 @@ func (ms MappingApiService) deleteFormatter(ctx context.Context, formatterName s
 	}
 
 	committed := false
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	defer database.FinalizeTransaction(tx, &committed)
 
 	row, err := dao.GetFormatterByName(ctx, tx, formatterName)
@@ -144,7 +144,7 @@ func (ms MappingApiService) patchFormatter(ctx context.Context, formatterName st
 	}
 
 	committed := false
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	defer database.FinalizeTransaction(tx, &committed)
 
 	row, err := dao.GetFormatterByName(ctx, tx, formatterName)
@@ -202,7 +202,7 @@ func (ms MappingApiService) deleteFormatterFields(ctx context.Context, formatter
 	}
 
 	committed := false
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	defer database.FinalizeTransaction(tx, &committed)
 
 	row, err := dao.GetFormatterByName(ctx, tx, formatterName)

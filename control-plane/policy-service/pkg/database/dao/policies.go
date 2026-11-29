@@ -458,7 +458,7 @@ func listToMap(records []*dbmodel.PolicyWithOptionalEffective) map[string]*dbmod
 }
 
 func CountGivenPoliciesOfTenant(ctx context.Context) (int64, *api.Error) {
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	whereClause := dbmodel.Policy{
 		TenantId: auth.TenantIdOf(ctx),
@@ -488,7 +488,7 @@ type ListOptions struct {
 func ListGivenPoliciesOfTenant(ctx context.Context, workloadType string, scope string, departmentId string,
 	projectId int32, clusterId string, permittedScopes *authApi.PermittedScopes, options ListOptions,
 ) ([]dbmodel.PolicyWithPartialEffective, *api.Error) {
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	var policy dbmodel.Policy
 
@@ -547,7 +547,7 @@ func ListGivenPoliciesOfTenant(ctx context.Context, workloadType string, scope s
 func ListGvkPoliciesOfTenant(ctx context.Context, permittedScopes *authApi.PermittedScopes, filters []queryapi.Filter,
 	sortColumn string, sortOrder string, offset int32, limit int32,
 ) ([]dbmodel.PolicyWithOptionalEffective, *api.Error) {
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	records := make([]dbmodel.PolicyWithOptionalEffective, 0)
 
@@ -617,7 +617,7 @@ func ListGvkPoliciesOfTenant(ctx context.Context, permittedScopes *authApi.Permi
 // note that includeDeleted applies only to policies. deleted effective policy we do not need for loading
 // into the tree, unlike deleted policies which we create for scopes that have effective but no given policy.
 func ListPoliciesOfTenant(ctx context.Context, tenantId int32, workloadType string, includeDeleted bool) ([]dbmodel.PolicyWithOptionalEffectiveId, *api.Error) {
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	records := make([]dbmodel.PolicyWithOptionalEffectiveId, 0)
 

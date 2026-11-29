@@ -21,6 +21,7 @@ import (
 	authconfig "github.com/dsx-ai-factory/run-ai/control-plane/authorization/pkg/config"
 	clusterconfig "github.com/dsx-ai-factory/run-ai/control-plane/cluster-service/pkg/config"
 	orgconfig "github.com/dsx-ai-factory/run-ai/control-plane/org-unit-service/pkg/config"
+	policyconfig "github.com/dsx-ai-factory/run-ai/control-plane/policy-service/pkg/config"
 	legacyconfig "github.com/dsx-ai-factory/run-ai/control-plane/temp-backend-settings/pkg/config"
 	legacymigrations "github.com/dsx-ai-factory/run-ai/control-plane/temp-backend-settings/pkg/database/migrations"
 	legacystartup "github.com/dsx-ai-factory/run-ai/control-plane/temp-backend-settings/pkg/startup"
@@ -97,6 +98,7 @@ func run(ctx context.Context) (runErr error) {
 	defer listener.Close()
 	workloadconfig.Init()
 	managerconfig.Init()
+	policyconfig.Init()
 	legacyconfig.InitConfig()
 	clusterconfig.Init("")
 	if err := authconfig.Init(); err != nil {
@@ -161,6 +163,11 @@ func run(ctx context.Context) (runErr error) {
 		return err
 	}
 	defer func() { runErr = errors.Join(runErr, authDB.Close()) }()
+	policyDB, err := openPolicyDB(base)
+	if err != nil {
+		return err
+	}
+	defer func() { runErr = errors.Join(runErr, policyDB.Close()) }()
 	runaipubsub.SetLogger(logging.Actual())
 	if _, err := runaipubsub.InitAsync(nil); err != nil {
 		return fmt.Errorf("initialize event bus: %w", err)
@@ -178,7 +185,8 @@ func run(ctx context.Context) (runErr error) {
 	if err != nil {
 		return err
 	}
-	registerEvents(workloadService, managerService, org, clusters, auth)
+	policy := newPolicyService(ctx, serviceRuntime{db: policyDB})
+	registerEvents(workloadService, managerService, org, clusters, auth, policy.runtime)
 
 	handler := routes{
 		workloadrouter.CreateRouterWithRuntime(workloadDB, workloadService.settings),
@@ -187,6 +195,7 @@ func run(ctx context.Context) (runErr error) {
 		org.router,
 		clusters.router,
 		auth.router,
+		policy,
 		workloadrouter.CreateHelperRouter(),
 	}
 	workerCtx, stopWorkers := context.WithCancel(ctx)
@@ -250,14 +259,17 @@ func connectLocalClients(address string) error {
 	clusters := *globalconfig.Get[*clusterconfig.App]()
 	clusterBackend := *globalconfig.Get[*clusterconfig.Backend]()
 	auth := *globalconfig.Get[*authconfig.Server]()
+	policy := *globalconfig.Get[*policyconfig.ServicesConfig]()
 	w.WorkloadsManagerServiceUrl = address
 	w.TempBackendSettingsUrl = address
 	w.OrgUnitUrl = address
 	w.ClusterServiceUrl = address
+	w.PolicyServiceUrl = address
 	m.WorkloadsUrl = address
 	m.OrgUnitUrl = address
 	m.ClusterServiceUrl = address
 	m.AuthorizationUrl = address
+	m.PolicyServiceUrl = address
 	legacy.WorkloadsServiceURL = address
 	legacy.OrgUnitServiceURL = address
 	legacy.ClusterServiceURL = address
@@ -271,6 +283,8 @@ func connectLocalClients(address string) error {
 	auth.TempBackendSettingsUrl = address
 	auth.ClusterServiceUrl = address
 	auth.OrgUnitServiceUrl = address
+	policy.ClusterServiceUrl = address
+	policy.OrgUnitServiceUrl = address
 	if err := globalconfig.Set(&w); err != nil {
 		return fmt.Errorf("configure workloads client: %w", err)
 	}
@@ -291,6 +305,9 @@ func connectLocalClients(address string) error {
 	}
 	if err := globalconfig.Set(&auth); err != nil {
 		return fmt.Errorf("configure authorization service: %w", err)
+	}
+	if err := globalconfig.Set(&policy); err != nil {
+		return fmt.Errorf("configure policy service: %w", err)
 	}
 	return nil
 }

@@ -33,7 +33,7 @@ func getCachedEntity(ctx context.Context, entityType dbmodel.EntityType, entityI
 
 	var row dbmodel.EntitiesCache
 
-	err := runaidb.DB().WithContext(ctx).Where(&key).First(&row)
+	err := runaidb.DBForContext(ctx).WithContext(ctx).Where(&key).First(&row)
 	if err != nil {
 		if errors.Is(err, orm.ErrRecordNotFound) {
 			return nil, nil

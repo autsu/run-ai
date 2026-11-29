@@ -38,7 +38,7 @@ func AcquireTenantMappingLock(ctx context.Context) (release func(), apiErr *api.
 	now := time.Now().UTC()
 	staleCutoff := now.Add(-tenantMappingLockStaleDuration)
 
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	// delete obsolete entries from a possibly panicked service (5 seconds grace time)
 	delRows, delErr := db.Model(&dbmodel.MappingLocking{}).
@@ -67,7 +67,7 @@ func AcquireTenantMappingLock(ctx context.Context) (release func(), apiErr *api.
 	}
 
 	return func() {
-		if _, err := runaidb.DB().WithContext(ctx).
+		if _, err := runaidb.DBForContext(ctx).WithContext(ctx).
 			Model(&dbmodel.MappingLocking{}).
 			Where(fmt.Sprintf("%s = ?", dbtables.MappingLockingColumnTenantId), tenantID).
 			Delete(&dbmodel.MappingLocking{}); err != nil {

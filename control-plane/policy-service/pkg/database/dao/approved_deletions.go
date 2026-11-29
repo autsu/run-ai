@@ -32,7 +32,7 @@ func ListApprovedDeletionsByTenant(ctx context.Context) (map[string]*api.SyncCon
 
 	records := make([]dbmodel.ApprovedDeletions, 0)
 
-	if _, err := runaidb.DB().WithContext(ctx).Model(&dbmodel.ApprovedDeletions{}).Where(&key).Scan(&records); err != nil {
+	if _, err := runaidb.DBForContext(ctx).WithContext(ctx).Model(&dbmodel.ApprovedDeletions{}).Where(&key).Scan(&records); err != nil {
 		dbErr := database.Error(database.LIST, database.ApprovedDeletions).WithDetails(err)
 		logging.Errorf("failed to list approved deletions: %s: %v", dbErr.Message, err)
 		return nil, dbErr
@@ -64,7 +64,7 @@ func GetApprovedDeletionsInfoOfCluster(ctx context.Context, clusterId string) (*
 
 	var record dbmodel.ApprovedDeletions
 
-	if err := runaidb.DB().WithContext(ctx).Model(&record).Where(&key).Take(&record); err != nil {
+	if err := runaidb.DBForContext(ctx).WithContext(ctx).Model(&record).Where(&key).Take(&record); err != nil {
 		if errors.Is(err, orm.ErrRecordNotFound) {
 			return nil, nil
 		}
@@ -79,7 +79,7 @@ func GetApprovedDeletionsInfoOfCluster(ctx context.Context, clusterId string) (*
 func UpdateApprovedDeletionOfCluster(ctx context.Context, syncConfig api.SyncConfig) (*dbmodel.ApprovedDeletions, *api.Error) {
 	tenantId := auth.TenantIdOf(ctx)
 
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	key := dbmodel.ApprovedDeletionsKey{
 		TenantId:  tenantId,
@@ -102,7 +102,7 @@ func UpdateApprovedDeletionOfCluster(ctx context.Context, syncConfig api.SyncCon
 }
 
 func UpdateApprovedDeletionByIds(ctx context.Context, ids []string, avoidDeletionsOfObsoletePolicies bool) {
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	for _, id := range ids {
 		record := dbmodel.ApprovedDeletions{
@@ -126,7 +126,7 @@ func UpdateApprovedDeletionByIds(ctx context.Context, ids []string, avoidDeletio
 }
 
 func DeleteApprovedDeletionByIds(ctx context.Context, ids []string) {
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	tenantKey := dbmodel.ApprovedDeletionsKey{
 		TenantId: auth.TenantIdOf(ctx),

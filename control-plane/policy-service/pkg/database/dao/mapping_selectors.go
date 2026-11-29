@@ -44,7 +44,7 @@ func CreateMapping(ctx context.Context, row *dbmodel.MappingSelectors) *api.Erro
 		row.SpecSelectors = map[string]api.SpecSelectorsWithScopeValue{}
 	}
 
-	if _, err := runaidb.DB().WithContext(ctx).Table(dbtables.MappingSelectorsTable).Create(row); err != nil {
+	if _, err := runaidb.DBForContext(ctx).WithContext(ctx).Table(dbtables.MappingSelectorsTable).Create(row); err != nil {
 		dbErr := database.Error(database.CREATE, database.MappingSelectors).WithDetails(err)
 		logging.Errorf("failed to create mapping: %s: %v", dbErr.Message, err)
 		return dbErr
@@ -85,7 +85,7 @@ func (m MappingsByGvkAndScope) GvkFor(key gvkKey) api.Gvk {
 func ListMappings(ctx context.Context, filters []queryapi.Filter) (MappingsByGvkAndScope, *api.Error) {
 	var rows []dbmodel.MappingSelectors
 
-	res := runaidb.DB().WithContext(ctx).Model(&dbmodel.MappingSelectors{})
+	res := runaidb.DBForContext(ctx).WithContext(ctx).Model(&dbmodel.MappingSelectors{})
 
 	res = filterMappingSelectorsByTenant(res, ctx)
 
@@ -148,7 +148,7 @@ func GetMappingByGvk(ctx context.Context, gvk api.Gvk) (MappingByScope, *api.Err
 		GvkVersion: gvk.Version,
 	}
 
-	res := runaidb.DB().WithContext(ctx).Model(&dbmodel.MappingSelectors{}).Where(where)
+	res := runaidb.DBForContext(ctx).WithContext(ctx).Model(&dbmodel.MappingSelectors{}).Where(where)
 
 	res = filterMappingSelectorsByTenant(res, ctx)
 
@@ -182,7 +182,7 @@ func GetMappingByGvkAndScope(ctx context.Context, gvk api.Gvk, scope api.Mapping
 		where.TenantId = auth.TenantIdOf(ctx)
 	}
 
-	if err := runaidb.DB().WithContext(ctx).Model(&dbmodel.MappingSelectors{}).Where(where).First(&row); err != nil {
+	if err := runaidb.DBForContext(ctx).WithContext(ctx).Model(&dbmodel.MappingSelectors{}).Where(where).First(&row); err != nil {
 		if errors.Is(err, orm.ErrRecordNotFound) {
 			return nil, api.NewError(http.StatusNotFound, fmt.Sprintf("%s scoped mapping for %s/%s/%s not found", scope, convutils.Deref(gvk.Group, ""), gvk.Kind, gvk.Version), nil)
 		}

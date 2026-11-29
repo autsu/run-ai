@@ -38,7 +38,7 @@ func (ht *HierarchyTree) InitializeTenant(ctx context.Context, tenantId int32, w
 	//   load the records from the DB, note that we want also deleted policy records, because we want to include
 	//   in the tree also policies that only inherit stuff but do not have given policy
 	//
-	records, err := dao.ListPoliciesOfTenant(context.Background(), tenantId, string(workloadType), dbmodel.IncludeDeletedPolicies)
+	records, err := dao.ListPoliciesOfTenant(ctx, tenantId, string(workloadType), dbmodel.IncludeDeletedPolicies)
 	if err != nil {
 		return api.NewError(http.StatusServiceUnavailable, "failed to initialize tenant", fmt.Errorf("%s", err.Message))
 	}
@@ -51,7 +51,7 @@ func (ht *HierarchyTree) InitializeTenant(ctx context.Context, tenantId int32, w
 		return api.NewError(http.StatusServiceUnavailable, "failed to get orgTree", fmt.Errorf("%s", orgTreeErr.Message))
 	}
 
-	db := runaidb.DB()
+	db := runaidb.DBForContext(ctx)
 
 	for _, record := range records {
 		orgUnit, err := scopes.MakeOrgUnit(record.Scope, record.TenantId, record.ClusterId, record.DepartmentId, record.ProjectId)
@@ -140,7 +140,7 @@ func gatherAncestors(mapOrgUnit structs.OrgUnitMap, orgUnitKey structs.OrgUnitKe
 // policy that is missing needs to be created as deleted. we should take into account multiple
 // requests running in parallel and ignore conflicts.
 func (ht *HierarchyTree) makeSureAllPoliciesExist(ctx context.Context, request *GenericPolicyRequest, relevantOrgUnits []scopes.OrgUnit) *api.Error {
-	db := runaidb.DB()
+	db := runaidb.DBForContext(ctx)
 
 	for idx, orgUnit := range relevantOrgUnits {
 		if orgUnit.Scope == api.SCOPETYPE_SYSTEM {

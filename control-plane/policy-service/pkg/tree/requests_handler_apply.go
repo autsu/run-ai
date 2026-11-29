@@ -122,7 +122,7 @@ func (ht *HierarchyTree) HandleApplyRequest(ctx context.Context, request *ApplyP
 		return nil, hierarchyErr
 	}
 
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	// we may need to re-calculate the effective in case one of the given policies has changed during the calculation
 	for attempt := 0; attempt < MaxEffectiveCalcAttempts; attempt++ {

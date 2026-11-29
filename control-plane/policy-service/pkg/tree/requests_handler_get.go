@@ -23,7 +23,7 @@ import (
 func (ht *HierarchyTree) HandleGetRequest(ctx context.Context, request *GenericPolicyRequest) (*dbmodel.PolicyWithOptionalEffective, *api.Error) {
 	logging.WithCtx(runaictx.LoggerHook(ctx)).Infof("[%s] get %s policy started", ht.treeId.ToString(), request.WorkloadType)
 
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	orgUnit, err := scopes.MakeOrgUnit(request.PolicyMeta.Scope, request.TenantId, request.PolicyMeta.ClusterId, request.PolicyMeta.DepartmentId, request.PolicyMeta.ProjectId)
 	if err != nil {

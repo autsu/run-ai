@@ -38,7 +38,7 @@ func CreateFormatter(ctx context.Context, row *dbmodel.MappingFormatters) *api.E
 		row.Fields = map[string]api.FormatterField{}
 	}
 
-	if _, err := runaidb.DB().WithContext(ctx).Table(dbtables.MappingFormattersTable).Create(row); err != nil {
+	if _, err := runaidb.DBForContext(ctx).WithContext(ctx).Table(dbtables.MappingFormattersTable).Create(row); err != nil {
 		dbErr := database.Error(database.CREATE, database.MappingFormatters).WithDetails(err)
 		logging.Errorf("failed to create formatter: %s: %v", dbErr.Message, err)
 		return dbErr
@@ -79,7 +79,7 @@ func GetFormattersByNames(ctx context.Context, names []string) (map[string]dbmod
 
 	var rows []dbmodel.MappingFormatters
 
-	res := runaidb.DB().WithContext(ctx).Model(&dbmodel.MappingFormatters{}).
+	res := runaidb.DBForContext(ctx).WithContext(ctx).Model(&dbmodel.MappingFormatters{}).
 		Where(fmt.Sprintf("%s IN (?)", dbtables.MappingFormattersColumnName), names)
 
 	res = filterFormattersByTenant(res, ctx)
@@ -100,7 +100,7 @@ func GetFormattersByNames(ctx context.Context, names []string) (map[string]dbmod
 func ListFormatters(ctx context.Context, offset, limit int) ([]dbmodel.MappingFormatters, *api.Error) {
 	var rows []dbmodel.MappingFormatters
 
-	res := runaidb.DB().WithContext(ctx).Model(&dbmodel.MappingFormatters{})
+	res := runaidb.DBForContext(ctx).WithContext(ctx).Model(&dbmodel.MappingFormatters{})
 
 	res = filterFormattersByTenant(res, ctx)
 

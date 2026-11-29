@@ -153,8 +153,12 @@ const (
 
 // Type aliases for the system_mapping package types.
 func HandleSystemMapping() {
-	ctx := auth.MockAuthContext(systemMappingActor, 0)
-	db := runaidb.DB().WithContext(ctx)
+	HandleSystemMappingWithContext(context.Background())
+}
+
+func HandleSystemMappingWithContext(ctx context.Context) {
+	ctx = auth.ContextWithIdentity(ctx, systemMappingActor, 0)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 	ms := MappingApiService{}
 	cv := NewMappingConsistencyValidator(ctx, api.MAPPINGSCOPE_SYSTEM)
 
@@ -626,7 +630,7 @@ func handleSystemWorkloadMapping(ctx context.Context, db orm.DB, ms MappingApiSe
 	systemRow.UpdatedAt = time.Now().UTC()
 	systemRow.UpdatedBy = systemMappingActor
 
-	if sErr := dao.SaveMapping(ctx, runaidb.DB().WithContext(ctx), systemRow); sErr != nil {
+	if sErr := dao.SaveMapping(ctx, runaidb.DBForContext(ctx).WithContext(ctx), systemRow); sErr != nil {
 		logging.Errorf("seed system workload mapping %s: %v", mappingName, sErr)
 		return
 	}

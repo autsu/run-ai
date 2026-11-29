@@ -33,7 +33,7 @@ const (
 
 func (ms MappingApiService) createFieldGroup(ctx context.Context, req *dbmodel.MappingFieldGroups) (*api.FieldGroup, *api.Error) {
 	committed := false
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	defer database.FinalizeTransaction(tx, &committed)
 
 	byScope, err := dao.GetFieldGroupByName(ctx, tx, req.Name)
@@ -81,7 +81,7 @@ func (ms MappingApiService) createFieldGroup(ctx context.Context, req *dbmodel.M
 }
 
 func (ms MappingApiService) listFieldGroups(ctx context.Context, offset, limit int) ([]api.FieldGroup, *api.Error) {
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	names, err := dao.ListFieldGroupNamesPage(ctx, db, offset, limit)
 	if err != nil {
@@ -115,7 +115,7 @@ func (ms MappingApiService) listFieldGroups(ctx context.Context, offset, limit i
 }
 
 func (ms MappingApiService) getFieldGroup(ctx context.Context, name string) (*api.FieldGroup, *api.Error) {
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	if strings.TrimSpace(name) == "" {
 		return nil, api.NewError(http.StatusBadRequest, "field group name is required", nil)
@@ -138,7 +138,7 @@ func (ms MappingApiService) patchFieldGroup(ctx context.Context, groupName strin
 	req *api.FieldGroupUpdateRequest, cv *MappingConsistencyValidator,
 ) (*api.FieldGroup, *api.Error) {
 	committed := false
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	defer database.FinalizeTransaction(tx, &committed)
 
 	byScope, err := dao.GetFieldGroupByName(ctx, tx, groupName)
@@ -221,7 +221,7 @@ func (ms MappingApiService) patchFieldGroup(ctx context.Context, groupName strin
 
 func (ms MappingApiService) deleteFieldGroup(ctx context.Context, name string, scope api.MappingScope) *api.Error {
 	committed := false
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	defer database.FinalizeTransaction(tx, &committed)
 
 	// fetch the UUID before deleting so we can invalidate the cache afterwards
@@ -251,7 +251,7 @@ func (ms MappingApiService) deleteFieldGroupFields(ctx context.Context, groupNam
 	scope api.MappingScope, req *api.FieldGroupDeleteFieldsRequest,
 ) (*api.FieldGroup, *api.Error) {
 	committed := false
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	defer database.FinalizeTransaction(tx, &committed)
 
 	byScope, err := dao.GetFieldGroupByName(ctx, tx, groupName)
@@ -311,7 +311,7 @@ func (ms MappingApiService) deleteFieldGroupItemSelectors(ctx context.Context, g
 	scope api.MappingScope, req *api.FieldGroupDeleteItemSelectorsRequest,
 ) (*api.FieldGroup, *api.Error) {
 	committed := false
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	defer database.FinalizeTransaction(tx, &committed)
 
 	byScope, err := dao.GetFieldGroupByName(ctx, tx, groupName)
