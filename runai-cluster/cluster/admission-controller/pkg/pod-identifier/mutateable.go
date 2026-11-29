@@ -76,10 +76,14 @@ func isSchedulerEnforcedForNamespace(namespace *v1.Namespace) bool {
 	return val
 }
 
-func ShouldMutatePod(pod *v1.Pod, namesapce *v1.Namespace, scheduleWorkflowPods bool) bool {
+func ShouldMutatePod(pod *v1.Pod, namespace *v1.Namespace, scheduleWorkflowPods bool) bool {
+	alternate := namespace.Annotations[constants.AlternateSchedulerAnnotationName]
+	if alternate != "" && alternate != types.RunaiScheduler && pod.Spec.SchedulerName == alternate {
+		return false
+	}
 	return scheduleWorkflowPods && IsOwnerWorkflow(pod) ||
 		IsKubeflowNotebook(pod) ||
 		IsAzureMLJob(pod) ||
 		IsRunaiPod(pod) ||
-		isSchedulerEnforcedForNamespace(namesapce)
+		isSchedulerEnforcedForNamespace(namespace)
 }

@@ -105,6 +105,35 @@ func TestShouldMutatePod(t *testing.T) {
 			},
 			expectedResult: true,
 		},
+		"namespace permits declared alternate scheduler": {
+			pod: &v1.Pod{Spec: v1.PodSpec{SchedulerName: "volcano"}},
+			namespace: &v1.Namespace{ObjectMeta: metav1.ObjectMeta{
+				Annotations: map[string]string{
+					constants.EnforceSchedulerAnnotationName:   "true",
+					constants.AlternateSchedulerAnnotationName: "volcano",
+				},
+			}},
+			expectedResult: false,
+		},
+		"namespace rejects undeclared alternate scheduler": {
+			pod: &v1.Pod{Spec: v1.PodSpec{SchedulerName: "default-scheduler"}},
+			namespace: &v1.Namespace{ObjectMeta: metav1.ObjectMeta{
+				Annotations: map[string]string{
+					constants.EnforceSchedulerAnnotationName:   "true",
+					constants.AlternateSchedulerAnnotationName: "volcano",
+				},
+			}},
+			expectedResult: true,
+		},
+		"runai scheduler retains mutation if declared alternate": {
+			pod: &v1.Pod{Spec: v1.PodSpec{SchedulerName: types.RunaiScheduler}},
+			namespace: &v1.Namespace{ObjectMeta: metav1.ObjectMeta{
+				Annotations: map[string]string{
+					constants.AlternateSchedulerAnnotationName: types.RunaiScheduler,
+				},
+			}},
+			expectedResult: true,
+		},
 		"enforced scheduler namespace (disabled explicitly)": {
 			pod: &v1.Pod{
 				Spec: v1.PodSpec{},

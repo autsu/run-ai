@@ -29,6 +29,9 @@ const (
 	RunaiSchedulerName = "runai-scheduler"
 
 	EnforceSchedulerAnnotationName = "runai/enforce-scheduler-name"
+	// AlternateSchedulerAnnotationName lets namespace administrators allow a
+	// specific scheduler to handle pods without the Run:ai scheduling mutations.
+	AlternateSchedulerAnnotationName = "runai/alternate-scheduler-name"
 
 	// ControlPlaneManagedLabel indicates that the resource is managed by the control plane
 	ControlPlaneManagedLabel = "run.ai/control-plane-managed"
