@@ -144,6 +144,11 @@ def smoke(binary, pg):
                 ).strip()
 
             query(f"""
+                SET search_path TO tenants_manager, public;
+                INSERT INTO tenants_manager.tenants (id, created_at, updated_at, uuid, mimir_id,
+                    name, display_name, status, contract_type)
+                VALUES (1, now(), now(), '00000000-0000-4000-8000-000000000001', 'smoke',
+                    'smoke', 'Smoke', 'Ready', 'normal');
                 INSERT INTO "authorization".access_rules
                     (subject_id, subject_type, role_id, scope_id, scope_type, scope_name, tenant_id, cluster_uuid)
                 SELECT 'runai-smoke-user', 'user', id, '1', 'tenant', 'local', 1, ''
@@ -167,6 +172,10 @@ def smoke(binary, pg):
                 VALUES ({PROJECT}, '1', '{CLUSTER}', 'training', 'runai-training', 'runai-training', 3,
                     '00000000-0000-4000-8000-000000000007');
             """)
+            tenants = ensure(
+                200, call(base, "GET", "/internal/management/api/v1/tenants")
+            )
+            assert [tenant["name"] for tenant in tenants] == ["smoke"], tenants
             unprivileged_headers = headers | {
                 "X-Runai-Subject-Id": "runai-smoke-no-access"
             }

@@ -2,10 +2,11 @@
 
 The experimental binary runs the original `workloads`, `workloads-manager`,
 `workloads-helper`, `temp-backend-settings`, `org-unit-service`, `cluster-service`,
-`authorization`, `policy-service` and their helper jobs on one HTTP listener.
+`authorization`, `policy-service`, `tenants-manager` and their helper jobs on one HTTP listener.
 It applies the embedded PostgreSQL
 migrations to the `workloads`, `workloads_manager`, `backend`,
-`org_unit_service`, `cluster_service`, `authorization` and `policies` schemas.
+`org_unit_service`, `cluster_service`, `authorization`, `policies` and
+`tenants_manager` schemas.
 Use a disposable database when testing the binary.
 
 Build from this directory with Go 1.27.4.
@@ -20,7 +21,7 @@ by `pg_config --bindir`. Pass `--pg-bin` to select another PostgreSQL
 installation. The test submits a Kubernetes Job manifest through the original
 HTTP API, exercises the Agent polling and receipt API, and checks the task in
 all three PostgreSQL workload tables. The original project and cluster APIs
-read the project, department, cluster and node pool seeded in PostgreSQL.
+read the project, department, cluster, node pool and tenant seeded in PostgreSQL.
 The test checks a denied request, an administrator submission, a policy lookup
 and an Agent receipt through the original services.
 

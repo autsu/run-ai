@@ -41,6 +41,15 @@ func (s *TenantLifecycleSubscriber) Register() error {
 	return runaipubsub.Subscribe[TenantDestruct](s.handleTenantDestruct)
 }
 
+func (s *TenantLifecycleSubscriber) RegisterAsync(withContext func(context.Context) context.Context) {
+	runaipubsub.SubscribeAsync(func(ctx context.Context, event *TenantProvision) error {
+		return s.handleTenantProvision(withContext(ctx), event)
+	})
+	runaipubsub.SubscribeAsync(func(ctx context.Context, event *TenantDestruct) error {
+		return s.handleTenantDestruct(withContext(ctx), event)
+	})
+}
+
 func (s *TenantLifecycleSubscriber) handleTenantProvision(ctx context.Context, event *TenantProvision) error {
 	logging.WithCtx(runaictx.LoggerHook(ctx)).Infof("Received TenantProvision for tenant %s (id: %d)", event.TenantName, event.TenantId)
 

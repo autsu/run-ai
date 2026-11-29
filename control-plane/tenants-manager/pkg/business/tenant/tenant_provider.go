@@ -138,7 +138,7 @@ func (t *TenantProviderImp) CreateTenant(ctx context.Context, tenantCreationRequ
 	}
 	if err := runaipubsub.Publish[tenant_lifecycle.TenantProvision](ctx, provisionEvent); err != nil {
 		logging.WithCtx(runaictx.LoggerHook(ctx)).Errorf("Failed to publish TenantProvision for tenant %s: %v", tenant.DisplayName, err)
-		cleanupCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 		defer cancel()
 		if rollbackErr := t.tenantDao.HardDeleteById(cleanupCtx, tenantBuilderInfo.Id); rollbackErr != nil {
 			logging.WithCtx(runaictx.LoggerHook(ctx)).Errorf("Failed to rollback tenant %s after publish failure: %v", tenant.DisplayName, rollbackErr)

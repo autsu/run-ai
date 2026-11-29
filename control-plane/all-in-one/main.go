@@ -25,6 +25,7 @@ import (
 	legacyconfig "github.com/dsx-ai-factory/run-ai/control-plane/temp-backend-settings/pkg/config"
 	legacymigrations "github.com/dsx-ai-factory/run-ai/control-plane/temp-backend-settings/pkg/database/migrations"
 	legacystartup "github.com/dsx-ai-factory/run-ai/control-plane/temp-backend-settings/pkg/startup"
+	tenantconfig "github.com/dsx-ai-factory/run-ai/control-plane/tenants-manager/pkg/config"
 	managerconfig "github.com/dsx-ai-factory/run-ai/control-plane/workloads-manager/pkg/config"
 	managermigrations "github.com/dsx-ai-factory/run-ai/control-plane/workloads-manager/pkg/database/migrations"
 	managerrouter "github.com/dsx-ai-factory/run-ai/control-plane/workloads-manager/pkg/router"
@@ -96,6 +97,7 @@ func run(ctx context.Context) (runErr error) {
 		return err
 	}
 	defer listener.Close()
+	address := "http://" + listener.Addr().String()
 	workloadconfig.Init()
 	managerconfig.Init()
 	policyconfig.Init()
@@ -107,12 +109,20 @@ func run(ctx context.Context) (runErr error) {
 	if err := orgconfig.Init(); err != nil {
 		return fmt.Errorf("initialize organization service configuration: %w", err)
 	}
-	if err := connectLocalClients("http://" + listener.Addr().String()); err != nil {
+	if os.Getenv("TENANT_DOMAIN_TEMPLATE") == "" {
+		if err := os.Setenv("TENANT_DOMAIN_TEMPLATE", address); err != nil {
+			return fmt.Errorf("set local tenant domain: %w", err)
+		}
+	}
+	if err := tenantconfig.Init(""); err != nil {
+		return fmt.Errorf("initialize tenant configuration: %w", err)
+	}
+	if err := connectLocalClients(address); err != nil {
 		return err
 	}
 	managerstartup.InitializeClients()
 	workloadstartup.InitializeClients()
-	authclient.Init(&authclient.Config{Url: "http://" + listener.Addr().String()})
+	authclient.Init(&authclient.Config{Url: address})
 
 	runaidb.SetLogger(logging.Actual())
 	workloadDB, err := openServiceDB(base, "workloads", "workloads", workloadmigrations.Up)
@@ -168,6 +178,11 @@ func run(ctx context.Context) (runErr error) {
 		return err
 	}
 	defer func() { runErr = errors.Join(runErr, policyDB.Close()) }()
+	tenantDB, err := openTenantDB(base)
+	if err != nil {
+		return err
+	}
+	defer func() { runErr = errors.Join(runErr, tenantDB.Close()) }()
 	runaipubsub.SetLogger(logging.Actual())
 	if _, err := runaipubsub.InitAsync(nil); err != nil {
 		return fmt.Errorf("initialize event bus: %w", err)
@@ -186,6 +201,7 @@ func run(ctx context.Context) (runErr error) {
 		return err
 	}
 	policy := newPolicyService(ctx, serviceRuntime{db: policyDB})
+	tenant := newTenantService(serviceRuntime{db: tenantDB})
 	registerEvents(workloadService, managerService, org, clusters, auth, policy.runtime)
 
 	handler := routes{
@@ -196,6 +212,7 @@ func run(ctx context.Context) (runErr error) {
 		clusters.router,
 		auth.router,
 		policy,
+		tenant.router,
 		workloadrouter.CreateHelperRouter(),
 	}
 	workerCtx, stopWorkers := context.WithCancel(ctx)
@@ -204,6 +221,7 @@ func run(ctx context.Context) (runErr error) {
 	org.startHelpers(workerCtx)
 	clusters.startHelpers(workerCtx)
 	auth.startHelpers(workerCtx)
+	tenant.startHelpers(workerCtx)
 	return serve(ctx, listener, handler)
 }
 
@@ -265,6 +283,7 @@ func connectLocalClients(address string) error {
 	w.OrgUnitUrl = address
 	w.ClusterServiceUrl = address
 	w.PolicyServiceUrl = address
+	w.TenantsManagerUrl = address
 	m.WorkloadsUrl = address
 	m.OrgUnitUrl = address
 	m.ClusterServiceUrl = address
@@ -274,15 +293,19 @@ func connectLocalClients(address string) error {
 	legacy.OrgUnitServiceURL = address
 	legacy.ClusterServiceURL = address
 	legacy.AuthorizationServiceURL = address
+	legacy.TenantManagerURL = address
 	org.WorkloadsServiceUrl = address
 	org.TempBackendSettingsUrl = address
 	org.ClustersServiceUrl = address
+	org.TenantsManagerUrl = address
 	clusters.OrgUnitServiceUrl = address
 	clusters.WorkloadsServiceUrl = address
+	clusters.TenantsManagerServiceUrl = address
 	clusterBackend.TempBackendSettingsUrl = address
 	auth.TempBackendSettingsUrl = address
 	auth.ClusterServiceUrl = address
 	auth.OrgUnitServiceUrl = address
+	auth.TenantServiceUrl = address
 	policy.ClusterServiceUrl = address
 	policy.OrgUnitServiceUrl = address
 	if err := globalconfig.Set(&w); err != nil {

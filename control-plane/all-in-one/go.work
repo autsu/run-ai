@@ -7,6 +7,7 @@ use (
 	../org-unit-service
 	../policy-service
 	../temp-backend-settings
+	../tenants-manager
 	../workloads
 	../workloads-manager
 	// The scheduler relocated these SDK types to its separate API module.

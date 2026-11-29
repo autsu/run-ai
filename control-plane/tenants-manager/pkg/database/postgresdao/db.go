@@ -27,5 +27,5 @@ func DB() orm.DB {
 }
 
 func DBwithCtx(ctx context.Context) orm.DB {
-	return DB().WithContext(ctx)
+	return runaidb.DBForContext(ctx).WithContext(ctx)
 }
