@@ -68,11 +68,15 @@ func initializSetting[T manager.Settinger]() T {
 }
 
 func Register[T manager.Settinger]() error {
-	if err := checkInitialized(); err != nil {
+	return RegisterForContext[T](context.Background())
+}
+
+func RegisterForContext[T manager.Settinger](ctx context.Context) error {
+	settings, err := instanceForContext(ctx)
+	if err != nil {
 		return err
 	}
-	setting := initializSetting[T]()
-	return settingsManager.Register(setting)
+	return settings.manager.Register(initializSetting[T]())
 }
 
 func Validate[T manager.Settinger](settingValue manager.Settinger) bool {
@@ -81,15 +85,19 @@ func Validate[T manager.Settinger](settingValue manager.Settinger) bool {
 }
 
 func Get[T manager.Settinger](tenantId string) (T, error) {
+	return GetForContext[T](context.Background(), tenantId)
+}
+
+func GetForContext[T manager.Settinger](ctx context.Context, tenantId string) (T, error) {
 	var zeroValue T
-	if err := checkInitialized(); err != nil {
+	settings, err := instanceForContext(ctx)
+	if err != nil {
 		return zeroValue, err
 	}
-	ctx := context.Background()
 	setting := initializSetting[T]()
 	settingKey := setting.Key()
 
-	s, err := settingsManager.Get(ctx, tenantId, settingKey)
+	s, err := settings.manager.Get(ctx, tenantId, settingKey)
 	if err != nil {
 		return zeroValue, err
 	}
@@ -103,11 +111,15 @@ func Get[T manager.Settinger](tenantId string) (T, error) {
 }
 
 func GetAll(tenantId, category string) ([]manager.Settinger, error) {
-	if err := checkInitialized(); err != nil {
+	return GetAllForContext(context.Background(), tenantId, category)
+}
+
+func GetAllForContext(ctx context.Context, tenantId, category string) ([]manager.Settinger, error) {
+	settings, err := instanceForContext(ctx)
+	if err != nil {
 		return nil, err
 	}
-	ctx := context.Background()
-	return settingsManager.GetAll(ctx, tenantId, category)
+	return settings.manager.GetAll(ctx, tenantId, category)
 }
 
 func Update[T manager.Settinger](tenantId string, value interface{}) *updateBuilder[T] {
@@ -119,10 +131,18 @@ func Update[T manager.Settinger](tenantId string, value interface{}) *updateBuil
 }
 
 func Migrate[T manager.Settinger]() error {
+	return MigrateForContext[T](context.Background())
+}
+
+func MigrateForContext[T manager.Settinger](ctx context.Context) error {
+	settings, err := instanceForContext(ctx)
+	if err != nil {
+		return err
+	}
 	setting := initializSetting[T]()
 	settingKey := setting.Key()
 
-	shouldMigrate, err := settingsManager.ShouldMigrateSetting(settingKey)
+	shouldMigrate, err := settings.manager.ShouldMigrateSetting(settingKey)
 	if err != nil {
 		return errHandler.ErrorInternal{
 			Message: fmt.Sprintf("failed to migrate setting by key '%s'. err: %v", settingKey, err),
@@ -132,13 +152,13 @@ func Migrate[T manager.Settinger]() error {
 		return nil
 	}
 
-	if backendClient == nil {
+	if settings.backend == nil {
 		return errHandler.ErrorInternal{
 			Message: fmt.Sprintf("failed to migrate setting by key: '%s'. backend client not configured", settingKey),
 		}
 	}
 
-	tenantIdToSettingValue, err := backendClient.GetSettingByKeyForAllTenants(context.Background(), settingKey)
+	tenantIdToSettingValue, err := settings.backend.GetSettingByKeyForAllTenants(ctx, settingKey)
 	if err != nil {
 		return errHandler.ErrorInternal{
 			Message: fmt.Sprintf("failed to migrate setting by key: '%s'. err: %v", settingKey, err),
@@ -149,18 +169,35 @@ func Migrate[T manager.Settinger]() error {
 		return nil
 	}
 
-	return settingsManager.UpdateAllTenantsByKey(settingKey, tenantIdToSettingValue.Values)
+	return settings.manager.UpdateAllTenantsByKey(settingKey, tenantIdToSettingValue.Values)
 }
 
 func SetMock(mockManager SettingsManager) {
 	settingsManager = mockManager
 }
 
-func checkInitialized() error {
-	if settingsManager == nil {
-		return errHandler.ErrorInternal{
-			Message: "setting package is not initialized",
-		}
+// Instance keeps each service's registered settings and storage independent.
+type Instance struct {
+	manager SettingsManager
+	backend BackendClient
+}
+
+func NewInstance(dal manager.SettingsDal, backend BackendClient) *Instance {
+	return &Instance{manager: manager.NewManager(dal, nil), backend: backend}
+}
+
+type instanceKey struct{}
+
+func WithInstance(ctx context.Context, settings *Instance) context.Context {
+	return context.WithValue(ctx, instanceKey{}, settings)
+}
+
+func instanceForContext(ctx context.Context) (Instance, error) {
+	if instance, ok := ctx.Value(instanceKey{}).(*Instance); ok && instance != nil {
+		return *instance, nil
 	}
-	return nil
+	if settingsManager == nil {
+		return Instance{}, errHandler.ErrorInternal{Message: "setting package is not initialized"}
+	}
+	return Instance{manager: settingsManager, backend: backendClient}, nil
 }

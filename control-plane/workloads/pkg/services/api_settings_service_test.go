@@ -26,7 +26,7 @@ type mockSettingsManager struct {
 	mock.Mock
 }
 
-func (m *mockSettingsManager) GetAllSettings(tenantID string) ([]manager.Settinger, error) {
+func (m *mockSettingsManager) GetAllSettings(_ context.Context, tenantID string) ([]manager.Settinger, error) {
 	args := m.Called(tenantID)
 	if args.Get(0) == nil {
 		return nil, args.Error(1)
@@ -34,7 +34,7 @@ func (m *mockSettingsManager) GetAllSettings(tenantID string) ([]manager.Setting
 	return args.Get(0).([]manager.Settinger), args.Error(1)
 }
 
-func (m *mockSettingsManager) GetSettingByKey(key api.WorkloadsSettingsKeyEnum, tenantID string) (manager.Settinger, error) {
+func (m *mockSettingsManager) GetSettingByKey(_ context.Context, key api.WorkloadsSettingsKeyEnum, tenantID string) (manager.Settinger, error) {
 	args := m.Called(key, tenantID)
 	if args.Get(0) == nil {
 		return nil, args.Error(1)

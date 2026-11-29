@@ -1,0 +1,430 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+import argparse
+import datetime
+import contextlib
+import json
+import os
+import pathlib
+import shutil
+import socket
+import subprocess
+import tempfile
+import threading
+import time
+import urllib.error
+import urllib.request
+import uuid
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+CLUSTER = "00000000-0000-4000-8000-000000000010"
+PROJECT = "7"
+headers = {
+    "Content-Type": "application/json",
+    "X-Runai-Tenant-Id": "1",
+    "X-Runai-Subject-Id": "runai-smoke-user",
+    "X-Runai-Subject-Type": "user",
+    "Authorization": "Bearer <test-only-token>",
+}
+
+
+class Deps(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.handle_request()
+
+    def do_POST(self):
+        self.handle_request()
+
+    def handle_request(self):
+        path = self.path.split("?")[0]
+        if f"/projects/{PROJECT}/ancestors" in path:
+            result = {
+                "tenantId": 1,
+                "clusterUuid": CLUSTER,
+                "departmentId": "3",
+                "projectId": PROJECT,
+            }
+        elif f"/projects/{PROJECT}" in path:
+            result = {
+                "id": PROJECT,
+                "name": "training",
+                "namespace": "runai-training",
+                "clusterId": CLUSTER,
+                "parentId": "3",
+                "departmentName": "research",
+                "tenantId": 1,
+            }
+        elif "/clusters/" in path:
+            result = {
+                "uuid": CLUSTER,
+                "id": CLUSTER,
+                "name": "local",
+                "version": "3.0.0",
+                "agentVersion": "3.0.0",
+                "currentVersion": "3.0.0",
+                "tenantId": 1,
+                "createdAt": "2026-01-01T00:00:00Z",
+            }
+        elif "authoriz" in path or "permissions" in path:
+            result = {"system": True, "tenants": ["1"], "projects": [PROJECT]}
+        elif path == "/internal/node-pools":
+            result = {
+                "nodepools": [
+                    {
+                        "name": "default",
+                        "id": "1",
+                        "labelKey": "run.ai/node-pool",
+                        "labelValue": "default",
+                        "tenantId": 1,
+                        "clusterId": CLUSTER,
+                        "clusterName": "local",
+                        "createdAt": "2026-01-01T00:00:00Z",
+                        "updatedAt": "2026-01-01T00:00:00Z",
+                        "createdBy": "system",
+                        "updatedBy": "system",
+                        "isDefault": True,
+                    }
+                ]
+            }
+        elif path == "/internal/policy/cross-type":
+            result = {}
+        elif "/polic" in path:
+            print("test dependency", self.command, self.path, "404", flush=True)
+            self.send_error(404)
+            return
+        else:
+            print("UNEXPECTED test dependency", self.command, self.path, flush=True)
+            self.send_error(404)
+            return
+        print("test dependency", self.command, self.path, "200", flush=True)
+        body = json.dumps(result).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass
+
+
+def port():
+    with socket.socket() as conn:
+        conn.bind(("127.0.0.1", 0))
+        return conn.getsockname()[1]
+
+
+def call(base, method, path, data=None):
+    body = json.dumps(data).encode() if data is not None else None
+    req = urllib.request.Request(base + path, method=method, data=body, headers=headers)
+    try:
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            return resp.status, resp.read().decode()
+    except urllib.error.HTTPError as err:
+        return err.code, err.read().decode()
+
+
+def ensure(status, result):
+    assert result[0] == status, result
+    return json.loads(result[1]) if result[1] else None
+
+
+def smoke(binary, pg):
+    with contextlib.ExitStack() as stack:
+        data = pathlib.Path(
+            stack.enter_context(
+                tempfile.TemporaryDirectory(prefix="runai-combined-db-")
+            )
+        )
+        pgport = port()
+        subprocess.run(
+            [
+                pg / "initdb",
+                "-D",
+                data / "db",
+                "-U",
+                "postgres",
+                "-A",
+                "trust",
+                "--locale=C",
+            ],
+            stdout=subprocess.DEVNULL,
+            check=True,
+        )
+        subprocess.run(
+            [
+                pg / "pg_ctl",
+                "-D",
+                data / "db",
+                "-l",
+                data / "postgres.log",
+                "-o",
+                f"-h 127.0.0.1 -p {pgport} -k {data}",
+                "-w",
+                "start",
+            ],
+            check=True,
+        )
+        stack.callback(
+            subprocess.run,
+            [pg / "pg_ctl", "-D", data / "db", "-m", "fast", "-w", "stop"],
+        )
+        deps = ThreadingHTTPServer(("127.0.0.1", 0), Deps)
+        thread = threading.Thread(target=deps.serve_forever, daemon=True)
+        thread.start()
+        stack.callback(deps.server_close)
+        stack.callback(deps.shutdown)
+        durl = f"http://127.0.0.1:{deps.server_port}"
+        httpport = port()
+        base = f"http://127.0.0.1:{httpport}"
+        env = os.environ | {
+            "DB_HOST": "127.0.0.1",
+            "DB_PORT": str(pgport),
+            "DB_NAME": "postgres",
+            "DB_USER": "postgres",
+            "DB_PASSWORD": "",
+            "RUNAI_LISTEN_ADDRESS": f"127.0.0.1:{httpport}",
+            "PUBSUB_ENABLED": "false",
+            "PUBSUB_TYPE": "nats",
+            "PUBSUB_URL": "nats://127.0.0.1:4222",
+            "ORG_UNIT_URL": durl,
+            "CLUSTER_SERVICE_URL": durl,
+            "AUTHORIZATION_SERVICE_URL": durl,
+            "AUTHORIZATION_URL": durl,
+            "POLICY_SERVICE_URL": durl,
+            "ASSETS_SERVICE_URL": durl,
+        }
+        env.pop("SECRETS_MOUNT_PATH", None)
+        with (data / "runtime.log").open("w") as log:
+            app = subprocess.Popen(
+                [binary], env=env, stdout=log, stderr=subprocess.STDOUT
+            )
+
+            def stop():
+                if app.poll() is None:
+                    app.terminate()
+                    app.wait(18)
+
+            stack.callback(stop)
+            startup_deadline = time.monotonic() + 60
+            while True:
+                if app.poll() is not None or time.monotonic() > startup_deadline:
+                    print((data / "runtime.log").read_text()[-5500:])
+                    raise SystemExit("runai process exited while starting")
+                try:
+                    if call(base, "GET", "/")[0] == 200:
+                        break
+                except OSError:
+                    time.sleep(0.2)
+            print("Original app serving on one listener", flush=True)
+            workloads_settings = ensure(
+                200, call(base, "GET", "/api/v1/workloads/settings")
+            )
+            manager_settings = ensure(
+                200, call(base, "GET", "/api/v2/workloads/settings")
+            )
+            assert (
+                "enablePolicies" in workloads_settings
+                and "yamlSubmission" not in workloads_settings
+            )
+            assert (
+                "yamlSubmission" in manager_settings
+                and "enablePolicies" not in manager_settings
+            )
+            legacy = ensure(
+                200,
+                call(
+                    base, "GET", "/internal/tenants/all-tenants/setting/EnablePolicies"
+                ),
+            )
+            assert legacy["values"] == [], legacy
+            listing = ensure(200, call(base, "GET", "/api/v1/workloads"))
+            print("Original workload list:", listing, flush=True)
+            ensure(
+                200,
+                call(
+                    base,
+                    "PUT",
+                    "/api/v2/workloads/settings/yamlSubmission",
+                    {"enabled": True},
+                ),
+            )
+            matching = ensure(
+                200,
+                call(
+                    base,
+                    "GET",
+                    "/api/v1/workload-types?externalTypesOnly=true&filterBy=name%3D%3DJob&filterBy=group%3D%3Dbatch",
+                ),
+            )
+            print(
+                "Matching Job type:",
+                [(kind["id"], kind["name"]) for kind in matching["types"]],
+                flush=True,
+            )
+            job = next(kind for kind in matching["types"] if kind["name"] == "Job")
+            ensure(
+                204,
+                call(
+                    base,
+                    "POST",
+                    f"/api/v1/workload-types/sync?clusterId={CLUSTER}",
+                    {
+                        "workloadTypes": [
+                            {
+                                "id": job["id"],
+                                "version": "v1",
+                                "phase": "Ready",
+                                "conditions": [],
+                            }
+                        ],
+                    },
+                ),
+            )
+            payload = {
+                "metadata": {"projectId": PROJECT, "name": "runai-smoke"},
+                "manifest": {
+                    "apiVersion": "batch/v1",
+                    "kind": "Job",
+                    "metadata": {"name": "runai-smoke"},
+                    "spec": {
+                        "template": {
+                            "spec": {
+                                "restartPolicy": "Never",
+                                "containers": [
+                                    {"name": "smoke", "image": "busybox:1.37"}
+                                ],
+                            }
+                        }
+                    },
+                },
+            }
+            created = ensure(202, call(base, "POST", "/api/v2/workloads", payload))
+            workload_id = str(uuid.UUID(created["metadata"]["id"]))
+            print("Original submit API accepted", workload_id, flush=True)
+            deadline = time.monotonic() + 12
+            while time.monotonic() < deadline:
+                listing = ensure(200, call(base, "GET", "/api/v1/workloads"))
+                found = next(
+                    (
+                        item
+                        for item in listing.get("workloads", [])
+                        if item.get("id") == workload_id
+                    ),
+                    None,
+                )
+                if found:
+                    assert found["phase"] == "Creating", found
+                    print(
+                        "Status API observes same workload:", found["phase"], flush=True
+                    )
+                    break
+                time.sleep(0.3)
+            else:
+                raise AssertionError(
+                    "expected manager to notify the status service using the same listener"
+                )
+            updates = f"/api/v2/workloads/updates?clusterId={CLUSTER}&updatesAfter="
+            response = ensure(200, call(base, "POST", updates + "0", {"updates": []}))
+            update = next(
+                item for item in response["workloads"] if item["id"] == workload_id
+            )
+            assert update["desiredPhase"] == "Running", update
+            assert update["workloadManifest"]["kind"] == "Job", update
+            sent = update["updateCount"]
+            ensure(
+                200,
+                call(
+                    base,
+                    "POST",
+                    updates + str(sent),
+                    {
+                        "updates": [
+                            {
+                                "id": workload_id,
+                                "updateCount": sent,
+                                "updateAttemptTime": datetime.datetime.now(
+                                    datetime.timezone.utc
+                                ).isoformat(),
+                            }
+                        ]
+                    },
+                ),
+            )
+            print("Original Agent polling and receipt API:", sent, flush=True)
+            ensure(
+                204,
+                call(
+                    base,
+                    "PATCH",
+                    f"/internal/workloads/{workload_id}",
+                    {"phase": "Running"},
+                ),
+            )
+            listing = ensure(200, call(base, "GET", "/api/v1/workloads"))
+            running = next(
+                item for item in listing["workloads"] if item["id"] == workload_id
+            )
+            assert running["phase"] == "Running", running
+            print("Original status update and query:", running["phase"], flush=True)
+            sql = [
+                pg / "psql",
+                "-h",
+                "127.0.0.1",
+                "-p",
+                str(pgport),
+                "-U",
+                "postgres",
+                "-v",
+                "ON_ERROR_STOP=1",
+                "-At",
+            ]
+
+            def query(statement):
+                return subprocess.check_output(
+                    [*sql, "-c", statement], text=True
+                ).strip()
+
+            assert (
+                query(
+                    f"select desired_phase from workloads_manager.workloads_queue where id = '{workload_id}'"
+                )
+                == "Running"
+            )
+            assert (
+                query(
+                    f"select phase from workloads.workloads where id = '{workload_id}'"
+                )
+                == "Running"
+            )
+            assert (
+                query(
+                    f"select sent_to_agent, processed_by_agent from workloads_manager.sync_status where workload_id = '{workload_id}'"
+                )
+                == f"{sent}|{sent}"
+            )
+            print(
+                "Verified workloads_queue, sync_status and workloads rows for the same ID",
+                flush=True,
+            )
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Exercise the original Run:ai workload APIs on disposable PostgreSQL"
+    )
+    parser.add_argument("binary", type=pathlib.Path)
+    parser.add_argument("--pg-bin", type=pathlib.Path)
+    args = parser.parse_args()
+    pg_config = shutil.which("pg_config")
+    if args.pg_bin is None and pg_config is None:
+        parser.error("add pg_config to PATH or supply --pg-bin")
+    pg = args.pg_bin or pathlib.Path(
+        subprocess.check_output([pg_config, "--bindir"], text=True).strip()
+    )
+    smoke(args.binary.resolve(), pg)
+
+
+if __name__ == "__main__":
+    main()

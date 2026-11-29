@@ -28,11 +28,15 @@ func (ub *updateBuilder[T]) UpdatedBySystem() *updateBuilder[T] {
 }
 
 func (ub *updateBuilder[T]) Execute() error {
-	if err := checkInitialized(); err != nil {
+	return ub.ExecuteForContext(context.Background())
+}
+
+func (ub *updateBuilder[T]) ExecuteForContext(ctx context.Context) error {
+	settings, err := instanceForContext(ctx)
+	if err != nil {
 		return err
 	}
-	ctx := context.Background()
 	setting := initializSetting[T]()
 	settingKey := setting.Key()
-	return settingsManager.Update(ctx, ub.tenantId, settingKey, ub.updateByUser, ub.value)
+	return settings.manager.Update(ctx, ub.tenantId, settingKey, ub.updateByUser, ub.value)
 }

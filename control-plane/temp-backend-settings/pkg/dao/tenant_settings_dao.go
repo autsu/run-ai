@@ -30,14 +30,23 @@ func (TenantSetting) TableName() string {
 	return "tenant_settings"
 }
 
-type TenantSettingsDAO struct{}
+type TenantSettingsDAO struct {
+	instance *runaidb.Instance
+}
 
 func NewTenantSettingsDAO() *TenantSettingsDAO {
 	return &TenantSettingsDAO{}
 }
 
+func NewTenantSettingsDAOWithDatabase(instance *runaidb.Instance) *TenantSettingsDAO {
+	return &TenantSettingsDAO{instance: instance}
+}
+
 func (d *TenantSettingsDAO) db(ctx context.Context) orm.DB {
-	return runaidb.DB().WithContext(ctx)
+	if d.instance != nil {
+		ctx = runaidb.WithInstance(ctx, d.instance)
+	}
+	return runaidb.DBForContext(ctx).WithContext(ctx)
 }
 
 func (d *TenantSettingsDAO) Set(ctx context.Context, tenantID int, settings map[string]interface{}) error {

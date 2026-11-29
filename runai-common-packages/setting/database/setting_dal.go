@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/dsx-ai-factory/run-ai/runai-common-packages/runaidb"
+	"github.com/dsx-ai-factory/run-ai/runai-common-packages/runaidb/orm"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -34,10 +35,23 @@ type Setting struct {
 }
 
 type PostgresSettingDal struct {
+	db orm.DB
 }
 
 func NewSettingDAL() *PostgresSettingDal {
 	return &PostgresSettingDal{}
+}
+
+// NewSettingDALForDB binds settings storage to an already initialized service database.
+func NewSettingDALForDB(db orm.DB) *PostgresSettingDal {
+	return &PostgresSettingDal{db: db}
+}
+
+func (sd PostgresSettingDal) connection() orm.DB {
+	if sd.db != nil {
+		return sd.db
+	}
+	return runaidb.DB()
 }
 
 func (sd PostgresSettingDal) TableName() string {
@@ -46,7 +60,7 @@ func (sd PostgresSettingDal) TableName() string {
 
 func (sd PostgresSettingDal) GetSettingByKey(key, tenantId string) (*Setting, error) {
 	setting := &Setting{}
-	query := runaidb.DB().Table(sd.TableName()).Where("key = ? and tenant_id = ?", key, tenantId)
+	query := sd.connection().Table(sd.TableName()).Where("key = ? and tenant_id = ?", key, tenantId)
 	err := query.First(setting)
 	if err != nil {
 		return nil, err
@@ -56,7 +70,7 @@ func (sd PostgresSettingDal) GetSettingByKey(key, tenantId string) (*Setting, er
 
 func (sd PostgresSettingDal) GetSettingsByTenantId(tenantId string) (*[]Setting, error) {
 	allSettings := &[]Setting{}
-	query := runaidb.DB().Table(sd.TableName()).Where("tenant_id = ?", tenantId)
+	query := sd.connection().Table(sd.TableName()).Where("tenant_id = ?", tenantId)
 	err := query.Find(allSettings)
 	if err != nil {
 		return nil, err
@@ -72,7 +86,7 @@ func (sd PostgresSettingDal) SaveSetting(key, tenantId string, updateByUser bool
 		existingSetting.UpdatedByCustomer = updateByUser
 		existingSetting.UpdatedAt = time.Now()
 
-		_, err := runaidb.DB().Table(sd.TableName()).
+		_, err := sd.connection().Table(sd.TableName()).
 			Where("key = ? AND tenant_id = ?", key, tenantId).
 			Updates(existingSetting)
 
@@ -89,7 +103,7 @@ func (sd PostgresSettingDal) SaveSetting(key, tenantId string, updateByUser bool
 			UpdatedByCustomer: updateByUser,
 		}
 
-		_, err := runaidb.DB().Table(sd.TableName()).Create(settingToSave)
+		_, err := sd.connection().Table(sd.TableName()).Create(settingToSave)
 		if err != nil {
 			return err
 		}
@@ -99,7 +113,7 @@ func (sd PostgresSettingDal) SaveSetting(key, tenantId string, updateByUser bool
 
 func (sd PostgresSettingDal) ShouldMigrateSetting(key string) (bool, error) {
 	setting := &Setting{}
-	query := runaidb.DB().Table(sd.TableName()).Where("key = ?", key)
+	query := sd.connection().Table(sd.TableName()).Where("key = ?", key)
 	err := query.First(setting)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return true, nil
@@ -128,7 +142,7 @@ func (sd PostgresSettingDal) SaveSettingByKeyForTenantsList(key string, tenantSe
 		}
 	}
 
-	_, err := runaidb.DB().Table(sd.TableName()).
+	_, err := sd.connection().Table(sd.TableName()).
 		Clauses(clause.OnConflict{DoNothing: true}).
 		Create(&settings)
 	return err

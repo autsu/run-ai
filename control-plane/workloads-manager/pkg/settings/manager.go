@@ -27,10 +27,10 @@ func NewSettingsManager() *SettingsManager {
 	return &SettingsManager{}
 }
 
-func (s *SettingsManager) GetSettingByKey(key api.WorkloadsSettingsKeyEnum, tenantID string) (manager.Settinger, error) {
+func (s *SettingsManager) GetSettingByKey(ctx context.Context, key api.WorkloadsSettingsKeyEnum, tenantID string) (manager.Settinger, error) {
 	switch key {
 	case api.WORKLOADSSETTINGSKEYENUM_YAML_SUBMISSION:
-		setting, err := setting_pkg.Get[*YamlSubmission](tenantID)
+		setting, err := setting_pkg.GetForContext[*YamlSubmission](ctx, tenantID)
 		if err != nil {
 			return nil, err
 		}
@@ -49,7 +49,7 @@ func (s *SettingsManager) UpdateSettingByKey(ctx context.Context, key api.Worklo
 			settingValue := YamlSubmission{
 				Enabled: *updateRequest.Enabled,
 			}
-			return setting_pkg.Update[*YamlSubmission](tenantID, settingValue).UpdatedByUser().Execute()
+			return setting_pkg.Update[*YamlSubmission](tenantID, settingValue).UpdatedByUser().ExecuteForContext(ctx)
 		}
 		return errors.New("enabled is required")
 	default:

@@ -342,8 +342,11 @@ var presets = map[dao_crud.TemplateNameAndType]presetEntry{
 
 // InitTemplatePresets makes sure to add all necessary presets to the DB
 func InitTemplatePresets() {
-	// Create a context with all necessary values for system operations
-	ctx := context.Background()
+	InitTemplatePresetsWithContext(context.Background())
+}
+
+func InitTemplatePresetsWithContext(ctx context.Context) {
+	// Apply system identity while retaining the service's database context.
 	ctx = context.WithValue(ctx, runaictx.CfTenantId, systemTenantId)
 	ctx = context.WithValue(ctx, runaictx.CfSubjectID, systemSubjectID)
 	ctx = context.WithValue(ctx, runaictx.CfGroups, systemGroups)

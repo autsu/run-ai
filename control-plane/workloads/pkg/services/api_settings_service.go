@@ -36,7 +36,7 @@ func (s *SettingsService) GetWorkloadsServiceSettings(ctx context.Context, tenan
 		return api.Response(int(apiErr.Code), apiErr), nil
 	}
 
-	settingsList, err := s.settingsManager.GetAllSettings(resolvedTenantId)
+	settingsList, err := s.settingsManager.GetAllSettings(ctx, resolvedTenantId)
 	if err != nil {
 		errMessage := fmt.Sprintf("failed to get workloads settings for tenant: '%s': %v", resolvedTenantId, err)
 		logging.WithCtx(runaictx.LoggerHook(ctx)).Errorf("%s", errMessage)
@@ -54,7 +54,7 @@ func (s *SettingsService) GetWorkloadsServiceSettingByKey(ctx context.Context, k
 		return api.Response(int(apiErr.Code), apiErr), nil
 	}
 
-	setting, err := s.settingsManager.GetSettingByKey(key, resolvedTenantId)
+	setting, err := s.settingsManager.GetSettingByKey(ctx, key, resolvedTenantId)
 	if err != nil {
 		if strings.Contains(err.Error(), settings.ErrUnknownSettingKey) {
 			return api.Response(http.StatusBadRequest, api.NewError(http.StatusBadRequest, err.Error(), nil)), nil

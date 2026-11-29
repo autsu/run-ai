@@ -1,0 +1,26 @@
+go 1.27.4
+
+use (
+	.
+	../temp-backend-settings
+	../workloads
+	../workloads-manager
+)
+
+replace github.com/dsx-ai-factory/run-ai/control-plane/audit-service/pkg/client => ../audit-service/pkg/client
+
+replace github.com/dsx-ai-factory/run-ai/control-plane/bff-service/pkg/client => ../bff-service/pkg/client
+
+replace github.com/dsx-ai-factory/run-ai/control-plane/identity-manager/pkg/client => ../identity-manager/pkg/client
+
+replace github.com/dsx-ai-factory/run-ai/control-plane/tenants-manager/pkg/client => ../tenants-manager/pkg/client
+
+replace github.com/dsx-ai-factory/run-ai/runai-application-packages/client-utils => ../../runai-application-packages/client-utils
+
+replace github.com/dsx-ai-factory/run-ai/runai-common-packages/fips => ../../runai-common-packages/fips
+
+replace github.com/dsx-ai-factory/run-ai/runai-common-packages/logging => ../../runai-common-packages/logging
+
+replace github.com/dsx-ai-factory/run-ai/runai-common-packages/runaictx => ../../runai-common-packages/runaictx
+
+replace github.com/dsx-ai-factory/run-ai/runai-common-packages/runaihttp => ../../runai-common-packages/runaihttp

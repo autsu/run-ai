@@ -144,3 +144,5 @@ replace github.com/dsx-ai-factory/run-ai/runai-clients/catalog-service-client =>
 replace github.com/dsx-ai-factory/run-ai/control-plane/org-unit-service/pkg/client => ../../control-plane/org-unit-service/pkg/client
 
 replace github.com/dsx-ai-factory/run-ai/control-plane/workloads/pkg/client => ../../control-plane/workloads/pkg/client
+
+replace github.com/dsx-ai-factory/run-ai/runai-common-packages/runaidb => ../../runai-common-packages/runaidb

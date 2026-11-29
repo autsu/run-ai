@@ -21,8 +21,8 @@ const (
 )
 
 type SettingsManagerInterface interface {
-	GetAllSettings(tenantID string) ([]manager.Settinger, error)
-	GetSettingByKey(key api.WorkloadsSettingsKeyEnum, tenantID string) (manager.Settinger, error)
+	GetAllSettings(ctx context.Context, tenantID string) ([]manager.Settinger, error)
+	GetSettingByKey(ctx context.Context, key api.WorkloadsSettingsKeyEnum, tenantID string) (manager.Settinger, error)
 	UpdateSettingByKey(ctx context.Context, key api.WorkloadsSettingsKeyEnum, tenantID string, updateRequest api.UpdateWorkloadsSettingByKeyRequest) error
 	TransformSettingsToResponse(settingsList []manager.Settinger) *api.WorkloadsSettingsGetResponse
 	TransformSettingByKeyToResponse(setting manager.Settinger) (interface{}, error)
@@ -37,20 +37,20 @@ func NewSettingsManager() *SettingsManager {
 	return &SettingsManager{}
 }
 
-func (s *SettingsManager) GetAllSettings(tenantID string) ([]manager.Settinger, error) {
-	return setting_pkg.GetAll(tenantID, WorkloadsCategory)
+func (s *SettingsManager) GetAllSettings(ctx context.Context, tenantID string) ([]manager.Settinger, error) {
+	return setting_pkg.GetAllForContext(ctx, tenantID, WorkloadsCategory)
 }
 
-func (s *SettingsManager) GetSettingByKey(key api.WorkloadsSettingsKeyEnum, tenantID string) (manager.Settinger, error) {
+func (s *SettingsManager) GetSettingByKey(ctx context.Context, key api.WorkloadsSettingsKeyEnum, tenantID string) (manager.Settinger, error) {
 	switch key {
 	case api.WORKLOADSSETTINGSKEYENUM_ENABLE_POLICIES:
-		return setting_pkg.Get[*EnablePolicies](tenantID)
+		return setting_pkg.GetForContext[*EnablePolicies](ctx, tenantID)
 	case api.WORKLOADSSETTINGSKEYENUM_WORKLOAD_SUBMISSION_V2_ENABLED:
-		return setting_pkg.Get[*WorkloadSubmissionV2Enabled](tenantID)
+		return setting_pkg.GetForContext[*WorkloadSubmissionV2Enabled](ctx, tenantID)
 	case api.WORKLOADSSETTINGSKEYENUM_GPU_OVER_PROVISIONING:
-		return setting_pkg.Get[*GpuOverProvisioning](tenantID)
+		return setting_pkg.GetForContext[*GpuOverProvisioning](ctx, tenantID)
 	case api.WORKLOADSSETTINGSKEYENUM_APPLICATION_SUBMISSION:
-		return setting_pkg.Get[*ApplicationSubmission](tenantID)
+		return setting_pkg.GetForContext[*ApplicationSubmission](ctx, tenantID)
 	default:
 		return nil, fmt.Errorf("%s: %s", ErrUnknownSettingKey, key)
 	}
@@ -64,13 +64,13 @@ func (s *SettingsManager) UpdateSettingByKey(ctx context.Context, key api.Worklo
 
 	switch key {
 	case api.WORKLOADSSETTINGSKEYENUM_ENABLE_POLICIES:
-		return setting_pkg.Update[*EnablePolicies](tenantID, EnablePolicies{Enabled: enabled}).UpdatedByUser().Execute()
+		return setting_pkg.Update[*EnablePolicies](tenantID, EnablePolicies{Enabled: enabled}).UpdatedByUser().ExecuteForContext(ctx)
 	case api.WORKLOADSSETTINGSKEYENUM_WORKLOAD_SUBMISSION_V2_ENABLED:
-		return setting_pkg.Update[*WorkloadSubmissionV2Enabled](tenantID, WorkloadSubmissionV2Enabled{Enabled: enabled}).UpdatedByUser().Execute()
+		return setting_pkg.Update[*WorkloadSubmissionV2Enabled](tenantID, WorkloadSubmissionV2Enabled{Enabled: enabled}).UpdatedByUser().ExecuteForContext(ctx)
 	case api.WORKLOADSSETTINGSKEYENUM_GPU_OVER_PROVISIONING:
-		return setting_pkg.Update[*GpuOverProvisioning](tenantID, GpuOverProvisioning{Enabled: enabled}).UpdatedByUser().Execute()
+		return setting_pkg.Update[*GpuOverProvisioning](tenantID, GpuOverProvisioning{Enabled: enabled}).UpdatedByUser().ExecuteForContext(ctx)
 	case api.WORKLOADSSETTINGSKEYENUM_APPLICATION_SUBMISSION:
-		return setting_pkg.Update[*ApplicationSubmission](tenantID, ApplicationSubmission{Enabled: enabled}).UpdatedByUser().Execute()
+		return setting_pkg.Update[*ApplicationSubmission](tenantID, ApplicationSubmission{Enabled: enabled}).UpdatedByUser().ExecuteForContext(ctx)
 	default:
 		return fmt.Errorf("%s: %s", ErrUnknownSettingKey, key)
 	}

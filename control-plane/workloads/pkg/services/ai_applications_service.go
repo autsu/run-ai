@@ -189,7 +189,7 @@ func (s *AIApplicationsService) CreateApplication(ctx context.Context, createApp
 		return NewErrorResponse(apiErr), nil
 	}
 
-	appSubmissionFlag, err := setting_pkg.Get[*settings.ApplicationSubmission](fmt.Sprint(tenantId))
+	appSubmissionFlag, err := setting_pkg.GetForContext[*settings.ApplicationSubmission](ctx, fmt.Sprint(tenantId))
 	if err != nil {
 		return NewErrorResponse(api.NewError(http.StatusInternalServerError, "failed to get application submission setting", nil).WithDetails(err)), nil
 	}

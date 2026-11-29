@@ -233,7 +233,7 @@ func determineSubmissionMethods(ctx context.Context, tenantId int32, workloadTyp
 	// option for the system or tenant to disable any-workload submission
 	if result.AnyWorkload && result.Native {
 		cfg := runai_config.Get[*config.ServicesConfig]()
-		if !isDeploymentEnabledForWorkloadType(cfg, workloadType) || !isAnyWorkloadTenantSettingEnabled(tenantId) {
+		if !isDeploymentEnabledForWorkloadType(cfg, workloadType) || !isAnyWorkloadTenantSettingEnabled(ctx, tenantId) {
 			result.AnyWorkload = false
 		}
 	}
@@ -295,8 +295,8 @@ func isDeploymentEnabledForWorkloadType(cfg *config.ServicesConfig, workloadType
 
 // isAnyWorkloadTenantSettingEnabled checks if the per-tenant AnyWorkloadSubmissionEnabled
 // setting is enabled for the given tenant.
-func isAnyWorkloadTenantSettingEnabled(tenantId int32) bool {
-	tenantSetting, err := setting_pkg.Get[*settings.AnyWorkloadSubmissionEnabled](fmt.Sprint(tenantId))
+func isAnyWorkloadTenantSettingEnabled(ctx context.Context, tenantId int32) bool {
+	tenantSetting, err := setting_pkg.GetForContext[*settings.AnyWorkloadSubmissionEnabled](ctx, fmt.Sprint(tenantId))
 	if err != nil {
 		logging.Errorf("failed to get AnyWorkloadSubmissionEnabled setting for tenant %d: %v", tenantId, err)
 		return false

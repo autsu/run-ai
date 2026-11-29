@@ -6,21 +6,15 @@
 package main
 
 import (
+	"context"
 	"flag"
 	"time"
 
-	"github.com/dsx-ai-factory/run-ai/control-plane/workloads-and-policies/clients/policies"
-
-	"github.com/dsx-ai-factory/run-ai/runai-cluster/common/cluster-capabilities/checker"
-
-	auth_client "github.com/dsx-ai-factory/run-ai/control-plane/authorization/pkg/client"
 	service_conf "github.com/dsx-ai-factory/run-ai/control-plane/workloads-manager/pkg/config"
 	pubsub "github.com/dsx-ai-factory/run-ai/control-plane/workloads-manager/pkg/pubsub"
 	"github.com/dsx-ai-factory/run-ai/control-plane/workloads-manager/pkg/router"
-	"github.com/dsx-ai-factory/run-ai/control-plane/workloads-manager/pkg/services"
-	"github.com/dsx-ai-factory/run-ai/control-plane/workloads-manager/pkg/settings"
+	"github.com/dsx-ai-factory/run-ai/control-plane/workloads-manager/pkg/startup"
 	"github.com/dsx-ai-factory/run-ai/runai-common-packages/cache/v2"
-	"github.com/dsx-ai-factory/run-ai/runai-common-packages/config"
 	"github.com/dsx-ai-factory/run-ai/runai-common-packages/logging"
 	"github.com/dsx-ai-factory/run-ai/runai-common-packages/metrics"
 	"github.com/dsx-ai-factory/run-ai/runai-common-packages/runaidb"
@@ -42,24 +36,10 @@ func init() {
 	}
 	service_conf.Init()
 
-	servicesConfig := config.Get[*service_conf.Services]()
-
-	auth_client.Init(&auth_client.Config{
-		Url: servicesConfig.AuthorizationUrl,
-	})
-
 	if err := cache.Init(nil); err != nil {
 		logging.Errorf("Failed to initialize cache: %v", err)
 	}
-
-	services.RegisterSuspendDefCacheStore()
-
-	policies.InitConnection(servicesConfig.PolicyServiceUrl)
-
-	checker.InitClusterCapabilitiesChecker(servicesConfig.ClusterServiceUrl, &checker.ClustersCacheConfig{
-		ExpirationSec: servicesConfig.ClusterCacheExpirationSec,
-		CleanupSec:    servicesConfig.ClusterCacheCleanupSec,
-	}, config.Get[*logging.Config]().LogLevel)
+	startup.InitializeClients()
 
 	runaidb.SetLogger(logging.Actual())
 	if err := runaidb.Init(nil); err != nil {
@@ -67,7 +47,7 @@ func init() {
 	}
 
 	setting.Init(nil, nil)
-	if err := setting.Register[*settings.YamlSubmission](); err != nil {
+	if err := startup.RegisterSettings(context.Background()); err != nil {
 		logging.Errorf("Failed to register YamlSubmission setting: %v", err)
 	}
 

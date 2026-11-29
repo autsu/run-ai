@@ -1,0 +1,256 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net"
+	"net/http"
+	"os"
+	"os/signal"
+	"strings"
+	"syscall"
+	"time"
+
+	legacyconfig "github.com/dsx-ai-factory/run-ai/control-plane/temp-backend-settings/pkg/config"
+	legacymigrations "github.com/dsx-ai-factory/run-ai/control-plane/temp-backend-settings/pkg/database/migrations"
+	legacystartup "github.com/dsx-ai-factory/run-ai/control-plane/temp-backend-settings/pkg/startup"
+	managerconfig "github.com/dsx-ai-factory/run-ai/control-plane/workloads-manager/pkg/config"
+	managermigrations "github.com/dsx-ai-factory/run-ai/control-plane/workloads-manager/pkg/database/migrations"
+	managerrouter "github.com/dsx-ai-factory/run-ai/control-plane/workloads-manager/pkg/router"
+	managerstartup "github.com/dsx-ai-factory/run-ai/control-plane/workloads-manager/pkg/startup"
+	workloadconfig "github.com/dsx-ai-factory/run-ai/control-plane/workloads/pkg/config"
+	"github.com/dsx-ai-factory/run-ai/control-plane/workloads/pkg/database/go_migrations"
+	workloadmigrations "github.com/dsx-ai-factory/run-ai/control-plane/workloads/pkg/database/migrations"
+	workloadrouter "github.com/dsx-ai-factory/run-ai/control-plane/workloads/pkg/router"
+	workloadstartup "github.com/dsx-ai-factory/run-ai/control-plane/workloads/pkg/startup"
+	"github.com/dsx-ai-factory/run-ai/runai-common-packages/cache/v2"
+	globalconfig "github.com/dsx-ai-factory/run-ai/runai-common-packages/config"
+	"github.com/dsx-ai-factory/run-ai/runai-common-packages/logging"
+	"github.com/dsx-ai-factory/run-ai/runai-common-packages/metrics"
+	"github.com/dsx-ai-factory/run-ai/runai-common-packages/runaidb"
+	"github.com/dsx-ai-factory/run-ai/runai-common-packages/runaipubsub"
+	"github.com/dsx-ai-factory/run-ai/runai-common-packages/setting"
+	settingdb "github.com/dsx-ai-factory/run-ai/runai-common-packages/setting/database"
+	"github.com/dsx-ai-factory/run-ai/runai-common-packages/tracing"
+	"github.com/go-chi/chi/v5"
+
+	_ "github.com/dsx-ai-factory/run-ai/runai-common-packages/fips"
+)
+
+type serviceRuntime struct {
+	db       *runaidb.Instance
+	settings *setting.Instance
+}
+
+func (r serviceRuntime) context(ctx context.Context) context.Context {
+	return setting.WithInstance(runaidb.WithInstance(ctx, r.db), r.settings)
+}
+
+func newServiceRuntime(db *runaidb.Instance, backend setting.BackendClient) serviceRuntime {
+	dal := settingdb.NewSettingDALForDB(runaidb.DBForContext(runaidb.WithInstance(context.Background(), db)))
+	return serviceRuntime{db: db, settings: setting.NewInstance(dal, backend)}
+}
+
+func main() {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	if err := run(ctx); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+
+func run(ctx context.Context) (runErr error) {
+	cleanup, err := setDefaultEnvironment()
+	if err != nil {
+		return err
+	}
+	defer cleanup()
+	logging.Init(nil)
+	if _, err := metrics.Init(nil); err != nil {
+		return fmt.Errorf("initialize metrics: %w", err)
+	}
+	if _, err := tracing.Init(nil); err != nil {
+		return fmt.Errorf("initialize tracing: %w", err)
+	}
+	if err := cache.Init(nil); err != nil {
+		return fmt.Errorf("initialize cache: %w", err)
+	}
+	base, err := postgresConfig()
+	if err != nil {
+		return err
+	}
+	listener, err := listen()
+	if err != nil {
+		return err
+	}
+	defer listener.Close()
+	workloadconfig.Init()
+	managerconfig.Init()
+	legacyconfig.InitConfig()
+	if err := connectLocalClients("http://" + listener.Addr().String()); err != nil {
+		return err
+	}
+	managerstartup.InitializeClients()
+	workloadstartup.InitializeClients()
+
+	runaidb.SetLogger(logging.Actual())
+	workloadDB, err := openServiceDB(base, "workloads", "workloads", workloadmigrations.Up)
+	if err != nil {
+		return err
+	}
+	defer func() { runErr = errors.Join(runErr, workloadDB.Close()) }()
+	managerDB, err := openServiceDB(base, "workloads-manager", "workloads_manager", managermigrations.Up)
+	if err != nil {
+		return err
+	}
+	defer func() { runErr = errors.Join(runErr, managerDB.Close()) }()
+	legacyDB, err := openServiceDB(base, "temp-backend-settings", "backend", legacymigrations.Up)
+	if err != nil {
+		return err
+	}
+	defer func() { runErr = errors.Join(runErr, legacyDB.Close()) }()
+	legacyRouter, legacyService := legacystartup.CreateRouter(globalconfig.Get[*legacyconfig.ServicesConfig](), legacyDB)
+	workloadService := newServiceRuntime(workloadDB, legacySettingsBackend{service: legacyService})
+	managerService := newServiceRuntime(managerDB, nil)
+	if err := go_migrations.MigrateWithContext(workloadService.context(ctx)); err != nil {
+		return fmt.Errorf("run workloads Go migrations: %w", err)
+	}
+	workloadstartup.InitializePresets(workloadService.context(ctx))
+	if err := workloadstartup.RegisterSettings(workloadService.context(ctx)); err != nil {
+		return fmt.Errorf("register workload settings: %w", err)
+	}
+	if err := managerstartup.RegisterSettings(managerService.context(ctx)); err != nil {
+		return fmt.Errorf("register workload manager settings: %w", err)
+	}
+	if err := workloadstartup.MigrateSettings(workloadService.context(ctx)); err != nil {
+		return err
+	}
+
+	runaipubsub.SetLogger(logging.Actual())
+	if _, err := runaipubsub.InitAsync(nil); err != nil {
+		return fmt.Errorf("initialize event bus: %w", err)
+	}
+	defer func() { runErr = errors.Join(runErr, runaipubsub.Close()) }()
+	registerEvents(workloadService, managerService)
+
+	handler := routes{
+		workloadrouter.CreateRouterWithRuntime(workloadDB, workloadService.settings),
+		managerrouter.CreateRouterWithRuntime(managerDB, managerService.settings),
+		legacyRouter,
+		workloadrouter.CreateHelperRouter(),
+	}
+	workerCtx, stopWorkers := context.WithCancel(ctx)
+	defer stopWorkers()
+	workloadstartup.StartHelpers(workloadService.context(workerCtx))
+	return serve(ctx, listener, handler)
+}
+
+func setDefaultEnvironment() (func(), error) {
+	if os.Getenv("SERVICE_NAME") == "" {
+		if err := os.Setenv("SERVICE_NAME", "runai-workloads"); err != nil {
+			return nil, fmt.Errorf("set runtime service name: %w", err)
+		}
+	}
+	if os.Getenv("SECRETS_MOUNT_PATH") != "" {
+		return func() {}, nil
+	}
+	if _, err := os.Stat("/etc/secrets"); !errors.Is(err, os.ErrNotExist) {
+		return func() {}, err
+	}
+	directory, err := os.MkdirTemp("", "runai-secrets-*")
+	if err != nil {
+		return nil, fmt.Errorf("prepare local secrets directory: %w", err)
+	}
+	cleanup := func() {
+		if err := os.Remove(directory); err != nil {
+			logging.Warnf("remove temporary secrets directory: %v", err)
+		}
+	}
+	if err := os.Setenv("SECRETS_MOUNT_PATH", directory); err != nil {
+		cleanup()
+		return nil, fmt.Errorf("set local secrets directory: %w", err)
+	}
+	return cleanup, nil
+}
+
+func listen() (net.Listener, error) {
+	address := os.Getenv("RUNAI_LISTEN_ADDRESS")
+	if address == "" {
+		address = "127.0.0.1:8080"
+	}
+	host, _, err := net.SplitHostPort(address)
+	if err != nil || !net.ParseIP(host).IsLoopback() {
+		return nil, fmt.Errorf("RUNAI_LISTEN_ADDRESS must use a loopback IP address")
+	}
+	listener, err := net.Listen("tcp", address)
+	if err != nil {
+		return nil, fmt.Errorf("listen on %s: %w", address, err)
+	}
+	return listener, nil
+}
+
+func connectLocalClients(address string) error {
+	w := *globalconfig.Get[*workloadconfig.ServicesConfig]()
+	m := *globalconfig.Get[*managerconfig.Services]()
+	legacy := *globalconfig.Get[*legacyconfig.ServicesConfig]()
+	w.WorkloadsManagerServiceUrl = address
+	w.TempBackendSettingsUrl = address
+	m.WorkloadsUrl = address
+	legacy.WorkloadsServiceURL = address
+	if err := globalconfig.Set(&w); err != nil {
+		return fmt.Errorf("configure workloads client: %w", err)
+	}
+	if err := globalconfig.Set(&m); err != nil {
+		return fmt.Errorf("configure workload manager client: %w", err)
+	}
+	if err := globalconfig.Set(&legacy); err != nil {
+		return fmt.Errorf("configure tenant settings client: %w", err)
+	}
+	return nil
+}
+
+type routes []chi.Router
+
+func (r routes) ServeHTTP(w http.ResponseWriter, request *http.Request) {
+	host, _, err := net.SplitHostPort(request.Host)
+	if err != nil {
+		host = strings.Trim(request.Host, "[]")
+	}
+	if !net.ParseIP(host).IsLoopback() && !strings.EqualFold(host, "localhost") {
+		http.Error(w, "local host required", http.StatusForbidden)
+		return
+	}
+	if origin := request.Header.Get("Origin"); origin != "" && origin != "http://"+request.Host {
+		http.Error(w, "same origin required", http.StatusForbidden)
+		return
+	}
+	for _, router := range r {
+		if router.Match(chi.NewRouteContext(), request.Method, request.URL.Path) {
+			router.ServeHTTP(w, request)
+			return
+		}
+	}
+	http.NotFound(w, request)
+}
+
+func serve(ctx context.Context, listener net.Listener, handler http.Handler) error {
+	server := &http.Server{Handler: handler, ReadHeaderTimeout: 5 * time.Second}
+	finished := make(chan error, 1)
+	go func() { finished <- server.Serve(listener) }()
+	logging.Infof("Run:ai combined control-plane services listening at http://%s", listener.Addr())
+	select {
+	case err := <-finished:
+		return err
+	case <-ctx.Done():
+		stopCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		return server.Shutdown(stopCtx)
+	}
+}

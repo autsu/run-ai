@@ -136,7 +136,7 @@ func (w *WorkloadsV2Impl) DryRunCreateWorkloadV2(ctx context.Context, request ap
 
 func (w *WorkloadsV2Impl) CreateWorkloadV2WithDryRun(ctx context.Context, request api.WorkloadV2CreateRequest, options CreateWorkloadV2Options) (*api.WorkloadV2, []api.SubmissionErrorV2) {
 	if options.CheckYamlSubmissionFlag {
-		yamlSubmissionFlag, err := w.settingsManager.GetSettingByKey(api.WORKLOADSSETTINGSKEYENUM_YAML_SUBMISSION, strconv.Itoa(int(auth.TenantIdOf(ctx))))
+		yamlSubmissionFlag, err := w.settingsManager.GetSettingByKey(ctx, api.WORKLOADSSETTINGSKEYENUM_YAML_SUBMISSION, strconv.Itoa(int(auth.TenantIdOf(ctx))))
 		if err != nil {
 			return nil, SingleError(NewSubmissionError(http.StatusInternalServerError, "failed to get yaml submission flag", err))
 		}
