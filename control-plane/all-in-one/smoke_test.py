@@ -7,6 +7,7 @@ import contextlib
 import json
 import os
 import pathlib
+import re
 import shutil
 import socket
 import subprocess
@@ -50,7 +51,7 @@ def ensure(status, result):
     return json.loads(result[1]) if result[1] else None
 
 
-def smoke(binary, pg):
+def smoke(binary, pg, with_frontend):
     with contextlib.ExitStack() as stack:
         data = pathlib.Path(
             stack.enter_context(
@@ -207,6 +208,28 @@ def smoke(binary, pg):
             org_settings = ensure(200, call(base, "GET", "/api/v1/org-unit/settings"))
             assert "limitQuotaOverSubscription" in org_settings, org_settings
             print("Original app serving on one listener", flush=True)
+            if with_frontend:
+                browser = {"Accept": "text/html"}
+                status, index = call(base, "GET", "/", request_headers=browser)
+                assert status == 200, status
+                js = re.search(r'<script[^>]+src="(/assets/[^"]+)"', index)
+                assert js, "Original frontend entrypoint has no JavaScript asset"
+                asset_status, asset = call(base, "GET", js[1], request_headers=browser)
+                assert asset_status == 200 and asset, asset_status
+                assert call(base, "GET", "/workloads", request_headers=browser) == (
+                    200,
+                    index,
+                )
+                assert (
+                    call(
+                        base, "GET", "/api/v1/does-not-exist", request_headers=browser
+                    )[0]
+                    == 404
+                )
+                print(
+                    "Original frontend HTML, JavaScript and browser route served by the same binary",
+                    flush=True,
+                )
             workloads_settings = ensure(
                 200, call(base, "GET", "/api/v1/workloads/settings")
             )
@@ -398,6 +421,7 @@ def main():
     )
     parser.add_argument("binary", type=pathlib.Path)
     parser.add_argument("--pg-bin", type=pathlib.Path)
+    parser.add_argument("--with-frontend", action="store_true")
     args = parser.parse_args()
     pg_config = shutil.which("pg_config")
     if args.pg_bin is None and pg_config is None:
@@ -405,7 +429,7 @@ def main():
     pg = args.pg_bin or pathlib.Path(
         subprocess.check_output([pg_config, "--bindir"], text=True).strip()
     )
-    smoke(args.binary.resolve(), pg)
+    smoke(args.binary.resolve(), pg, args.with_frontend)
 
 
 if __name__ == "__main__":

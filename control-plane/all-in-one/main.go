@@ -204,16 +204,27 @@ func run(ctx context.Context) (runErr error) {
 	tenant := newTenantService(serviceRuntime{db: tenantDB})
 	registerEvents(workloadService, managerService, org, clusters, auth, policy.runtime)
 
+	assets, err := frontendAssets()
+	if err != nil {
+		return fmt.Errorf("open embedded frontend: %w", err)
+	}
+	frontend, err := frontendHandler(assets)
+	if err != nil {
+		return fmt.Errorf("initialize frontend routes: %w", err)
+	}
 	handler := routes{
-		workloadrouter.CreateRouterWithRuntime(workloadDB, workloadService.settings),
-		managerrouter.CreateRouterWithRuntime(managerDB, managerService.settings),
-		legacyRouter,
-		org.router,
-		clusters.router,
-		auth.router,
-		policy,
-		tenant.router,
-		workloadrouter.CreateHelperRouter(),
+		api: []chi.Router{
+			workloadrouter.CreateRouterWithRuntime(workloadDB, workloadService.settings),
+			managerrouter.CreateRouterWithRuntime(managerDB, managerService.settings),
+			legacyRouter,
+			org.router,
+			clusters.router,
+			auth.router,
+			policy,
+			tenant.router,
+			workloadrouter.CreateHelperRouter(),
+		},
+		frontend: frontend,
 	}
 	workerCtx, stopWorkers := context.WithCancel(ctx)
 	defer stopWorkers()
@@ -335,7 +346,10 @@ func connectLocalClients(address string) error {
 	return nil
 }
 
-type routes []chi.Router
+type routes struct {
+	api      []chi.Router
+	frontend http.Handler
+}
 
 func (r routes) ServeHTTP(w http.ResponseWriter, request *http.Request) {
 	host, _, err := net.SplitHostPort(request.Host)
@@ -350,11 +364,19 @@ func (r routes) ServeHTTP(w http.ResponseWriter, request *http.Request) {
 		http.Error(w, "same origin required", http.StatusForbidden)
 		return
 	}
-	for _, router := range r {
+	if r.frontend != nil && request.URL.Path == "/" && acceptsHTML(request) {
+		r.frontend.ServeHTTP(w, request)
+		return
+	}
+	for _, router := range r.api {
 		if router.Match(chi.NewRouteContext(), request.Method, request.URL.Path) {
 			router.ServeHTTP(w, request)
 			return
 		}
+	}
+	if r.frontend != nil {
+		r.frontend.ServeHTTP(w, request)
+		return
 	}
 	http.NotFound(w, request)
 }

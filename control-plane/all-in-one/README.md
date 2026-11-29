@@ -9,12 +9,15 @@ migrations to the `workloads`, `workloads_manager`, `backend`,
 `tenants_manager` schemas.
 Use a disposable database when testing the binary.
 
-Build from this directory with Go 1.27.4.
+Build from this directory with Go 1.27.4, Node.js 22+ and npm 10+.
+The build embeds the original Vue frontend and serves it on the API listener.
 
 ```sh
-go build -o /tmp/runai .
-python3 smoke_test.py /tmp/runai
+make build BINARY=/tmp/runai
+python3 smoke_test.py /tmp/runai --with-frontend
 ```
+
+For an API-only build, run `go build -o /tmp/runai .`.
 
 The smoke test uses `initdb`, `pg_ctl` and `psql` in the directory reported
 by `pg_config --bindir`. Pass `--pg-bin` to select another PostgreSQL
@@ -23,7 +26,9 @@ HTTP API, exercises the Agent polling and receipt API, and checks the task in
 all three PostgreSQL workload tables. The original project and cluster APIs
 read the project, department, cluster, node pool and tenant seeded in PostgreSQL.
 The test checks a denied request, an administrator submission, a policy lookup
-and an Agent receipt through the original services.
+and an Agent receipt through the original services. With `--with-frontend`
+it also reads the original index, a JavaScript asset and a browser route
+from the binary.
 
 To run against an existing PostgreSQL instance, set `DB_HOST`, `DB_USER` and
 the usual connection options `DB_NAME`, `DB_PORT`, `DB_PASSWORD` and
