@@ -88,3 +88,11 @@ Kueue queue admission and Volcano scheduling can be selected on a native Job
 using the queue-name label on the Job and `spec.template.spec.schedulerName: volcano`.
 If the Run:ai pod admission webhook enforces the default scheduler, add
 `runai/alternate-scheduler-name: volcano` to the workload namespace.
+
+Set `RUNAI_ENABLE_STATUS_SYNC=true` to start the original
+`external-workload-integrator` and `cluster-sync` workers in the same process.
+Apply the original `ExternalWorkload` CRD. With namespace-based projects, also
+set `runai/queue`, `runai/department-id`, and `runai/department-name` on the
+namespace for the workload's project and department. In this mode Cluster Sync
+reports native workloads through ExternalWorkload and watches the related
+Pods and WorkloadRunners. The workers serve metrics on ports 9403 and 9402.

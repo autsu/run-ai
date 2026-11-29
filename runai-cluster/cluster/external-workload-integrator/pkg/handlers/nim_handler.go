@@ -125,8 +125,14 @@ func (h *NimServiceTopOwnerHandler) Parse(ctx context.Context, object client.Obj
 	// Calculate total pods: when multiNode is set, total = nodesPerReplica * replicas
 	// nodesPerReplica is defined by pipeline parallelism (1 leader + N workers)
 	replicas := int32(1)
-	if nimService.Spec.Replicas != 0 {
-		replicas = int32(nimService.Spec.Replicas)
+	// The combined workspace uses the composer schema with optional replicas.
+	switch value := any(nimService.Spec.Replicas).(type) {
+	case int:
+		if value != 0 {
+			replicas = int32(value)
+		}
+	case *int32:
+		replicas = ptr.Deref(value, 1)
 	}
 	nodesPerReplica := int32(nimService.GetPipelineParallelism())
 	totalPods := replicas * nodesPerReplica

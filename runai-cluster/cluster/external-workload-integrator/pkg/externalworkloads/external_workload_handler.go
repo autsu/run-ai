@@ -726,6 +726,22 @@ func fillValuesToAdd(sourceMap map[string]string, keysToAdd []string, destMap ma
 func (h *ExternalWorkloadHandler) fillHierarchyInfoForTopOwner(ctx context.Context, object client.Object,
 	externalWorkloadSpec *v1alpha1.ExternalWorkloadSpec,
 ) error {
+	if config.Config().UseNamespaceProjectLabels {
+		namespace := &corev1.Namespace{}
+		if err := h.cachedClient.Get(ctx, client.ObjectKey{Name: object.GetNamespace()}, namespace); err != nil {
+			return fmt.Errorf("read workload project namespace: %w", err)
+		}
+		labels := namespace.Labels
+		externalWorkloadSpec.ProjectName = labels[clustercommonconstants.RunaiQueueLabel]
+		externalWorkloadSpec.ProjectId = labels[v2.ProjectIdLabel]
+		externalWorkloadSpec.DepartmentName = labels[schedulingv2alpha2.DepartmentNameLabel]
+		externalWorkloadSpec.DepartmentId = labels[schedulingv2alpha2.DepartmentIdLabel]
+		if externalWorkloadSpec.ProjectName == "" || externalWorkloadSpec.ProjectId == "" ||
+			externalWorkloadSpec.DepartmentName == "" || externalWorkloadSpec.DepartmentId == "" {
+			return fmt.Errorf("namespace %q is missing Run:ai project or department labels", namespace.Name)
+		}
+		return nil
+	}
 	project, err := utils.GetProjectFromNamespace(ctx, object.GetNamespace(), h.cachedClient)
 	if err != nil {
 		return err

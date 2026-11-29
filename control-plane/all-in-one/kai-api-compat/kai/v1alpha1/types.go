@@ -14,6 +14,9 @@ func AddToScheme(scheme *runtime.Scheme) error {
 	return api.AddToScheme(scheme)
 }
 
+var SchemeGroupVersion = api.SchemeGroupVersion
+
 type Topology = api.Topology
+type TopologyList = api.TopologyList
 type TopologyLevel = api.TopologyLevel
 type TopologySpec = api.TopologySpec

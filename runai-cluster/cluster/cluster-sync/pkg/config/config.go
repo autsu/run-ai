@@ -6,6 +6,7 @@
 package config
 
 import (
+	"fmt"
 	"math"
 
 	"go.uber.org/zap"
@@ -72,7 +73,9 @@ type ClusterSyncConfig struct {
 	RateLimiterRegularDelaySeconds int `mapstructure:"RATE_LIMITER_REGULAR_DELAY_SECONDS"`
 	RateLimiterRegularNumOfWorkers int `mapstructure:"RATE_LIMITER_REGULAR_NUM_OF_WORKERS"`
 
-	EnableLeaderElection bool `mapstructure:"LEADER_ELECT"`
+	EnableLeaderElection      bool `mapstructure:"LEADER_ELECT"`
+	UseNamespaceProjectLabels bool `mapstructure:"USE_NAMESPACE_PROJECT_LABELS"`
+	IsolatedMetrics           bool `mapstructure:"-"`
 }
 
 func (a *ClusterSyncConfig) SetDefaults() {
@@ -120,24 +123,30 @@ func MaxAllowedWaitTimeInSec() int {
 }
 
 func Init() *ClusterSyncConfig {
-	zap.S().Debug("initializing config")
-
-	err := rcpconfig.SetSecretConfigFile(constants.SecretMountPath)
-	if err != nil {
-		zap.S().Fatal("Unable to load secret: ", err.Error())
+	if err := Configure(constants.SecretMountPath, "", ""); err != nil {
+		zap.S().Fatalf("Unable to configure cluster sync: %v", err)
 	}
+	return Config()
+}
 
-	err = rcpconfig.Register[*ClusterSyncConfig]()
-	if err != nil {
-		zap.S().Fatal("Unable to register configuration: ", err.Error())
+func Configure(secretFile, endpoint, metricsPort string) error {
+	if secretFile != "" {
+		if err := rcpconfig.SetSecretConfigFile(secretFile); err != nil {
+			return fmt.Errorf("read cluster sync secret configuration: %w", err)
+		}
 	}
-
-	config := Config()
-	if config == nil {
-		zap.S().Fatal("Failed to load agent config, terminating...")
+	if err := rcpconfig.Register[*ClusterSyncConfig](); err != nil {
+		return err
 	}
-
-	return config
+	cfg := *Config()
+	if endpoint != "" {
+		cfg.RunaiApiEndPoint = endpoint
+	}
+	if metricsPort != "" {
+		cfg.MetricsPort = metricsPort
+		cfg.IsolatedMetrics = true
+	}
+	return rcpconfig.Set(&cfg)
 }
 
 func Config() *ClusterSyncConfig {

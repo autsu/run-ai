@@ -191,6 +191,20 @@ func projectDataFromLegacy(project *v2.Project) ProjectData {
 	}
 }
 
+func projectDataFromNamespace(namespace *corev1.Namespace) (ProjectData, error) {
+	project := ProjectData{
+		Name:           GetProjectNameFromNamespace(namespace),
+		Namespace:      namespace.Name,
+		ProjectId:      namespace.Labels[v2.ProjectIdLabel],
+		DepartmentId:   namespace.Labels[schedulingv2alpha2.DepartmentIdLabel],
+		DepartmentName: namespace.Labels[schedulingv2alpha2.DepartmentNameLabel],
+	}
+	if project.Name == "" || project.ProjectId == "" || project.DepartmentId == "" || project.DepartmentName == "" {
+		return ProjectData{}, fmt.Errorf("namespace %q is missing Run:ai project or department labels", namespace.Name)
+	}
+	return project, nil
+}
+
 func GetProjectId(project *ProjectData) (string, error) {
 	if project.ProjectId == "" {
 		return "", fmt.Errorf("project <%s> doesn't include project id label", project.Name)
@@ -239,6 +253,22 @@ func GetAllRunAiManagedNamespacesMap(cachedReader client.Reader) map[string]bool
 
 // GetAllProjects lists the kai.resources org-unit projects as neutral ProjectData.
 func GetAllProjects(cachedReader client.Reader) ([]ProjectData, error) {
+	if config.Config().UseNamespaceProjectLabels {
+		namespaces, err := GetAllRunAiManagedNamespaces(cachedReader)
+		if err != nil {
+			return nil, err
+		}
+		result := make([]ProjectData, 0, len(namespaces))
+		for i := range namespaces {
+			project, err := projectDataFromNamespace(&namespaces[i])
+			if err != nil {
+				zap.S().Warn(err)
+				continue
+			}
+			result = append(result, project)
+		}
+		return result, nil
+	}
 	projects := &kaiorg.ProjectList{}
 	if err := cachedReader.List(context.Background(), projects); err != nil {
 		zap.S().Errorf("Failed listing projects, error: %s", err.Error())
@@ -253,6 +283,20 @@ func GetAllProjects(cachedReader client.Reader) ([]ProjectData, error) {
 
 // GetProject fetches a single kai.resources org-unit project by name as neutral ProjectData.
 func GetProject(projectName string, cachedReader client.Reader) (*ProjectData, error) {
+	if config.Config().UseNamespaceProjectLabels {
+		namespaces := &corev1.NamespaceList{}
+		if err := cachedReader.List(context.Background(), namespaces, client.MatchingLabels{constants.RunaiQueueLabel: projectName}); err != nil {
+			return nil, fmt.Errorf("list namespaces for project %q: %w", projectName, err)
+		}
+		if len(namespaces.Items) != 1 {
+			return nil, fmt.Errorf("expected one namespace for project %q, found %d", projectName, len(namespaces.Items))
+		}
+		project, err := projectDataFromNamespace(&namespaces.Items[0])
+		if err != nil {
+			return nil, err
+		}
+		return &project, nil
+	}
 	project := &kaiorg.Project{}
 	if err := cachedReader.Get(context.Background(), types.NamespacedName{Name: projectName}, project); err != nil {
 		zap.S().Errorf("Failed getting project <%s>, error: %s", projectName, err.Error())
@@ -266,6 +310,13 @@ func GetProjectFromNamespaceName(namespaceName string, cachedReader client.Reade
 	namespace, err := GetNamespace(namespaceName, cachedReader)
 	if err != nil {
 		return nil, err
+	}
+	if config.Config().UseNamespaceProjectLabels {
+		project, err := projectDataFromNamespace(namespace)
+		if err != nil {
+			return nil, err
+		}
+		return &project, nil
 	}
 
 	projectName := GetProjectNameFromNamespace(namespace)

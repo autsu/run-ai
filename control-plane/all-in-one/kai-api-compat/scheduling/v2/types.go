@@ -16,3 +16,4 @@ func AddToScheme(scheme *runtime.Scheme) error {
 }
 
 type QueueStatus = api.QueueStatus
+type Queue = api.Queue

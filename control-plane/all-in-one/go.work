@@ -15,8 +15,11 @@ use (
 	../workloads-manager
 	../../runai-cluster/cluster/agent
 	../../runai-cluster/cluster/anyworkload-controller
+	../../runai-cluster/cluster/cluster-sync
+	../../runai-cluster/cluster/external-workload-integrator
 	// The scheduler relocated these SDK types to its separate API module.
 	./kai-api-compat
+	./knative-metrics-compat
 )
 
 replace github.com/dsx-ai-factory/run-ai/control-plane/audit-service/pkg/client => ../audit-service/pkg/client
@@ -38,6 +41,12 @@ replace github.com/dsx-ai-factory/run-ai/runai-common-packages/logging => ../../
 replace github.com/dsx-ai-factory/run-ai/runai-common-packages/runaictx => ../../runai-common-packages/runaictx
 
 replace github.com/dsx-ai-factory/run-ai/runai-common-packages/runaihttp => ../../runai-common-packages/runaihttp
+
+// The workload composer uses the NIM schema with multi-node inference fields.
+replace github.com/NVIDIA/k8s-nim-operator => github.com/NVIDIA/k8s-nim-operator v0.0.0-20260601160319-679627a97be7
+
+// Dependency replacements in Tekton's module do not propagate to consumers.
+replace github.com/ahmetb/gen-crd-api-reference-docs => github.com/tektoncd/ahmetb-gen-crd-api-reference-docs v0.3.1-0.20260316152250-6bbddc29119c
 
 // The combined workspace shares the workloads service's Knative API versions.
 replace (

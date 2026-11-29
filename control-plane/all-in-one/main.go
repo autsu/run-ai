@@ -320,6 +320,17 @@ func run(ctx context.Context) (runErr error) {
 		}
 	}
 
+	var statusSync func(context.Context) error
+	if os.Getenv("RUNAI_ENABLE_STATUS_SYNC") == "true" {
+		if agent == nil {
+			return errors.New("RUNAI_ENABLE_STATUS_SYNC requires RUNAI_AGENT_SECRET_FILE")
+		}
+		statusSync, err = configureStatusSync(browserAddress)
+		if err != nil {
+			return err
+		}
+	}
+
 	var public http.Handler
 	if entry != nil {
 		public, err = newGateway(handler, globalconfig.Get[*idmconfig.Iam]().Url)
@@ -337,6 +348,9 @@ func run(ctx context.Context) (runErr error) {
 	}
 	if anyWorkload != nil {
 		servers.Go(func() error { return anyWorkload(serverCtx) })
+	}
+	if statusSync != nil {
+		servers.Go(func() error { return statusSync(serverCtx) })
 	}
 	return servers.Wait()
 }

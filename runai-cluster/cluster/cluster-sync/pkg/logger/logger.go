@@ -18,8 +18,12 @@ func InitLogger() {
 	var logLevel int
 	flag.IntVar(&logLevel, "log-level", int(zapcore.InfoLevel), "Log level to use, -1 is Debug, 0 is Info and so forth")
 	flag.Parse()
+	InitWithLevel(zapcore.Level(logLevel))
+}
+
+func InitWithLevel(logLevel zapcore.Level) {
 	zapConfig := zap.NewProductionConfig()
-	zapConfig.Level = zap.NewAtomicLevelAt(zapcore.Level(logLevel))
+	zapConfig.Level = zap.NewAtomicLevelAt(logLevel)
 	zapConfig.EncoderConfig.EncodeLevel = zapcore.CapitalColorLevelEncoder
 	zapConfig.EncoderConfig.TimeKey = "timestamp"
 	zapConfig.Encoding = "console"
@@ -28,7 +32,7 @@ func InitLogger() {
 	zap.ReplaceGlobals(logger)
 	ctrl.SetLogger(zapr.NewLogger(logger))
 
-	if logLevel == int(zapcore.InfoLevel) {
+	if logLevel == zapcore.InfoLevel {
 		zerolog.SetGlobalLevel(zerolog.InfoLevel)
 	} else {
 		zerolog.SetGlobalLevel(zerolog.DebugLevel)

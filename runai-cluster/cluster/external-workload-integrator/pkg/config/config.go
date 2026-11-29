@@ -27,10 +27,12 @@ type externalWorkloadIntegratorConfig struct {
 	K8sClientConfigBurst int
 
 	// Enable default implementation for CRDs that are not supported explicitly
-	AllowNonSupportedTypes bool
+	AllowNonSupportedTypes    bool
+	UseNamespaceProjectLabels bool
 
-	MetricsPort string `mapstructure:"METRICS_PORT"`
-	MetricsPath string `mapstructure:"METRICS_PATH"`
+	MetricsPort     string `mapstructure:"METRICS_PORT"`
+	MetricsPath     string `mapstructure:"METRICS_PATH"`
+	IsolatedMetrics bool
 
 	ServiceName          string `mapstructure:"SERVICE_NAME"`
 	EnableLeaderElection bool   `mapstructure:"LEADER_ELECT"`
@@ -100,14 +102,15 @@ func getEnvOrDefaultString(environmentVariableName string, defaultValue string) 
 
 func newConfig() *externalWorkloadIntegratorConfig {
 	ans := &externalWorkloadIntegratorConfig{
-		K8sClientConfigQPS:     getEnvOrDefaultInt("K8S_CLIENT_CONFIG_QPS", 50),
-		K8sClientConfigBurst:   getEnvOrDefaultInt("K8S_CLIENT_CONFIG_BURST", 300),
-		UseDebugLogLevel:       getEnvOrDefaultBool("USE_DEBUG_LOG_LEVEL", false),
-		AllowNonSupportedTypes: getEnvOrDefaultBool("ALLOW_NON_SUPPORTED_TYPES", false),
-		MetricsPort:            getEnvOrDefaultString("METRICS_PORT", "9400"),
-		MetricsPath:            getEnvOrDefaultString("METRICS_PATH", "/metrics"),
-		ServiceName:            getEnvOrDefaultString("SERVICE_NAME", "external-workload-integrator"),
-		EnableLeaderElection:   getEnvOrDefaultBool("LEADER_ELECT", false),
+		K8sClientConfigQPS:        getEnvOrDefaultInt("K8S_CLIENT_CONFIG_QPS", 50),
+		K8sClientConfigBurst:      getEnvOrDefaultInt("K8S_CLIENT_CONFIG_BURST", 300),
+		UseDebugLogLevel:          getEnvOrDefaultBool("USE_DEBUG_LOG_LEVEL", false),
+		AllowNonSupportedTypes:    getEnvOrDefaultBool("ALLOW_NON_SUPPORTED_TYPES", false),
+		UseNamespaceProjectLabels: getEnvOrDefaultBool("USE_NAMESPACE_PROJECT_LABELS", false),
+		MetricsPort:               getEnvOrDefaultString("METRICS_PORT", "9400"),
+		MetricsPath:               getEnvOrDefaultString("METRICS_PATH", "/metrics"),
+		ServiceName:               getEnvOrDefaultString("SERVICE_NAME", "external-workload-integrator"),
+		EnableLeaderElection:      getEnvOrDefaultBool("LEADER_ELECT", false),
 
 		LbServiceEndpointsTlsByExplicitAnnotation: getEnvOrDefaultBool("LB_SERVICE_ENDPOINTS_TLS_BY_EXPLICIT_ANNOTATION", false),
 

@@ -8,11 +8,7 @@ package metrics
 import (
 	"github.com/prometheus/client_golang/prometheus"
 	"k8s.io/client-go/util/workqueue"
-	"sync"
 )
-
-// Package prometheus sets the workqueue DefaultMetricsFactory to produce
-// prometheus metrics. To use this package, you just have to import it.
 
 // Metrics subsystem and keys used by the workqueue.
 const (
@@ -26,7 +22,6 @@ const (
 	RetriesKey                 = "retries_total"
 )
 
-var once sync.Once
 var PrometheusMetricsProviderInstance = prometheusMetricsProvider{}
 
 var (
@@ -84,14 +79,6 @@ var (
 )
 
 type prometheusMetricsProvider struct {
-}
-
-func init() {
-	once.Do(func() {
-		for _, m := range metrics {
-			prometheus.MustRegister(m)
-		}
-	})
 }
 
 func (prometheusMetricsProvider) NewDepthMetric(name string) workqueue.GaugeMetric {

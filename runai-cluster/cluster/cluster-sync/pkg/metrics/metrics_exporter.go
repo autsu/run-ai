@@ -80,19 +80,24 @@ func (ex *MetricsExporter) _sinceInSeconds(start time.Time) float64 {
 
 func (ex *MetricsExporter) Init() {
 	initMetricsExporterOnce.Do(func() {
-		prometheus.MustRegister(ex.errorsCounter)
-		prometheus.MustRegister(ex.backendSyncCounter)
-		prometheus.MustRegister(ex.cpExecutionDuration)
-		go ex.startServer()
+		registerer, gatherer := prometheus.DefaultRegisterer, prometheus.DefaultGatherer
+		if config.Config().IsolatedMetrics {
+			registry := prometheus.NewRegistry()
+			registerer, gatherer = registry, registry
+		}
+		registerer.MustRegister(ex.errorsCounter, ex.backendSyncCounter, ex.cpExecutionDuration)
+		registerer.MustRegister(metrics...)
+		go ex.startServer(gatherer)
 	})
 }
 
-func (ex *MetricsExporter) startServer() {
-	ex.promHttpHandler = promhttp.Handler()
+func (ex *MetricsExporter) startServer(gatherer prometheus.Gatherer) {
+	ex.promHttpHandler = promhttp.HandlerFor(gatherer, promhttp.HandlerOpts{})
 
-	http.Handle(config.Config().MetricsPath, ex)
+	mux := http.NewServeMux()
+	mux.Handle(config.Config().MetricsPath, ex)
 
-	server := &http.Server{Addr: ":" + config.Config().MetricsPort, Handler: nil}
+	server := &http.Server{Addr: ":" + config.Config().MetricsPort, Handler: mux}
 	if err := server.ListenAndServe(); err != nil {
 		zap.S().Errorf("Failed ListenAndServe in MetricsExporter, err: %v", err.Error())
 	}

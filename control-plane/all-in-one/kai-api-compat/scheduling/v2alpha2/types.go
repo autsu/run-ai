@@ -13,3 +13,19 @@ import (
 func AddToScheme(scheme *runtime.Scheme) error {
 	return api.AddToScheme(scheme)
 }
+
+var (
+	GroupVersion       = api.GroupVersion
+	SchemeGroupVersion = api.GroupVersion
+)
+
+const (
+	UnschedulableOnNodePool = api.UnschedulableOnNodePool
+	NonPreemptibleOverQuota = api.NonPreemptibleOverQuota
+	OverLimit               = api.OverLimit
+)
+
+type PodGroup = api.PodGroup
+type PodGroupSpec = api.PodGroupSpec
+type PodGroupStatus = api.PodGroupStatus
+type UnschedulableExplanation = api.UnschedulableExplanation

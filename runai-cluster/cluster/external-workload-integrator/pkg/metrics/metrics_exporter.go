@@ -48,17 +48,24 @@ func GetMetricsExporter() *MetricsExporter {
 
 func (ex *MetricsExporter) Init() {
 	initMetricsExporterOnce.Do(func() {
-		prometheus.MustRegister(ex.errorsCounter)
-		go ex.startServer()
+		registerer, gatherer := prometheus.DefaultRegisterer, prometheus.DefaultGatherer
+		if config.Config().IsolatedMetrics {
+			registry := prometheus.NewRegistry()
+			registerer, gatherer = registry, registry
+		}
+		registerer.MustRegister(ex.errorsCounter)
+		registerer.MustRegister(metrics...)
+		go ex.startServer(gatherer)
 	})
 }
 
-func (ex *MetricsExporter) startServer() {
-	ex.promhttpHandler = promhttp.Handler()
+func (ex *MetricsExporter) startServer(gatherer prometheus.Gatherer) {
+	ex.promhttpHandler = promhttp.HandlerFor(gatherer, promhttp.HandlerOpts{})
 
-	http.Handle(config.Config().MetricsPath, ex)
+	mux := http.NewServeMux()
+	mux.Handle(config.Config().MetricsPath, ex)
 
-	server := &http.Server{Addr: ":" + config.Config().MetricsPort, Handler: nil}
+	server := &http.Server{Addr: ":" + config.Config().MetricsPort, Handler: mux}
 	if err := server.ListenAndServe(); err != nil {
 		zap.S().Errorf("Failed ListenAndServe in MetricsExporter, err: %v", err.Error())
 	}
