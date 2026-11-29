@@ -20,6 +20,7 @@ import (
 	authclient "github.com/dsx-ai-factory/run-ai/control-plane/authorization/pkg/client"
 	authconfig "github.com/dsx-ai-factory/run-ai/control-plane/authorization/pkg/config"
 	clusterconfig "github.com/dsx-ai-factory/run-ai/control-plane/cluster-service/pkg/config"
+	idmconfig "github.com/dsx-ai-factory/run-ai/control-plane/identity-manager/pkg/config"
 	orgconfig "github.com/dsx-ai-factory/run-ai/control-plane/org-unit-service/pkg/config"
 	policyconfig "github.com/dsx-ai-factory/run-ai/control-plane/policy-service/pkg/config"
 	legacyconfig "github.com/dsx-ai-factory/run-ai/control-plane/temp-backend-settings/pkg/config"
@@ -117,7 +118,11 @@ func run(ctx context.Context) (runErr error) {
 	if err := tenantconfig.Init(""); err != nil {
 		return fmt.Errorf("initialize tenant configuration: %w", err)
 	}
-	if err := connectLocalClients(address); err != nil {
+	identityEnabled := os.Getenv("KEYCLOAK_HOST") != ""
+	if identityEnabled {
+		idmconfig.InitConfig()
+	}
+	if err := connectLocalClients(address, identityEnabled); err != nil {
 		return err
 	}
 	managerstartup.InitializeClients()
@@ -183,6 +188,18 @@ func run(ctx context.Context) (runErr error) {
 		return err
 	}
 	defer func() { runErr = errors.Join(runErr, tenantDB.Close()) }()
+	var identity identityService
+	if identityEnabled {
+		idmDB, err := openIdentityDB(base)
+		if err != nil {
+			return err
+		}
+		defer func() { runErr = errors.Join(runErr, idmDB.Close()) }()
+		identity, err = newIdentityService(ctx, newServiceRuntime(idmDB, nil))
+		if err != nil {
+			return err
+		}
+	}
 	runaipubsub.SetLogger(logging.Actual())
 	if _, err := runaipubsub.InitAsync(nil); err != nil {
 		return fmt.Errorf("initialize event bus: %w", err)
@@ -202,7 +219,7 @@ func run(ctx context.Context) (runErr error) {
 	}
 	policy := newPolicyService(ctx, serviceRuntime{db: policyDB})
 	tenant := newTenantService(serviceRuntime{db: tenantDB})
-	registerEvents(workloadService, managerService, org, clusters, auth, policy.runtime)
+	registerEvents(workloadService, managerService, org, clusters, auth, policy.runtime, identity)
 
 	assets, err := frontendAssets()
 	if err != nil {
@@ -225,6 +242,9 @@ func run(ctx context.Context) (runErr error) {
 			workloadrouter.CreateHelperRouter(),
 		},
 		frontend: frontend,
+	}
+	if identity.router != nil {
+		handler.api = append(handler.api, identity.router)
 	}
 	workerCtx, stopWorkers := context.WithCancel(ctx)
 	defer stopWorkers()
@@ -280,7 +300,7 @@ func listen() (net.Listener, error) {
 	return listener, nil
 }
 
-func connectLocalClients(address string) error {
+func connectLocalClients(address string, identityEnabled bool) error {
 	w := *globalconfig.Get[*workloadconfig.ServicesConfig]()
 	m := *globalconfig.Get[*managerconfig.Services]()
 	legacy := *globalconfig.Get[*legacyconfig.ServicesConfig]()
@@ -319,6 +339,12 @@ func connectLocalClients(address string) error {
 	auth.TenantServiceUrl = address
 	policy.ClusterServiceUrl = address
 	policy.OrgUnitServiceUrl = address
+	if identityEnabled {
+		if err := connectIdentityClients(address); err != nil {
+			return err
+		}
+		legacy.IdentityManagerURL = address
+	}
 	if err := globalconfig.Set(&w); err != nil {
 		return fmt.Errorf("configure workloads client: %w", err)
 	}

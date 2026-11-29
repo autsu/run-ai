@@ -51,7 +51,7 @@ def ensure(status, result):
     return json.loads(result[1]) if result[1] else None
 
 
-def smoke(binary, pg, with_frontend):
+def smoke(binary, pg, with_frontend, with_identity):
     with contextlib.ExitStack() as stack:
         data = pathlib.Path(
             stack.enter_context(
@@ -104,7 +104,11 @@ def smoke(binary, pg, with_frontend):
             "PUBSUB_TYPE": "nats",
             "PUBSUB_URL": "nats://127.0.0.1:4222",
         }
-        env.pop("SECRETS_MOUNT_PATH", None)
+        if with_identity:
+            env |= {"RUNAI_IDENTITY_REALM": "smoke", "APP_URL": base, "NOTIFY_ENABLED": "false"}
+        else:
+            env.pop("SECRETS_MOUNT_PATH", None)
+            env.pop("KEYCLOAK_HOST", None)
         with (data / "runtime.log").open("w") as log:
             app = subprocess.Popen(
                 [binary], env=env, stdout=log, stderr=subprocess.STDOUT
@@ -177,6 +181,22 @@ def smoke(binary, pg, with_frontend):
                 200, call(base, "GET", "/internal/management/api/v1/tenants")
             )
             assert [tenant["name"] for tenant in tenants] == ["smoke"], tenants
+            if with_identity:
+                query("""
+                    INSERT INTO identity_manager.realms (id, realm, tenant_id)
+                    VALUES ('00000000-0000-4000-8000-000000000001', 'smoke', '1');
+                """)
+                auth_config = ensure(
+                    200, call(base, "GET", "/api/v1/config", request_headers={})
+                )
+                assert auth_config["tenantName"] == "smoke", auth_config
+                discovery = ensure(
+                    200,
+                    call(base, "GET", "/.well-known/openid-configuration", request_headers={}),
+                )
+                assert discovery["issuer"].endswith("/realms/smoke"), discovery
+                assert discovery["token_endpoint"] == f"{base}/api/v2/token", discovery
+                print("Original identity API reads real Keycloak OIDC discovery", flush=True)
             unprivileged_headers = headers | {
                 "X-Runai-Subject-Id": "runai-smoke-no-access"
             }
@@ -422,14 +442,19 @@ def main():
     parser.add_argument("binary", type=pathlib.Path)
     parser.add_argument("--pg-bin", type=pathlib.Path)
     parser.add_argument("--with-frontend", action="store_true")
+    parser.add_argument("--with-identity", action="store_true")
     args = parser.parse_args()
+    if args.with_identity and not all(
+        os.getenv(key) for key in ("KEYCLOAK_HOST", "SECRETS_MOUNT_PATH")
+    ):
+        parser.error("--with-identity requires KEYCLOAK_HOST and SECRETS_MOUNT_PATH")
     pg_config = shutil.which("pg_config")
     if args.pg_bin is None and pg_config is None:
         parser.error("add pg_config to PATH or supply --pg-bin")
     pg = args.pg_bin or pathlib.Path(
         subprocess.check_output([pg_config, "--bindir"], text=True).strip()
     )
-    smoke(args.binary.resolve(), pg, args.with_frontend)
+    smoke(args.binary.resolve(), pg, args.with_frontend, args.with_identity)
 
 
 if __name__ == "__main__":

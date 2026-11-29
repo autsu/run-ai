@@ -4,6 +4,7 @@ use (
 	.
 	../authorization
 	../cluster-service
+	../identity-manager
 	../org-unit-service
 	../policy-service
 	../temp-backend-settings

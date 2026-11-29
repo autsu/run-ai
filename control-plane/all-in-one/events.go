@@ -21,7 +21,7 @@ import (
 	"github.com/dsx-ai-factory/run-ai/runai-common-packages/runaipubsub"
 )
 
-func registerEvents(workloadService, managerService serviceRuntime, org organizationService, cluster clusterService, auth authorizationService, policy serviceRuntime) {
+func registerEvents(workloadService, managerService serviceRuntime, org organizationService, cluster clusterService, auth authorizationService, policy serviceRuntime, identity identityService) {
 	subscribe(auth.runtime, authpubsub.ClusterPendingDeleteHandler())
 	runaipubsub.SubscribeAsync(func(ctx context.Context, event *events.AssetModified) error {
 		return errors.Join(
@@ -74,6 +74,7 @@ func registerEvents(workloadService, managerService serviceRuntime, org organiza
 			clusterDelete.ClusterDeleteSubscribeHandler(cluster.runtime.context(ctx), event),
 			deleteAccessRulesForCluster(auth.runtime.context(ctx), event),
 			policies.HandleClusterDeleteRequest(policy.context(ctx), event),
+			identity.handleClusterDelete(ctx, event),
 		)
 	})
 }

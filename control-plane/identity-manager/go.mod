@@ -145,3 +145,7 @@ require (
 replace github.com/dsx-ai-factory/run-ai/control-plane/authorization/pkg/client => ../../control-plane/authorization/pkg/client
 
 replace github.com/dsx-ai-factory/run-ai/control-plane/identity-manager/pkg/client => ./pkg/client
+
+replace github.com/dsx-ai-factory/run-ai/runai-common-packages/runaidb => ../../runai-common-packages/runaidb
+
+replace github.com/dsx-ai-factory/run-ai/runai-common-packages/setting => ../../runai-common-packages/setting

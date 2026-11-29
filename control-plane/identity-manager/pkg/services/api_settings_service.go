@@ -46,7 +46,7 @@ func (s *SettingsAPIService) GetSecuritySettings(ctx context.Context, tenantId s
 		}
 		return utils.HandleError(ctx, utils.SecuritySetting, utils.Realm, *realm, err, "failed to get security settings")
 	}
-	settingsList, err := setting_pkg.GetAll(*tenantID, utils.SecurityCategory)
+	settingsList, err := setting_pkg.GetAllForContext(ctx, *tenantID, utils.SecurityCategory)
 	if err != nil {
 		errMessage := fmt.Sprintf("failed to get security settings for realm: '%s'. err: '%v'", *realm, err)
 		return utils.HandleError(ctx, utils.SecuritySetting, utils.Realm, *realm, err, errMessage)
@@ -65,7 +65,7 @@ func (s *SettingsAPIService) GetSecuritySettingByKey(ctx context.Context, key ap
 		errMessage := fmt.Sprintf("failed to get security setting by key: '%s'.", key)
 		return utils.HandleError(ctx, utils.SecuritySetting, utils.Tenant, tenantId, err, errMessage)
 	}
-	setting, err := s.settingManager.GetSettingByKey(key, *tenantID)
+	setting, err := s.settingManager.GetSettingByKeyWithContext(ctx, key, *tenantID)
 	if err != nil {
 		if strings.Contains(err.Error(), settings.ErrUnknownSettingKey) {
 			return api.Response(http.StatusBadRequest, nil), utils.Error{Code: http.StatusBadRequest, Message: err.Error()}

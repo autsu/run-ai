@@ -30,6 +30,15 @@ and an Agent receipt through the original services. With `--with-frontend`
 it also reads the original index, a JavaScript asset and a browser route
 from the binary.
 
+Set `KEYCLOAK_HOST` to the Keycloak base URL to enable the original
+`identity-manager` routes and the `identity_manager` PostgreSQL schema.
+Provide `KEYCLOAK_ADMIN_USERNAME` and `KEYCLOAK_ADMIN_PASSWORD` as files
+under `SECRETS_MOUNT_PATH`. For an existing local realm, set
+`RUNAI_IDENTITY_REALM` and `APP_URL`. Use `NOTIFY_ENABLED=false` when
+running the local experiment without the notification service. To exercise
+OIDC discovery in the smoke test, create a temporary `smoke` realm in the
+configured Keycloak instance and add `--with-identity`.
+
 To run against an existing PostgreSQL instance, set `DB_HOST`, `DB_USER` and
 the usual connection options `DB_NAME`, `DB_PORT`, `DB_PASSWORD` and
 `DB_SSL_MODE`. The default database name is `backend`. Provide the original

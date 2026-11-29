@@ -31,9 +31,13 @@ func NewSettingsManager(iamServices *iam.IamServiceContainer) *SettingsManager {
 }
 
 func (s *SettingsManager) GetSettingByKey(key api.SettingsKeyEnum, tenantID string) (interface{}, error) {
+	return s.GetSettingByKeyWithContext(context.Background(), key, tenantID)
+}
+
+func (s *SettingsManager) GetSettingByKeyWithContext(ctx context.Context, key api.SettingsKeyEnum, tenantID string) (interface{}, error) {
 	switch key {
 	case api.SETTINGSKEYENUM_LOGOUT_REDIRECT_URI:
-		setting, err := setting_pkg.Get[*LogoutRedirectUri](tenantID)
+		setting, err := setting_pkg.GetForContext[*LogoutRedirectUri](ctx, tenantID)
 		if err != nil {
 			return nil, err
 		}
@@ -45,7 +49,7 @@ func (s *SettingsManager) GetSettingByKey(key api.SettingsKeyEnum, tenantID stri
 			Description: setting.Description(),
 		}, nil
 	case api.SETTINGSKEYENUM_AUTO_REDIRECT_SSO:
-		setting, err := setting_pkg.Get[*AutoRedirectSSO](tenantID)
+		setting, err := setting_pkg.GetForContext[*AutoRedirectSSO](ctx, tenantID)
 		if err != nil {
 			return nil, err
 		}
@@ -58,7 +62,7 @@ func (s *SettingsManager) GetSettingByKey(key api.SettingsKeyEnum, tenantID stri
 			Description: setting.Description(),
 		}, nil
 	case api.SETTINGSKEYENUM_BROWSER_SESSION_TIMEOUT:
-		setting, err := setting_pkg.Get[*BrowserSessionTimeout](tenantID)
+		setting, err := setting_pkg.GetForContext[*BrowserSessionTimeout](ctx, tenantID)
 		if err != nil {
 			return nil, err
 		}
@@ -85,7 +89,7 @@ func (s *SettingsManager) UpdateSettingByKey(ctx context.Context, realm string, 
 			settingValue := LogoutRedirectUri{
 				Uri: *updateRequest.Uri,
 			}
-			return setting_pkg.Update[*LogoutRedirectUri](tenantID, settingValue).UpdatedByUser().Execute()
+			return setting_pkg.Update[*LogoutRedirectUri](tenantID, settingValue).UpdatedByUser().ExecuteForContext(ctx)
 		}
 		return utils.ErrInvalidInput
 	case api.SETTINGSKEYENUM_AUTO_REDIRECT_SSO:
@@ -101,7 +105,7 @@ func (s *SettingsManager) UpdateSettingByKey(ctx context.Context, realm string, 
 			if err != nil {
 				return err
 			}
-			return setting_pkg.Update[*AutoRedirectSSO](tenantID, settingValue).UpdatedByUser().Execute()
+			return setting_pkg.Update[*AutoRedirectSSO](tenantID, settingValue).UpdatedByUser().ExecuteForContext(ctx)
 		}
 		return utils.ErrInvalidInput
 	case api.SETTINGSKEYENUM_BROWSER_SESSION_TIMEOUT:
@@ -109,7 +113,7 @@ func (s *SettingsManager) UpdateSettingByKey(ctx context.Context, realm string, 
 			settingValue := BrowserSessionTimeout{
 				IdleTimeout: updateRequest.IdleTimeout,
 			}
-			return setting_pkg.Update[*BrowserSessionTimeout](tenantID, settingValue).UpdatedByUser().Execute()
+			return setting_pkg.Update[*BrowserSessionTimeout](tenantID, settingValue).UpdatedByUser().ExecuteForContext(ctx)
 		}
 		return utils.ErrInvalidInput
 	default:

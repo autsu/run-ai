@@ -678,7 +678,7 @@ func shouldSaveIdpResources(resource string) bool {
 }
 
 func copyContext(ctx context.Context) context.Context {
-	copyContext := context.Background()
+	copyContext := context.WithoutCancel(ctx)
 	copyContext = context.WithValue(copyContext, utils.AuthRealmKey, utils.GetStringFromCtx(ctx, utils.AuthRealmKey))
 	copyContext = context.WithValue(copyContext, runaictx.CfTenantId, *runaictx.GetString(ctx, runaictx.CfTenantId))
 	return copyContext

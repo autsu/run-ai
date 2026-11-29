@@ -29,7 +29,7 @@ func (r ReconcilerVersions) TableName() string {
 }
 
 func (r ReconcilerVersions) CreateReconcilerVersions(ctx context.Context, reconcilerVersions *models.ReconcilerVersions) (*models.ReconcilerVersions, error) {
-	_, err := runaidb.DB().WithContext(ctx).Table(r.TableName()).Create(reconcilerVersions)
+	_, err := runaidb.DBForContext(ctx).WithContext(ctx).Table(r.TableName()).Create(reconcilerVersions)
 	if err != nil {
 		return nil, utils.ParseGormError(err)
 	}
@@ -61,7 +61,7 @@ func (r ReconcilerVersions) UpdateInternalServiceAccountsReconcilerVersions(ctx 
 }
 
 func (r ReconcilerVersions) updateReconcilerVersion(ctx context.Context, reconcilerVersions *models.ReconcilerVersions) error {
-	rowsAffected, err := runaidb.DB().WithContext(ctx).Table(r.TableName()).Where(&models.ReconcilerVersions{
+	rowsAffected, err := runaidb.DBForContext(ctx).WithContext(ctx).Table(r.TableName()).Where(&models.ReconcilerVersions{
 		TenantId: reconcilerVersions.TenantId,
 	}).Updates(reconcilerVersions)
 	if err != nil {
@@ -83,7 +83,7 @@ func (r ReconcilerVersions) GetReconcilerVersionsByTenantId(ctx context.Context,
 
 func (r ReconcilerVersions) GetReconcilerVersions(ctx context.Context) (*[]models.ReconcilerVersions, error) {
 	reconcilerVersions := &[]models.ReconcilerVersions{}
-	err := runaidb.DB().WithContext(ctx).Table(r.TableName()).Find(reconcilerVersions)
+	err := runaidb.DBForContext(ctx).WithContext(ctx).Table(r.TableName()).Find(reconcilerVersions)
 	if err != nil {
 		return nil, utils.ParseGormError(err)
 	}
@@ -91,7 +91,7 @@ func (r ReconcilerVersions) GetReconcilerVersions(ctx context.Context) (*[]model
 }
 
 func (r ReconcilerVersions) getReconcilerVersion(ctx context.Context, ReconcilerVersion *models.ReconcilerVersions) (*models.ReconcilerVersions, error) {
-	err := runaidb.DB().WithContext(ctx).Table(r.TableName()).Where(ReconcilerVersion).First(ReconcilerVersion)
+	err := runaidb.DBForContext(ctx).WithContext(ctx).Table(r.TableName()).Where(ReconcilerVersion).First(ReconcilerVersion)
 	if err != nil {
 		return nil, utils.ParseGormError(err)
 	}

@@ -144,7 +144,7 @@ func (s *RealmApiService) DeleteRealm(ctx context.Context, realmName string, isH
 }
 
 func (s *RealmApiService) ReconcileRealm(ctx context.Context, realmName string, request api.RealmReconcileRequest) (api.ImplResponse, error) {
-	reconcilerContext := context.Background()
+	reconcilerContext := context.WithoutCancel(ctx)
 	reconcilerContext = context.WithValue(reconcilerContext, utils.AuthRealmKey, realmName)
 	reconcilerContext = context.WithValue(reconcilerContext, runaictx.CfTenantId, runaictx.GetString(ctx, runaictx.CfTenantId))
 	if request.ReconcilerType == nil {
