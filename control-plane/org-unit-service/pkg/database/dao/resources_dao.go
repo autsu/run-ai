@@ -69,7 +69,7 @@ func getDisableCpuQuotaResourcesQuery(projects bool) string {
 }
 
 func DeleteResources(ctx context.Context, resources []models.Resources) error {
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 	if _, err := tx.Delete(resources); err != nil {
@@ -87,7 +87,7 @@ func DeleteResources(ctx context.Context, resources []models.Resources) error {
 }
 
 func AddResources(ctx context.Context, resources []*models.Resources) error {
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
@@ -106,7 +106,7 @@ func AddResources(ctx context.Context, resources []*models.Resources) error {
 }
 
 func DisableCpuQuota(ctx context.Context, tenantId string, clusters []openapi.ClustersMinimalData) error {
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
@@ -141,7 +141,7 @@ func getOrgUnitsNodepoolSummaryInternal(ctx context.Context, tenantId, nodepoolI
 		tableName = models.DepartmentTable
 	}
 
-	query := runaidb.DB().WithContext(ctx).
+	query := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(fmt.Sprintf("%s AS o", tableName)).
 		Joins("JOIN resources on o.org_unit_data_id = resources.org_unit_data_id").
 		Select("o.id, o.name").
@@ -234,7 +234,7 @@ func getResetResourcesResourcesQuery(projects bool, action ResetResourcesAction,
 }
 
 func ResetResources(ctx context.Context, tenantId, clusterId, departmentId string, nodepoolIds []string, action api.ResourcesResetAction, projects bool) error {
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	err := resetResourcesInternal(ctx, tx, tenantId, clusterId, departmentId, nodepoolIds, ResetResourcesAction(action), projects)
 	if err != nil {
@@ -280,7 +280,7 @@ func resetResourcesInternal(ctx context.Context, tx orm.DB, tenantId, clusterId,
 
 // NodepoolResetResources - implementation for the internal API call
 func NodepoolResetResources(ctx context.Context, tenantId, clusterId, nodepoolId string, action api.NodepoolResourcesResetAction) error {
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 

@@ -33,12 +33,12 @@ func Init() {
 
 func Register(notificationsService api.NotificationsAPIServicer, hardDeletionService apis.HardTenantDeletionAPIServicer) {
 	once.Do(func() {
-		runaipubsub.SubscribeAsync(getClusterDeletionHandler(notificationsService))
-		runaipubsub.SubscribeAsync(getTenantDeletionHandler(hardDeletionService))
+		runaipubsub.SubscribeAsync(ClusterDeletionHandler(notificationsService))
+		runaipubsub.SubscribeAsync(TenantDeletionHandler(hardDeletionService))
 	})
 }
 
-func getClusterDeletionHandler(notificationsService api.NotificationsAPIServicer) pubSubHandler[async_events.ClusterDelete] {
+func ClusterDeletionHandler(notificationsService api.NotificationsAPIServicer) pubSubHandler[async_events.ClusterDelete] {
 	return func(ctx context.Context, event *async_events.ClusterDelete) error {
 		response, err := notificationsService.ClusterDeleted(ctx, event.ClusterId)
 		if err != nil {
@@ -53,7 +53,7 @@ func getClusterDeletionHandler(notificationsService api.NotificationsAPIServicer
 	}
 }
 
-func getTenantDeletionHandler(hardDeletionService apis.HardTenantDeletionAPIServicer) pubSubHandler[async_events.TenantDelete] {
+func TenantDeletionHandler(hardDeletionService apis.HardTenantDeletionAPIServicer) pubSubHandler[async_events.TenantDelete] {
 	return func(ctx context.Context, event *async_events.TenantDelete) error {
 		return hardDeletionService.HardDelete(ctx, event.TenantId)
 	}

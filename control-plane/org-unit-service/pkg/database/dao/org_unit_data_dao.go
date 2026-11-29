@@ -18,7 +18,7 @@ import (
 )
 
 func SaveOrgUnitDataDefaultNodepoolLists(ctx context.Context, orgUnitDataEntities []models.OrgUnitData) error {
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)

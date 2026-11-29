@@ -36,7 +36,7 @@ func (s *SettingsService) GetOrgUnitSettings(ctx context.Context, tenantId strin
 		return *errResp, nil
 	}
 
-	settingsList, err := setting_pkg.GetAll(resolvedTenantId, settings.OrgUnitCategory)
+	settingsList, err := setting_pkg.GetAllForContext(ctx, resolvedTenantId, settings.OrgUnitCategory)
 	if err != nil {
 		errMessage := fmt.Sprintf("failed to get org unit settings for tenant: '%s': %v", resolvedTenantId, err)
 		logging.WithCtx(runaictx.LoggerHook(ctx)).Errorf("%s", errMessage)
@@ -52,7 +52,7 @@ func (s *SettingsService) GetOrgUnitSettingByKey(ctx context.Context, key api.Or
 		return *errResp, nil
 	}
 
-	setting, err := s.settingsManager.GetSettingByKey(key, resolvedTenantId)
+	setting, err := s.settingsManager.GetSettingByKey(ctx, key, resolvedTenantId)
 	if err != nil {
 		if strings.Contains(err.Error(), settings.ErrUnknownSettingKey) {
 			return HandleError(err, http.StatusBadRequest, err.Error()), nil

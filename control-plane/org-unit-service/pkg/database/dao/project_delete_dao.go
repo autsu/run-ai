@@ -30,7 +30,7 @@ func DeleteProjectInDb(ctx context.Context, project *models.Project, subjectId *
 		project.DeletedBy = *subjectId
 	}
 
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
@@ -69,7 +69,7 @@ func DeleteProjectInDbInTx(ctx context.Context, tx orm.DB, project *models.Proje
 }
 
 func DeleteProjectsInDb(ctx context.Context, projects []*models.Project) (deletedProjects []*models.Project, err error) {
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 	const savingPoint = "sp"
@@ -104,7 +104,7 @@ func SetProjectAsDeleting(ctx context.Context, project *models.Project, subjectI
 		project.DeletedBy = *subjectId
 	}
 
-	tx := runaidb.DB().WithContext(ctx)
+	tx := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	if _, err := tx.Where("tenant_id = ? AND id = ?", project.TenantId, project.ID).Updates(project); err != nil {
 		logging.WithCtx(runaictx.LoggerHook(ctx)).Errorf("Failed to set project as deleting: %v", err)

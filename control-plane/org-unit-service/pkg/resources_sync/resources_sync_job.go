@@ -97,7 +97,7 @@ func shouldSetUnlimitedGpu(ctx context.Context, tenantId string, clusterId strin
 
 func syncResourcesTenant(ctx context.Context, tenant tenants_openapi.Tenant, clusterClient clusters_api.IClusterClient) {
 	logging.WithCtx(runaictx.LoggerHook(ctx)).Infof("resources sync job: update node pools resources for tenant %d", tenant.Id)
-	db := runaidb.DB()
+	db := runaidb.DBForContext(ctx)
 	nodePoolsMap, err := getNodePoolsMap(ctx, clusterClient, fmt.Sprint(tenant.Id))
 	if err != nil {
 		logging.WithCtx(runaictx.LoggerHook(ctx)).Errorf("resources sync job: failed to get node pools, err %v", err)

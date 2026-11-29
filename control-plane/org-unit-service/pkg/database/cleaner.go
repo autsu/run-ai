@@ -64,6 +64,10 @@ const (
 )
 
 func InitCleaner(stopCh <-chan struct{}) {
+	InitCleanerWithContext(context.Background(), stopCh)
+}
+
+func InitCleanerWithContext(ctx context.Context, stopCh <-chan struct{}) {
 	conf := runai_config.Get[*org_unit_config.DBCleanerConfig]()
 	if !conf.CleanerEnabled {
 		logging.Infof("org-unit DB cleaner is disabled")
@@ -77,13 +81,13 @@ func InitCleaner(stopCh <-chan struct{}) {
 	logging.Infof("Initializing org-unit DB cleaner: interval=%dh, ttl=%dd",
 		conf.CleanerIntervalHours, conf.SoftDeletedDaysToLive)
 
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(ctx)
 	go func() {
 		<-stopCh
 		cancel()
 	}()
 	schedule.NewJob(
-		runaidb.DB(),
+		runaidb.DBForContext(ctx),
 		cronJobName,
 		time.Duration(conf.CleanerIntervalHours)*time.Hour,
 		BuildCleanerQueries(conf.SoftDeletedDaysToLive),

@@ -115,7 +115,7 @@ func getNodePoolResources(
 	search string,
 	viewName string,
 ) (orm.DB, error) {
-	query := runaidb.DB().WithContext(ctx).
+	query := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(viewName).
 		Where("tenant_id = ?", tenantId)
 
@@ -184,7 +184,7 @@ func countNodePoolResources(
 	permittedScopesQuery *string,
 	viewName string,
 ) (*int64, error) {
-	query := runaidb.DB().WithContext(ctx).
+	query := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(viewName).
 		Where("tenant_id = ?", tenantId)
 
@@ -210,7 +210,7 @@ func SumProjectNodePoolResourcesGpuWeights(ctx context.Context, tenantId string,
 	filterBy []queryapi.Filter, nodePoolAdjustableWeights bool,
 	permittedScopes *openapi.PermittedScopes,
 ) (*float64, error) {
-	query := runaidb.DB().WithContext(ctx).
+	query := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(models.ProjectNodePoolResourcesView).
 		Where("tenant_id = ?", tenantId).
 		Where("node_pool_id = ?", nodePoolId)
@@ -248,7 +248,7 @@ func SumDepartmentNodePoolResources(ctx context.Context, tenantId string, nodePo
 	filterBy []queryapi.Filter, nodePoolAdjustableWeights bool,
 	permittedScopes *openapi.PermittedScopes,
 ) (*DepartmentNodePoolResourcesSums, error) {
-	query := runaidb.DB().WithContext(ctx).
+	query := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(models.DepartmentNodePoolResourcesView).
 		Where("tenant_id = ?", tenantId).
 		Where("node_pool_id = ?", nodePoolId)
@@ -304,7 +304,7 @@ func getPermittedScopesForDepartmentResources(permittedScopes openapi.PermittedS
 func GetDepartmentNodePoolResourcesPerDepartmentNodePool(
 	ctx context.Context, tenantId string, departmentId, nodePoolId string, permittedScopes *openapi.PermittedScopes,
 ) (*models.DepartmentNodePoolResources, error) {
-	query := runaidb.DB().WithContext(ctx).
+	query := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(models.DepartmentNodePoolResourcesView).
 		Where("tenant_id = ?", tenantId).
 		Where("org_unit_id = ?", departmentId).
@@ -331,7 +331,7 @@ func GetProjectNodePoolResourcesPerDepartmentNodePool(
 ) (*models.ProjectNodePoolResources, error) {
 	nodePoolResources := &models.ProjectNodePoolResources{}
 
-	err := runaidb.DB().WithContext(ctx).
+	err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(models.ProjectNodePoolResourcesView).
 		Where("tenant_id = ?", tenantId).
 		Where("org_unit_id = ?", departmentId).
@@ -350,7 +350,7 @@ func PatchDepartmentNodePoolResources(ctx context.Context,
 	subjectId *string,
 	updates map[string]interface{},
 ) error {
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
@@ -387,7 +387,7 @@ func PatchDepartmentNodePoolResources(ctx context.Context,
 
 func GetDepartmentSchedulingInputs(ctx context.Context, tenantId, nodePoolId string, scopes *openapi.PermittedScopes,
 ) ([]NodePoolSchedulingInputs, error) {
-	query := runaidb.DB().WithContext(ctx).Table(models.DepartmentNodePoolResourcesView).
+	query := runaidb.DBForContext(ctx).WithContext(ctx).Table(models.DepartmentNodePoolResourcesView).
 		Where("tenant_id = ? AND node_pool_id = ?", tenantId, nodePoolId)
 	return getSchedulingInputs(query, tenantId, scopes, getPermittedScopesForDepartmentResources)
 }
@@ -395,7 +395,7 @@ func GetDepartmentSchedulingInputs(ctx context.Context, tenantId, nodePoolId str
 func GetProjectSchedulingInputs(ctx context.Context, tenantId, nodePoolId string, departmentId int64,
 	scopes *openapi.PermittedScopes,
 ) ([]NodePoolSchedulingInputs, error) {
-	query := runaidb.DB().WithContext(ctx).Table(models.ProjectNodePoolResourcesView).
+	query := runaidb.DBForContext(ctx).WithContext(ctx).Table(models.ProjectNodePoolResourcesView).
 		Where("tenant_id = ? AND node_pool_id = ? AND parent_id = ?", tenantId, nodePoolId, departmentId)
 	return getSchedulingInputs(query, tenantId, scopes, getPermittedScopesForProjectResources)
 }

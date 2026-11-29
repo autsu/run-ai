@@ -21,7 +21,7 @@ import (
 )
 
 func CreateNodeType(ctx context.Context, nodeType *models.NodeType) (*models.NodeType, error) {
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
@@ -39,7 +39,7 @@ func CreateNodeType(ctx context.Context, nodeType *models.NodeType) (*models.Nod
 }
 
 func CreateNodeTypes(ctx context.Context, nodeTypes []*models.NodeType) error {
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
@@ -57,7 +57,7 @@ func CreateNodeTypes(ctx context.Context, nodeTypes []*models.NodeType) error {
 }
 
 func UpdateNodeType(ctx context.Context, nodeType *models.NodeType) (*models.NodeType, error) {
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
@@ -105,7 +105,7 @@ func DeleteNodeType(ctx context.Context, nodeTypeId int64, tenantId string, subj
 		IntBaseModel: models.IntBaseModel{ID: nodeTypeId},
 		TenantId:     tenantId,
 	}
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
@@ -146,7 +146,7 @@ func DeleteNodeTypeFromCluster(ctx context.Context, nodeTypeId int64, tenantId s
 		ClusterId:    clusterId,
 		TenantId:     tenantId,
 	}
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
@@ -172,7 +172,7 @@ func DeleteNodeTypeFromCluster(ctx context.Context, nodeTypeId int64, tenantId s
 
 func GetNodeTypes(ctx context.Context, tenantId string, clusterId uuid.UUID, permittedScopes *openapi.PermittedScopes) (*[]models.NodeType, error) {
 	nodeTypes := &[]models.NodeType{}
-	db := runaidb.DB().WithContext(ctx).Table(models.NodeTypeTable)
+	db := runaidb.DBForContext(ctx).WithContext(ctx).Table(models.NodeTypeTable)
 	if permittedScopes != nil {
 		if !IsTenantPermitted(tenantId, permittedScopes) && !IsClusterPermitted(clusterId.String(), permittedScopes) {
 			return nodeTypes, nil
@@ -193,7 +193,7 @@ func GetNodeType(ctx context.Context, tenantId string, clusterId uuid.UUID, node
 		ClusterId: clusterId,
 		TenantId:  tenantId,
 	}
-	db := runaidb.DB().WithContext(ctx).Table(models.NodeTypeTable)
+	db := runaidb.DBForContext(ctx).WithContext(ctx).Table(models.NodeTypeTable)
 	if err := db.Where(nodeType).First(&nodeType); err != nil {
 		if !errors.Is(err, gorm.ErrRecordNotFound) {
 			logging.WithCtx(runaictx.LoggerHook(ctx)).Errorf("Failed get node type: %v", err)
@@ -210,7 +210,7 @@ func DeleteClusterNodeTypes(ctx context.Context, tenantId string, clusterId uuid
 		ClusterId: clusterId,
 		TenantId:  tenantId,
 	}
-	if _, err := runaidb.DB().WithContext(ctx).Table(models.NodeTypeTable).Where(nodeType).Delete(nodeTypes); err != nil {
+	if _, err := runaidb.DBForContext(ctx).WithContext(ctx).Table(models.NodeTypeTable).Where(nodeType).Delete(nodeTypes); err != nil {
 		logging.WithCtx(runaictx.LoggerHook(ctx)).Errorf("Failed to get node type: %v", err)
 		return err
 	}

@@ -34,14 +34,13 @@ type NotificationsApiService struct {
 }
 
 func NewNotificationsApiService(clustersApiService cluster_service_client.IClusterClient) api.NotificationsAPIServicer {
-	notificationService := &NotificationsApiService{
-		clustersClient: clustersApiService,
-	}
-
-	hardDeletionService := NewHardTenantDeletionService()
-	pubsub.Register(notificationService, hardDeletionService)
-
+	notificationService := NewNotificationsService(clustersApiService)
+	pubsub.Register(notificationService, NewHardTenantDeletionService())
 	return notificationService
+}
+
+func NewNotificationsService(clustersClient cluster_service_client.IClusterClient) *NotificationsApiService {
+	return &NotificationsApiService{clustersClient: clustersClient}
 }
 
 const (

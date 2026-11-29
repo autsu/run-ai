@@ -9,6 +9,8 @@ import (
 	"context"
 	"errors"
 
+	orgpubsub "github.com/dsx-ai-factory/run-ai/control-plane/org-unit-service/pkg/pubsub"
+	orgservices "github.com/dsx-ai-factory/run-ai/control-plane/org-unit-service/pkg/services"
 	manager "github.com/dsx-ai-factory/run-ai/control-plane/workloads-manager/pkg/services"
 	workloads "github.com/dsx-ai-factory/run-ai/control-plane/workloads/pkg/common"
 	workloadcrud "github.com/dsx-ai-factory/run-ai/control-plane/workloads/pkg/services_crud"
@@ -16,24 +18,27 @@ import (
 	"github.com/dsx-ai-factory/run-ai/runai-common-packages/runaipubsub"
 )
 
-func registerEvents(workloadService, managerService serviceRuntime) {
+func registerEvents(workloadService, managerService serviceRuntime, org organizationService) {
 	subscribe(workloadService, workloadcrud.AssetModified)
 	subscribe(workloadService, workloadcrud.AssetDeleted)
 	subscribe(workloadService, workloads.HandleProjectDeleteRequest)
 	subscribe(managerService, manager.HandleProjectDeletedEvent)
 
-	// Both standalone services subscribe to these events with separate consumers.
-	// The combined process has one consumer and applies each event to both schemas.
+	// The combined process dispatches each event with every subscriber's context.
+	deleteTenant := orgpubsub.TenantDeletionHandler(orgservices.NewHardTenantDeletionService())
+	deleteCluster := orgpubsub.ClusterDeletionHandler(org.notifications)
 	runaipubsub.SubscribeAsync(func(ctx context.Context, event *events.TenantDelete) error {
 		return errors.Join(
 			workloads.HandleTenantDeleteRequest(workloadService.context(ctx), event),
 			manager.HandleTenantDeleteEvent(managerService.context(ctx), event),
+			deleteTenant(org.runtime.context(ctx), event),
 		)
 	})
 	runaipubsub.SubscribeAsync(func(ctx context.Context, event *events.ClusterDelete) error {
 		return errors.Join(
 			workloads.HandleClusterDeleteRequest(workloadService.context(ctx), event),
 			manager.HandleClusterDeleteEvent(managerService.context(ctx), event),
+			deleteCluster(org.runtime.context(ctx), event),
 		)
 	})
 }

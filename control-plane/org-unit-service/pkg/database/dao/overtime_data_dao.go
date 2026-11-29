@@ -155,7 +155,7 @@ func setProjectsOvertimeDataForCluster(ctx context.Context, tenantId string, clu
 		return err
 	}
 
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
@@ -190,7 +190,7 @@ func setDepartmentsOvertimeDataForCluster(ctx context.Context, tenantId string, 
 		return err
 	}
 
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
@@ -473,7 +473,7 @@ func GetOrgUnitsRanking(
 			TotalGpuQuotaColumn, GpuQuotaColumn)
 	}
 
-	query := runaidb.DB().WithContext(ctx).Table(viewName).
+	query := runaidb.DBForContext(ctx).WithContext(ctx).Table(viewName).
 		Select(selectFields).
 		Where("tenant_id = ?", tenantId).
 		Where("cluster_id = ?", clusterId).
@@ -561,7 +561,7 @@ func GetAllocationRatioRankingByNodepool(
 			ORDER BY allocation_ratio %s NULLS LAST, name ASC
 			LIMIT %d`, deptScopeFilter, order, limit)
 
-		query = runaidb.DB().WithContext(ctx).Raw(rawSQL, nodePoolName, nodePoolName, tenantId, clusterId)
+		query = runaidb.DBForContext(ctx).WithContext(ctx).Raw(rawSQL, nodePoolName, nodePoolName, tenantId, clusterId)
 	} else {
 		deptFilter := ""
 		args := []interface{}{tenantId, clusterId, nodePoolName}
@@ -581,7 +581,7 @@ func GetAllocationRatioRankingByNodepool(
 			ORDER BY allocation_ratio %s NULLS LAST, name ASC
 			LIMIT %d`, deptFilter, projScopeFilter, order, limit)
 
-		query = runaidb.DB().WithContext(ctx).Raw(rawSQL, args...)
+		query = runaidb.DBForContext(ctx).WithContext(ctx).Raw(rawSQL, args...)
 	}
 
 	var rows []allocationRatioResult

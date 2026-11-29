@@ -17,6 +17,7 @@ import (
 	"syscall"
 	"time"
 
+	orgconfig "github.com/dsx-ai-factory/run-ai/control-plane/org-unit-service/pkg/config"
 	legacyconfig "github.com/dsx-ai-factory/run-ai/control-plane/temp-backend-settings/pkg/config"
 	legacymigrations "github.com/dsx-ai-factory/run-ai/control-plane/temp-backend-settings/pkg/database/migrations"
 	legacystartup "github.com/dsx-ai-factory/run-ai/control-plane/temp-backend-settings/pkg/startup"
@@ -94,6 +95,9 @@ func run(ctx context.Context) (runErr error) {
 	workloadconfig.Init()
 	managerconfig.Init()
 	legacyconfig.InitConfig()
+	if err := orgconfig.Init(); err != nil {
+		return fmt.Errorf("initialize organization service configuration: %w", err)
+	}
 	if err := connectLocalClients("http://" + listener.Addr().String()); err != nil {
 		return err
 	}
@@ -117,7 +121,8 @@ func run(ctx context.Context) (runErr error) {
 	}
 	defer func() { runErr = errors.Join(runErr, legacyDB.Close()) }()
 	legacyRouter, legacyService := legacystartup.CreateRouter(globalconfig.Get[*legacyconfig.ServicesConfig](), legacyDB)
-	workloadService := newServiceRuntime(workloadDB, legacySettingsBackend{service: legacyService})
+	legacyBackend := legacySettingsBackend{service: legacyService}
+	workloadService := newServiceRuntime(workloadDB, legacyBackend)
 	managerService := newServiceRuntime(managerDB, nil)
 	if err := go_migrations.MigrateWithContext(workloadService.context(ctx)); err != nil {
 		return fmt.Errorf("run workloads Go migrations: %w", err)
@@ -133,22 +138,33 @@ func run(ctx context.Context) (runErr error) {
 		return err
 	}
 
+	orgDB, err := openOrganizationDB(base)
+	if err != nil {
+		return err
+	}
+	defer func() { runErr = errors.Join(runErr, orgDB.Close()) }()
 	runaipubsub.SetLogger(logging.Actual())
 	if _, err := runaipubsub.InitAsync(nil); err != nil {
 		return fmt.Errorf("initialize event bus: %w", err)
 	}
 	defer func() { runErr = errors.Join(runErr, runaipubsub.Close()) }()
-	registerEvents(workloadService, managerService)
+	org, err := newOrganizationService(ctx, newServiceRuntime(orgDB, legacyBackend))
+	if err != nil {
+		return err
+	}
+	registerEvents(workloadService, managerService, org)
 
 	handler := routes{
 		workloadrouter.CreateRouterWithRuntime(workloadDB, workloadService.settings),
 		managerrouter.CreateRouterWithRuntime(managerDB, managerService.settings),
 		legacyRouter,
+		org.router,
 		workloadrouter.CreateHelperRouter(),
 	}
 	workerCtx, stopWorkers := context.WithCancel(ctx)
 	defer stopWorkers()
 	workloadstartup.StartHelpers(workloadService.context(workerCtx))
+	org.startHelpers(workerCtx)
 	return serve(ctx, listener, handler)
 }
 
@@ -200,10 +216,16 @@ func connectLocalClients(address string) error {
 	w := *globalconfig.Get[*workloadconfig.ServicesConfig]()
 	m := *globalconfig.Get[*managerconfig.Services]()
 	legacy := *globalconfig.Get[*legacyconfig.ServicesConfig]()
+	org := *globalconfig.Get[*orgconfig.Server]()
 	w.WorkloadsManagerServiceUrl = address
 	w.TempBackendSettingsUrl = address
+	w.OrgUnitUrl = address
 	m.WorkloadsUrl = address
+	m.OrgUnitUrl = address
 	legacy.WorkloadsServiceURL = address
+	legacy.OrgUnitServiceURL = address
+	org.WorkloadsServiceUrl = address
+	org.TempBackendSettingsUrl = address
 	if err := globalconfig.Set(&w); err != nil {
 		return fmt.Errorf("configure workloads client: %w", err)
 	}
@@ -212,6 +234,9 @@ func connectLocalClients(address string) error {
 	}
 	if err := globalconfig.Set(&legacy); err != nil {
 		return fmt.Errorf("configure tenant settings client: %w", err)
+	}
+	if err := globalconfig.Set(&org); err != nil {
+		return fmt.Errorf("configure organization service: %w", err)
 	}
 	return nil
 }

@@ -2,6 +2,9 @@ go 1.27.4
 
 use (
 	.
+	// The scheduler relocated these SDK types to its separate API module.
+	./kai-api-compat
+	../org-unit-service
 	../temp-backend-settings
 	../workloads
 	../workloads-manager

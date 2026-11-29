@@ -32,6 +32,18 @@ func CreateRouter(
 	workloadsClient workloads_client.IWorkloadsClient,
 	dvsClient datavolumes_service_client.IDatavolumesClient,
 ) chi.Router {
+	return CreateRouterWithNotifications(authorizationClient, clustersApiService, tenantsApiService, workloadsClient, dvsClient,
+		services.NewNotificationsApiService(clustersApiService))
+}
+
+func CreateRouterWithNotifications(
+	authorizationClient authorization_client.IAuthorizationClient,
+	clustersApiService cluster_service_client.IClusterClient,
+	tenantsApiService tenants_manager_client.ITenantsManager,
+	workloadsClient workloads_client.IWorkloadsClient,
+	dvsClient datavolumes_service_client.IDatavolumesClient,
+	notifications api.NotificationsAPIServicer,
+) chi.Router {
 	HealthApiService := services.NewHealthApiService()
 	HealthApiController := api.NewHealthAPIController(HealthApiService)
 
@@ -55,8 +67,7 @@ func CreateRouter(
 	OrgUnitApiService := services.NewOrgUnitApiService(authorizationClient, clustersApiService, tenantsApiService, clustersApiService)
 	OrgUnitApiController := api.NewOrgUnitAPIController(OrgUnitApiService)
 
-	notificationServiceApiService := services.NewNotificationsApiService(clustersApiService)
-	notificationsApiController := api.NewNotificationsAPIController(notificationServiceApiService)
+	notificationsApiController := api.NewNotificationsAPIController(notifications)
 
 	ReportsApiService := reports.NewReportsApiService()
 	ReportsApiController := api.NewReportsAPIController(ReportsApiService)

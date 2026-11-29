@@ -346,7 +346,7 @@ func commitProjectPatchesForDepartmentAtomic(
 		return nil, apiErr
 	}
 
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 

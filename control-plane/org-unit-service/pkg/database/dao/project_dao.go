@@ -38,7 +38,7 @@ const (
 )
 
 func CreateProject(ctx context.Context, project *models.Project) (*models.Project, error) {
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 	if _, err := tx.Omit(orgUnitNodeTypeOmitFields()...).Create(project); err != nil {
@@ -57,7 +57,7 @@ func CreateProject(ctx context.Context, project *models.Project) (*models.Projec
 }
 
 func CreateProjects(ctx context.Context, projects []*models.Project) error {
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
@@ -79,7 +79,7 @@ func CreateProjects(ctx context.Context, projects []*models.Project) error {
 
 func GetProjectsByParent(ctx context.Context, parentId int64, tenantId string, verbosity models.Verbosity) (*[]models.Project, error) {
 	projects := &[]models.Project{}
-	query := runaidb.DB().WithContext(ctx)
+	query := runaidb.DBForContext(ctx).WithContext(ctx)
 	if verbosity == models.MetaDataVerbosity {
 		query = query.Table(models.ProjectTable)
 		if err := query.Where(&models.Project{ParentID: &parentId, TenantId: tenantId}).Find(&projects); err != nil {
@@ -101,7 +101,7 @@ func GetProjectsByParent(ctx context.Context, parentId int64, tenantId string, v
 // GetProjectsIdsByDepartmentIds - only populates id and parent_id column for faster fetch
 func GetProjectsIdsByDepartmentIds(ctx context.Context, tenantId string, departmentIds []int64) ([]models.Project, error) {
 	projects := []models.Project{}
-	query := runaidb.DB().WithContext(ctx)
+	query := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	query = query.Table(models.ProjectTable)
 	if _, err := query.Where(&models.Project{}).Where("tenant_id = ?", tenantId).Where("parent_id IN ?", departmentIds).Where("deleted_at IS NULL").Select("id", "parent_id").Scan(&projects); err != nil {
@@ -124,7 +124,7 @@ func GetProjectByIdWithPermittedScopes(ctx context.Context, projectId int64, ten
 		IntBaseModel: models.IntBaseModel{ID: projectId},
 		TenantId:     tenantId,
 	}
-	query := runaidb.DB().WithContext(ctx).
+	query := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(models.ProjectViewName).
 		Where(projectView)
 
@@ -155,7 +155,7 @@ func DeleteClusterProjects(ctx context.Context, tenantId string, clusterId uuid.
 		return nil
 	}
 
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
@@ -264,14 +264,14 @@ func GetProjectsByCluster(ctx context.Context, tenantId string, clusterId uuid.U
 
 func GetClusterIdByProject(ctx context.Context, projectId int64, tenantId string) (string, error) {
 	var clusterId string
-	if err := runaidb.DB().WithContext(ctx).Model(&models.Project{}).Select("cluster_id").Where("id = ?", projectId).Where("tenant_id = ?", tenantId).First(&clusterId); err != nil {
+	if err := runaidb.DBForContext(ctx).WithContext(ctx).Model(&models.Project{}).Select("cluster_id").Where("id = ?", projectId).Where("tenant_id = ?", tenantId).First(&clusterId); err != nil {
 		return "", err
 	}
 	return clusterId, nil
 }
 
 func getProject(ctx context.Context, project *models.Project, verbosity models.Verbosity) (*models.Project, error) {
-	query := runaidb.DB().WithContext(ctx)
+	query := runaidb.DBForContext(ctx).WithContext(ctx)
 	if verbosity == models.MetaDataVerbosity {
 		query = query.Table(models.ProjectTable)
 		if err := query.Where(project).First(&project); err != nil {
@@ -317,7 +317,7 @@ func GetProjects(
 	verbosity models.Verbosity,
 ) (*[]models.Project, error) {
 	projects := &[]models.Project{}
-	db := runaidb.DB()
+	db := runaidb.DBForContext(ctx)
 	if includeDeleted {
 		db = db.Unscoped()
 	}
@@ -375,7 +375,7 @@ func GetProjects(
 }
 
 func GetProjectsByIds(ctx context.Context, tenantId string, clusterId *uuid.UUID, ids []string, permittedScopes *openapi.PermittedScopes) ([]*models.Project, error) {
-	query := runaidb.DB().WithContext(ctx).Table(models.ProjectViewName)
+	query := runaidb.DBForContext(ctx).WithContext(ctx).Table(models.ProjectViewName)
 
 	query = query.Where(&models.Project{
 		TenantId: tenantId,
@@ -456,7 +456,7 @@ func GetSyncProjects(ctx context.Context, tenantId string, clusterId uuid.UUID, 
 func GetSyncProjectsView(ctx context.Context, tenantId string, clusterId uuid.UUID, updatedAfter time.Time, offset int32, limit int32, permittedScopes *openapi.PermittedScopes) (*[]models.ProjectSyncView, error) {
 	// Use optimized SQL function instead of the view — filters by tenant/cluster
 	// before aggregating resources, avoiding full-table scans. See migration 02250002.
-	query := runaidb.DB().WithContext(ctx).Table(
+	query := runaidb.DBForContext(ctx).WithContext(ctx).Table(
 		"(SELECT * FROM get_sync_projects(?, ?)) AS sync_view", tenantId, clusterId)
 
 	if !updatedAfter.IsZero() {
@@ -494,7 +494,7 @@ func GetSyncProjectsView(ctx context.Context, tenantId string, clusterId uuid.UU
 }
 
 func UpdateProject(ctx context.Context, project *models.Project, clearTrainNodeTypes bool, clearWorkspaceNodeTypes bool) (*models.Project, error) {
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
@@ -549,7 +549,7 @@ func UpdateProjectTx(ctx context.Context, tx orm.DB, project *models.Project, cl
 func UpdateProjectStatus(ctx context.Context, tenantId string, clusterId uuid.UUID,
 	project *models.Project, status models.ProjectStatus, resourcesStatuses map[string]models.ResourcesStatus,
 ) error {
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
@@ -626,7 +626,7 @@ func updateResourcesStatus(
 
 func CountProjectByNamespace(ctx context.Context, clusterId uuid.UUID, namespace string) (int64, error) {
 	var projectCount int64
-	err := runaidb.DB().WithContext(ctx).
+	err := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(models.ProjectTable).
 		Where("cluster_id = ?", clusterId.String()).
 		Where("requested_namespace = ? OR status_namespace = ?", namespace, namespace).
@@ -639,7 +639,7 @@ func CountProjectByNamespace(ctx context.Context, clusterId uuid.UUID, namespace
 }
 
 func CountProjects(ctx context.Context, tenantId string, permittedScopes *openapi.PermittedScopes, filterBy []queryapi.Filter, search string, verbosity models.Verbosity) (int64, error) {
-	query := runaidb.DB().WithContext(ctx)
+	query := runaidb.DBForContext(ctx).WithContext(ctx)
 	if verbosity == models.MetaDataVerbosity {
 		query = query.Table(models.ProjectTable)
 	} else {
@@ -809,7 +809,7 @@ func GetProjectResourcesTelemetry(
 		}
 	}
 
-	query := runaidb.DB().WithContext(ctx).
+	query := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(models.ProjectTable).
 		Joins("JOIN resources on project.org_unit_data_id = resources.org_unit_data_id").
 		Select(selectPhrase).
@@ -853,7 +853,7 @@ func GetProjectResourcesTelemetry(
 
 func GetDeletedProjects(ctx context.Context, tenantId string, deletedAfter time.Time) ([]models.Project, error) {
 	projects := []models.Project{}
-	if err := runaidb.DB().WithContext(ctx).Table(models.ProjectTable).Unscoped().Where("tenant_id = ?", tenantId).Where("deleted_at is not null").Where("deleted_at > ?", deletedAfter).Find(&projects); err != nil {
+	if err := runaidb.DBForContext(ctx).WithContext(ctx).Table(models.ProjectTable).Unscoped().Where("tenant_id = ?", tenantId).Where("deleted_at is not null").Where("deleted_at > ?", deletedAfter).Find(&projects); err != nil {
 		logging.WithCtx(runaictx.LoggerHook(ctx)).Errorf("Failed to fetch projects: %v", err)
 		return nil, err
 	}
@@ -863,7 +863,7 @@ func GetDeletedProjects(ctx context.Context, tenantId string, deletedAfter time.
 
 func GetProjectsByClusters(ctx context.Context, tenantId string, clusterIds []string) ([]models.Project, error) {
 	projects := []models.Project{}
-	if err := runaidb.DB().WithContext(ctx).Table(models.ProjectTable).Where("tenant_id = ?", tenantId).Where("cluster_id in ?", clusterIds).Find(&projects); err != nil {
+	if err := runaidb.DBForContext(ctx).WithContext(ctx).Table(models.ProjectTable).Where("tenant_id = ?", tenantId).Where("cluster_id in ?", clusterIds).Find(&projects); err != nil {
 		logging.WithCtx(runaictx.LoggerHook(ctx)).Errorf("Failed to fetch projects: %v", err)
 		return nil, err
 	}

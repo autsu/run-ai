@@ -28,10 +28,10 @@ func NewSettingsManager() *SettingsManager {
 	return &SettingsManager{}
 }
 
-func (s *SettingsManager) GetSettingByKey(key api.OrgUnitSettingsKeyEnum, tenantID string) (manager.Settinger, error) {
+func (s *SettingsManager) GetSettingByKey(ctx context.Context, key api.OrgUnitSettingsKeyEnum, tenantID string) (manager.Settinger, error) {
 	switch key {
 	case api.ORGUNITSETTINGSKEYENUM_LIMIT_QUOTA_OVER_SUBSCRIPTION:
-		setting, err := setting_pkg.Get[*LimitQuotaOverSubscription](tenantID)
+		setting, err := setting_pkg.GetForContext[*LimitQuotaOverSubscription](ctx, tenantID)
 		if err != nil {
 			return nil, err
 		}
@@ -48,7 +48,7 @@ func (s *SettingsManager) UpdateSettingByKey(ctx context.Context, key api.OrgUni
 	switch key {
 	case api.ORGUNITSETTINGSKEYENUM_LIMIT_QUOTA_OVER_SUBSCRIPTION:
 		settingValue := LimitQuotaOverSubscription{Enabled: *updateRequest.Enabled}
-		return setting_pkg.Update[*LimitQuotaOverSubscription](tenantID, settingValue).UpdatedByUser().Execute()
+		return setting_pkg.Update[*LimitQuotaOverSubscription](tenantID, settingValue).UpdatedByUser().ExecuteForContext(ctx)
 	default:
 		return fmt.Errorf("%s: %s", ErrUnknownSettingKey, key)
 	}

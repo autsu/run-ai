@@ -38,24 +38,7 @@ class Deps(BaseHTTPRequestHandler):
 
     def handle_request(self):
         path = self.path.split("?")[0]
-        if f"/projects/{PROJECT}/ancestors" in path:
-            result = {
-                "tenantId": 1,
-                "clusterUuid": CLUSTER,
-                "departmentId": "3",
-                "projectId": PROJECT,
-            }
-        elif f"/projects/{PROJECT}" in path:
-            result = {
-                "id": PROJECT,
-                "name": "training",
-                "namespace": "runai-training",
-                "clusterId": CLUSTER,
-                "parentId": "3",
-                "departmentName": "research",
-                "tenantId": 1,
-            }
-        elif "/clusters/" in path:
+        if "/clusters/" in path:
             result = {
                 "uuid": CLUSTER,
                 "id": CLUSTER,
@@ -68,7 +51,11 @@ class Deps(BaseHTTPRequestHandler):
             }
         elif "authoriz" in path or "permissions" in path:
             result = {"system": True, "tenants": ["1"], "projects": [PROJECT]}
-        elif path == "/internal/node-pools":
+        elif path in (
+            "/internal/node-pools",
+            "/internal/node-pools/minimal",
+            "/api/v1/node-pools/minimal",
+        ):
             result = {
                 "nodepools": [
                     {
@@ -188,7 +175,6 @@ def smoke(binary, pg):
             "PUBSUB_ENABLED": "false",
             "PUBSUB_TYPE": "nats",
             "PUBSUB_URL": "nats://127.0.0.1:4222",
-            "ORG_UNIT_URL": durl,
             "CLUSTER_SERVICE_URL": durl,
             "AUTHORIZATION_SERVICE_URL": durl,
             "AUTHORIZATION_URL": durl,
@@ -217,6 +203,40 @@ def smoke(binary, pg):
                         break
                 except OSError:
                     time.sleep(0.2)
+            sql = [
+                pg / "psql",
+                "-h",
+                "127.0.0.1",
+                "-p",
+                str(pgport),
+                "-U",
+                "postgres",
+                "-v",
+                "ON_ERROR_STOP=1",
+                "-At",
+            ]
+
+            def query(statement):
+                return subprocess.check_output(
+                    [*sql, "-c", statement], text=True
+                ).strip()
+
+            query(f"""
+                INSERT INTO org_unit_service.org_unit_data (id)
+                VALUES ('00000000-0000-4000-8000-000000000003'), ('00000000-0000-4000-8000-000000000007');
+                INSERT INTO org_unit_service.department (id, tenant_id, cluster_id, name, org_unit_data_id)
+                VALUES (3, '1', '{CLUSTER}', 'research', '00000000-0000-4000-8000-000000000003');
+                INSERT INTO org_unit_service.project (id, tenant_id, cluster_id, name, requested_namespace,
+                    status_namespace, parent_id, org_unit_data_id)
+                VALUES ({PROJECT}, '1', '{CLUSTER}', 'training', 'runai-training', 'runai-training', 3,
+                    '00000000-0000-4000-8000-000000000007');
+            """)
+            project = ensure(
+                200, call(base, "GET", f"/api/v1/org-unit/projects/{PROJECT}")
+            )
+            assert project["name"] == "training", project
+            org_settings = ensure(200, call(base, "GET", "/api/v1/org-unit/settings"))
+            assert "limitQuotaOverSubscription" in org_settings, org_settings
             print("Original app serving on one listener", flush=True)
             workloads_settings = ensure(
                 200, call(base, "GET", "/api/v1/workloads/settings")
@@ -368,24 +388,6 @@ def smoke(binary, pg):
             )
             assert running["phase"] == "Running", running
             print("Original status update and query:", running["phase"], flush=True)
-            sql = [
-                pg / "psql",
-                "-h",
-                "127.0.0.1",
-                "-p",
-                str(pgport),
-                "-U",
-                "postgres",
-                "-v",
-                "ON_ERROR_STOP=1",
-                "-At",
-            ]
-
-            def query(statement):
-                return subprocess.check_output(
-                    [*sql, "-c", statement], text=True
-                ).strip()
-
             assert (
                 query(
                     f"select desired_phase from workloads_manager.workloads_queue where id = '{workload_id}'"

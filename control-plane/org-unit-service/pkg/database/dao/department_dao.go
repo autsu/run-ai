@@ -39,7 +39,7 @@ const (
 )
 
 func CreateDepartment(ctx context.Context, department *models.Department) (*models.Department, error) {
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
@@ -59,7 +59,7 @@ func CreateDepartment(ctx context.Context, department *models.Department) (*mode
 }
 
 func CreateDepartments(ctx context.Context, departments []*models.Department) error {
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
@@ -81,7 +81,7 @@ func CreateDepartments(ctx context.Context, departments []*models.Department) er
 func HasUnlimitedGpuDepartment(ctx context.Context, clusterId string, tenantId string) (bool, error) {
 	count := int64(0)
 
-	query := runaidb.DB().WithContext(ctx).Table(models.DepartmentTable).
+	query := runaidb.DBForContext(ctx).WithContext(ctx).Table(models.DepartmentTable).
 		Joins("LEFT JOIN resources ON department.org_unit_data_id = resources.org_unit_data_id").
 		Where("resources.gpu_deserved = -1").
 		Where("department.deleted_at is null").
@@ -101,7 +101,7 @@ func UpdateDepartment(ctx context.Context, department *models.Department) (*mode
 }
 
 func UpdateDepartmentWithChildren(ctx context.Context, department *models.Department, projects *[]models.Project) (*models.Department, error) {
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
@@ -168,7 +168,7 @@ func UpdateDepartmentWithChildren(ctx context.Context, department *models.Depart
 
 func GetClusterIdByDepartment(ctx context.Context, departmentId int64, tenantId string) (string, error) {
 	var clusterId string
-	if err := runaidb.DB().WithContext(ctx).Model(&models.Department{}).Select("cluster_id").Where("id = ?", departmentId).Where("tenant_id = ?", tenantId).First(&clusterId); err != nil {
+	if err := runaidb.DBForContext(ctx).WithContext(ctx).Model(&models.Department{}).Select("cluster_id").Where("id = ?", departmentId).Where("tenant_id = ?", tenantId).First(&clusterId); err != nil {
 		return "", err
 	}
 	return clusterId, nil
@@ -203,7 +203,7 @@ func GetDepartmentsByCluster(ctx context.Context, tenantId string, clusterId uui
 			ClusterId: clusterId,
 			TenantId:  tenantId,
 		}
-		db := runaidb.DB().WithContext(ctx)
+		db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 		if permittedScopes != nil {
 			tenantPermitted := IsTenantPermitted(tenantId, permittedScopes)
@@ -265,7 +265,7 @@ func GetDepartmentsByCluster(ctx context.Context, tenantId string, clusterId uui
 }
 
 func CountDepartments(ctx context.Context, tenantId string, permittedScopes *openapi.PermittedScopes, filterBy []queryapi.Filter, verbosity models.Verbosity) (int64, error) {
-	query := runaidb.DB().WithContext(ctx)
+	query := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	query = verbosityBeforeFilterHook(verbosity, query).Where("deleted_at IS NULL").Where("tenant_id = ?", tenantId)
 
@@ -343,7 +343,7 @@ func MapProjectsToDepartments(departments *[]models.Department, projects []*mode
 }
 
 func getDepartment(ctx context.Context, department *models.Department, verbosity models.Verbosity, tenantId string, permittedScopes *openapi.PermittedScopes) (*models.Department, error) {
-	query := runaidb.DB().WithContext(ctx)
+	query := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	query = verbosityBeforeFilterHook(verbosity, query)
 
@@ -373,7 +373,7 @@ func mapToVerboseVerbosity(ctx context.Context, department *models.Department) (
 
 func GetDepartmentsByParent(ctx context.Context, parentId int64, tenantId string) (*[]models.Department, error) {
 	departments := &[]models.Department{}
-	if err := runaidb.DB().WithContext(ctx).Table(models.DepartmentTable).Where(&models.Department{ParentID: &parentId, TenantId: tenantId}).Find(&departments); err != nil {
+	if err := runaidb.DBForContext(ctx).WithContext(ctx).Table(models.DepartmentTable).Where(&models.Department{ParentID: &parentId, TenantId: tenantId}).Find(&departments); err != nil {
 		logging.WithCtx(runaictx.LoggerHook(ctx)).Errorf("Failed to get department: %v", err)
 		return nil, err
 	}
@@ -392,7 +392,7 @@ func GetDepartments(
 	includeDeleted bool,
 	verbosity models.Verbosity,
 ) (*[]models.Department, error) {
-	db := runaidb.DB()
+	db := runaidb.DBForContext(ctx)
 	if includeDeleted {
 		db = db.Unscoped()
 	}
@@ -488,7 +488,7 @@ func GetSyncDepartmentsView(
 ) (*[]models.DepartmentSyncView, error) {
 	// Use optimized SQL function instead of the view — filters by tenant/cluster
 	// before aggregating resources, avoiding full-table scans. See migration 02250002.
-	query := runaidb.DB().WithContext(ctx).Table(
+	query := runaidb.DBForContext(ctx).WithContext(ctx).Table(
 		"(SELECT * FROM get_sync_departments(?, ?)) AS sync_view", tenantId, clusterId)
 
 	if !updatedAfter.IsZero() {
@@ -526,7 +526,7 @@ func GetSyncDepartmentsView(
 }
 
 func GetDepartmentByClusterAndIds(ctx context.Context, tenantId string, clusterId uuid.UUID, ids []string, permittedScopes *openapi.PermittedScopes) (*[]models.Department, error) {
-	query := runaidb.DB().WithContext(ctx).Table(models.DepartmentViewName)
+	query := runaidb.DBForContext(ctx).WithContext(ctx).Table(models.DepartmentViewName)
 
 	query = query.Where(&models.Department{
 		TenantId:  tenantId,
@@ -545,7 +545,7 @@ func GetDepartmentByClusterAndIds(ctx context.Context, tenantId string, clusterI
 
 func GetDepartmentsByIds(ctx context.Context, tenantId string, ids []int64, permittedScopes *openapi.PermittedScopes) (*[]models.Department, error) {
 	departments := &[]models.Department{}
-	query := runaidb.DB().WithContext(ctx).
+	query := runaidb.DBForContext(ctx).WithContext(ctx).
 		Table(models.DepartmentTable).
 		Where("tenant_id = ?", tenantId).
 		Where("id in ?", ids)
@@ -571,7 +571,7 @@ func DeleteDepartment(ctx context.Context, departmentId int64, tenantId string, 
 		return "", err
 	}
 
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 	if department.Name == defaultDepartmentName {
@@ -598,7 +598,7 @@ func DeleteDepartmentWithChildren(ctx context.Context, department *models.Depart
 	if department.Name == defaultDepartmentName {
 		return errors.New("cannot delete default department")
 	}
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 	if deletedBy != nil {
@@ -689,7 +689,7 @@ func DeleteClusterDepartments(ctx context.Context, tenantId string, clusterId uu
 		return err
 	}
 
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
@@ -925,7 +925,7 @@ func verbosityAfterFilterHookSlice(ctx context.Context, verbosity models.Verbosi
 }
 
 func UpdateDepartmentStatus(ctx context.Context, clusterId uuid.UUID, tenantId string, departmentId string, lastSyncTime *time.Time) error {
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
@@ -945,7 +945,7 @@ func UpdateDepartmentStatus(ctx context.Context, clusterId uuid.UUID, tenantId s
 
 func GetDepartmentNamesByIds(ctx context.Context, departmentIds []string) ([]string, error) {
 	departmentNames := []string{}
-	if err := runaidb.DB().WithContext(ctx).Table(models.DepartmentTable).Where("id IN (?)", departmentIds).Pluck("name", &departmentNames); err != nil {
+	if err := runaidb.DBForContext(ctx).WithContext(ctx).Table(models.DepartmentTable).Where("id IN (?)", departmentIds).Pluck("name", &departmentNames); err != nil {
 		logging.WithCtx(runaictx.LoggerHook(ctx)).Errorf("Failed to get department names by ids: %v", err)
 		return nil, err
 	}
@@ -954,7 +954,7 @@ func GetDepartmentNamesByIds(ctx context.Context, departmentIds []string) ([]str
 
 func GetDeletedDepartments(ctx context.Context, tenantId string, deletedAfter time.Time) ([]models.Department, error) {
 	departments := []models.Department{}
-	if err := runaidb.DB().WithContext(ctx).Table(models.DepartmentTable).Unscoped().Where("tenant_id = ?", tenantId).Where("deleted_at is not null").Where("deleted_at > ?", deletedAfter).Find(&departments); err != nil {
+	if err := runaidb.DBForContext(ctx).WithContext(ctx).Table(models.DepartmentTable).Unscoped().Where("tenant_id = ?", tenantId).Where("deleted_at is not null").Where("deleted_at > ?", deletedAfter).Find(&departments); err != nil {
 		logging.WithCtx(runaictx.LoggerHook(ctx)).Errorf("Failed to fetch departments: %v", err)
 		return nil, err
 	}
@@ -964,7 +964,7 @@ func GetDeletedDepartments(ctx context.Context, tenantId string, deletedAfter ti
 
 func GetDepartmentsByClusters(ctx context.Context, tenantId string, clusterIds []string) ([]models.Department, error) {
 	departments := []models.Department{}
-	if err := runaidb.DB().WithContext(ctx).Table(models.DepartmentTable).Where("tenant_id = ?", tenantId).Where("cluster_id in ?", clusterIds).Find(&departments); err != nil {
+	if err := runaidb.DBForContext(ctx).WithContext(ctx).Table(models.DepartmentTable).Where("tenant_id = ?", tenantId).Where("cluster_id in ?", clusterIds).Find(&departments); err != nil {
 		logging.WithCtx(runaictx.LoggerHook(ctx)).Errorf("Failed to fetch departments: %v", err)
 		return nil, err
 	}

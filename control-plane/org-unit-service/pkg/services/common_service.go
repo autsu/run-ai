@@ -613,7 +613,7 @@ func IsLimitQuotaOverSubscriptionEnabled(ctx context.Context) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	setting, err := setting_pkg.Get[*settings.LimitQuotaOverSubscription](*tenantId)
+	setting, err := setting_pkg.GetForContext[*settings.LimitQuotaOverSubscription](ctx, *tenantId)
 	if err != nil {
 		return false, err
 	}

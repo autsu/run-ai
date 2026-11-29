@@ -58,7 +58,7 @@ func GetAllTenantDepartments(ctx context.Context, tenantId string) ([]*models.De
 func GetAllTenantNodeTypes(ctx context.Context, tenantId string) ([]*models.NodeType, error) {
 	var nodeTypes []*models.NodeType
 	nodeTypesList := &[]models.NodeType{}
-	db := runaidb.DB().WithContext(ctx).Table(models.NodeTypeTable).Unscoped()
+	db := runaidb.DBForContext(ctx).WithContext(ctx).Table(models.NodeTypeTable).Unscoped()
 	if err := db.Where(&models.NodeType{TenantId: tenantId}).Find(nodeTypesList); err != nil {
 		logging.WithCtx(runaictx.LoggerHook(ctx)).Errorf("Failed get node type: %v", err)
 		return nil, err
@@ -102,7 +102,7 @@ func HardDeleteTenantNodeTypes(ctx context.Context, tenantId string) error {
 	if len(nodeTypes) == 0 {
 		return nil
 	}
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
@@ -151,7 +151,7 @@ func HardDeleteTenantProjects(ctx context.Context, tenantId string, projects []*
 
 	clusterIds := getProjectsClusterIds(projects)
 
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
@@ -202,7 +202,7 @@ func HardDeleteTenantDepartments(ctx context.Context, tenantId string, departmen
 		return nil
 	}
 	clusterIds := getDepartmentsClusterIds(departments)
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
@@ -249,7 +249,7 @@ func HardDeleteOvertimeData(ctx context.Context, tenantId string, projects []*mo
 	for _, project := range projects {
 		orgUnitsIds = append(orgUnitsIds, project.OrgUnitData.ID)
 	}
-	if _, err := runaidb.DB().WithContext(ctx).Where("org_unit_data_id in ?", orgUnitsIds).Unscoped().Delete(&models.OvertimeData{}); err != nil {
+	if _, err := runaidb.DBForContext(ctx).WithContext(ctx).Where("org_unit_data_id in ?", orgUnitsIds).Unscoped().Delete(&models.OvertimeData{}); err != nil {
 		logError(ctx, tenantId, "OvertimeData", err)
 		return err
 	}
