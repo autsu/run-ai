@@ -71,13 +71,17 @@ set, the same process also runs the original `anyworkload-controller` with Dromo
 Set `CERT_DIR` for the Agent project webhook. Those directories must contain
 `tls.crt` and `tls.key`. The embedded controller uses webhook port 9444 and
 metrics port 9401. Apply the original `WorkloadRunner` CRD, and apply
-`RestartRequest` when restart support is enabled. Install the worker cluster's
-Karta operator and CRD at the version pinned by the Run:ai cluster chart.
-Dromos waits for a ready Karta for the submitted workload kind.
+`RestartRequest` when restart support is enabled. Apply the Workload-Map
+`Karta` CRD at the version pinned by the Run:ai cluster chart. Set
+`RUNAI_EMBED_KARTA=true` to run the original Workload-Map operator in the same
+binary, or use the standalone operator supplied by the chart. Use the
+Workload-Map operator's Kubernetes permissions for the embedded instance.
+Dromos waits for a ready Karta definition for the submitted workload kind.
 
 For a worker cluster managed separately, the same executable provides
-`runai agent` and `runai anyworkload-controller` entry points. Supply the Agent's
-control-plane URL via its original `ENDPOINT` setting in this mode.
+`runai agent` and `runai anyworkload-controller` entry points. The latter also
+accepts `RUNAI_EMBED_KARTA=true`. Supply the Agent's control-plane URL via its
+original `ENDPOINT` setting in this mode.
 
 For an alternative scheduler, set `USE_NAMESPACE_PROJECT_LABELS=true` and
 label each preprovisioned workload namespace with `runai/project-id` equal to
@@ -123,3 +127,21 @@ remove the old child and the workload controller creates its replacement.
 `MAX_RETRIES_PER_ADVICE` bounds failed requests per recommendation. Both
 default to three. Jobs managed only by Kubernetes continue to use their
 native Job retry policy.
+
+## Node health checks
+
+`runai node-health run` uses the original NVIDIA Health Validation toolkit
+to collect data on the Linux node where the command runs and evaluate it
+with NVIDIA's catalog. The `node-health` subcommand is available in Linux
+builds with `CGO_ENABLED=1`. GPU measurements require access to the node's
+NVIDIA driver and hardware.
+
+The evaluator accepts the original Health Validation `ObservationBatch`
+JSON. It can run without a GPU, for example to replay observations from
+an earlier check. The architecture selects the catalog's applicable
+checks and thresholds. The command emits the upstream JSON verdict.
+
+```sh
+runai node-health collect > observations.json
+runai node-health evaluate --architecture GB200 --file observations.json
+```

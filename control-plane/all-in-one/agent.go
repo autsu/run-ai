@@ -13,6 +13,7 @@ import (
 	"github.com/dsx-ai-factory/run-ai/runai-cluster/cluster/agent/pkg/startup"
 	anyworkload "github.com/dsx-ai-factory/run-ai/runai-cluster/cluster/anyworkload-controller/pkg/startup"
 	"github.com/dsx-ai-factory/run-ai/runai-cluster/cluster/common/constants"
+	"golang.org/x/sync/errgroup"
 	ctrl "sigs.k8s.io/controller-runtime"
 )
 
@@ -41,8 +42,15 @@ func configureAnyWorkload(certDir string) (func(context.Context) error, error) {
 	if err != nil {
 		return nil, err
 	}
+	embedKarta := os.Getenv("RUNAI_EMBED_KARTA") == "true"
 	return func(ctx context.Context) error {
-		return anyworkload.Run(ctx, kube, serving, recovery...)
+		if !embedKarta {
+			return anyworkload.Run(ctx, kube, serving, recovery...)
+		}
+		workers, ctx := errgroup.WithContext(ctx)
+		workers.Go(func() error { return runKartaOperator(ctx, kube) })
+		workers.Go(func() error { return anyworkload.Run(ctx, kube, serving, recovery...) })
+		return workers.Wait()
 	}, nil
 }
 

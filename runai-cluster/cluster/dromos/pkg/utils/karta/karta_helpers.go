@@ -28,12 +28,16 @@ const (
 // GetKartaPerGvkLabelSelectors returns a ListOptions that filters Karta CRs by
 // matching their GVK labels against the supplied GVK.
 func GetKartaPerGvkLabelSelectors(gvk schema.GroupVersionKind) *client.ListOptions {
+	return kartaLabelSelector(gvk, KartaGroupLabel, KartaVersionLabel, KartaKindLabel)
+}
+
+func kartaLabelSelector(gvk schema.GroupVersionKind, groupLabel, versionLabel, kindLabel string) *client.ListOptions {
 	labelSelector := client.MatchingLabels{
-		KartaGroupLabel: gvk.Group,
-		KartaKindLabel:  gvk.Kind,
+		groupLabel: gvk.Group,
+		kindLabel:  gvk.Kind,
 	}
 	if gvk.Version != "" {
-		labelSelector[KartaVersionLabel] = gvk.Version
+		labelSelector[versionLabel] = gvk.Version
 	}
 	listOpts := &client.ListOptions{}
 	labelSelector.ApplyToList(listOpts)

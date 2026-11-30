@@ -7,6 +7,7 @@ package main
 
 import (
 	"context"
+	"crypto/fips140"
 	"errors"
 	"fmt"
 	"net"
@@ -47,8 +48,6 @@ import (
 	"github.com/dsx-ai-factory/run-ai/runai-common-packages/tracing"
 	"github.com/go-chi/chi/v5"
 	"golang.org/x/sync/errgroup"
-
-	_ "github.com/dsx-ai-factory/run-ai/runai-common-packages/fips"
 )
 
 type serviceRuntime struct {
@@ -66,6 +65,12 @@ func newServiceRuntime(db *runaidb.Instance, backend setting.BackendClient) serv
 }
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "node-health" {
+		os.Exit(runNodeHealth(os.Args[2:], os.Stdin, os.Stdout, os.Stderr))
+	}
+	logging.Init(nil)
+	logging.Infof("FIPS 140-3 status: enabled=%t enforced=%t version=%q",
+		fips140.Enabled(), fips140.Enforced(), fips140.Version())
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	if err := execute(ctx, os.Args[1:]); err != nil {
@@ -87,13 +92,16 @@ func execute(ctx context.Context, args []string) error {
 		}
 		return run(ctx)
 	default:
-		return errors.New("usage: runai [agent|anyworkload-controller]")
+		return errors.New("usage: runai [agent|anyworkload-controller|node-health]")
 	}
 }
 
 func run(ctx context.Context) (runErr error) {
 	if os.Getenv("RUNAI_ADVICE_MODE") != "" && os.Getenv("RUNAI_DROMOS_CERT_DIR") == "" {
 		return errors.New("RUNAI_ADVICE_MODE requires RUNAI_DROMOS_CERT_DIR")
+	}
+	if os.Getenv("RUNAI_EMBED_KARTA") == "true" && os.Getenv("RUNAI_DROMOS_CERT_DIR") == "" {
+		return errors.New("RUNAI_EMBED_KARTA requires RUNAI_DROMOS_CERT_DIR")
 	}
 	cleanup, err := setDefaultEnvironment()
 	if err != nil {

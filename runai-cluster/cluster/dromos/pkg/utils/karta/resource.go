@@ -32,23 +32,24 @@ func NewFactory(client client.Reader) *Factory {
 }
 
 func (ru *Factory) GetKartaForGVK(ctx context.Context, gvk schema.GroupVersionKind) (*kartav1alpha1.Karta, error) {
-	labelSelectors := GetKartaPerGvkLabelSelectors(gvk)
-	kartaList := &kartav1alpha1.KartaList{}
-
-	if err := ru.client.List(ctx, kartaList, labelSelectors); err != nil {
-		return nil, fmt.Errorf("failed to list Kartas: %w", err)
+	selectors := []*client.ListOptions{
+		GetKartaPerGvkLabelSelectors(gvk),
+		kartaLabelSelector(gvk, kartav1alpha1.LabelRootGroup, kartav1alpha1.LabelRootVersion, kartav1alpha1.LabelRootKind),
 	}
-
-	for i := range kartaList.Items {
-		karta := &kartaList.Items[i]
-
-		kartaGVK, err := GetRootComponentGVK(karta)
-		if err != nil {
-			return nil, err
+	for _, selector := range selectors {
+		kartaList := &kartav1alpha1.KartaList{}
+		if err := ru.client.List(ctx, kartaList, selector); err != nil {
+			return nil, fmt.Errorf("failed to list Kartas: %w", err)
 		}
-
-		if *kartaGVK == gvk {
-			return karta, nil
+		for i := range kartaList.Items {
+			karta := &kartaList.Items[i]
+			kartaGVK, err := GetRootComponentGVK(karta)
+			if err != nil {
+				return nil, err
+			}
+			if *kartaGVK == gvk {
+				return karta, nil
+			}
 		}
 	}
 

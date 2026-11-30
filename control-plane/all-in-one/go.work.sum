@@ -1579,8 +1579,12 @@ github.com/Microsoft/hcsshim/test v0.0.0-20201218223536-d3e5debf77da/go.mod h1:5
 github.com/Microsoft/hcsshim/test v0.0.0-20210227013316-43a75bb4edd3/go.mod h1:mw7qgWloBUl75W/gVH3cQszUg1+gUITj7D6NY7ywVnY=
 github.com/Microsoft/hnslib v0.1.2/go.mod h1:5vTyBey4N/VI2ZTNh2gdWhkPMefSbCFYjpvVwye+qtI=
 github.com/NVIDIA/go-nvlib v0.9.1-0.20251202135446-d0f42ba016dd/go.mod h1:7mzx9FSdO9fXWP9NKuZmWkCwhkEcSWQFe2tmFwtLb9c=
+github.com/NVIDIA/go-nvlib v0.13.0 h1:veqetT7p2m+u7yPVAtXQ/nLAqotTdZF1+RzpLd1Ycis=
+github.com/NVIDIA/go-nvlib v0.13.0/go.mod h1:OmA7IhiBevXA4jUElFQjwmAZJLqrIAofyyn9MvRcz7s=
 github.com/NVIDIA/go-nvml v0.13.0-1/go.mod h1:+KNA7c7gIBH7SKSJ1ntlwkfN80zdx8ovl4hrK3LmPt4=
 github.com/NVIDIA/go-nvml v0.13.0-1.0.20260212130905-92cf8c963449/go.mod h1:ahi2psRYoa+wYUBIrZPRO+wJs9lcvMhxSSkjjvsJJNQ=
+github.com/NVIDIA/go-nvml v0.13.4-1 h1:2E7RdOLBxHGSXq8sUw+c5Y0aWmFT7Cj+ZdjYulgUH18=
+github.com/NVIDIA/go-nvml v0.13.4-1/go.mod h1:id63qwpoDWpFXwnwM6psDCSqW4BmNu6mWpr4YeQtPGo=
 github.com/NVIDIA/k8s-dra-driver-gpu v0.0.0-20250516142240-dc61b93a9b0a/go.mod h1:yn/6Hn3mIXtZ7s8AdIKhhEAov9aXXn4wqD3bozJR77k=
 github.com/NVIDIA/k8s-dra-driver-gpu v0.0.0-20251124164413-9b590606ceb6/go.mod h1:L4pYXkm4uAAdbfCcD9s8BUimSLk6QpYRNMXIYw3js0Y=
 github.com/NVIDIA/k8s-test-infra v0.0.0-20240806103558-2d7411125519/go.mod h1:swNnqbpmX/Xke6CaW7C+XbWJPy8hDs3IA//xPIHBV98=
@@ -2087,6 +2091,8 @@ github.com/docker/go-metrics v0.0.0-20180209012529-399ea8c73916/go.mod h1:/u0gXw
 github.com/docker/go-metrics v0.0.1/go.mod h1:cG1hvH2utMXtqgqqYE9plW6lDxS3/5ayHzueweSI3Vw=
 github.com/docker/go-units v0.4.0/go.mod h1:fgPhTUdO+D/Jk86RDLlptpiXQzgHJF7gydDDbaIK4Dk=
 github.com/docker/libtrust v0.0.0-20150114040149-fa567046d9b1/go.mod h1:cyGadeNEkKy96OOhEzfZl+yxihPEzKnqJwvfuSUqbZE=
+github.com/dsx-ai-factory/health-validation v0.0.0-20261030235423-2f3105bd08c5 h1:AFm4T2dMQkdagKcaUl4n86hv1i6QkyZxSq6BVETshyI=
+github.com/dsx-ai-factory/health-validation v0.0.0-20261030235423-2f3105bd08c5/go.mod h1:OXYKyzSJcdVTulBT6irqrsgNBBw6YI/OJqiXD3TlK+o=
 github.com/dsx-ai-factory/run-ai/runai-common-packages/cache/v2 v2.4.4/go.mod h1:rOI0KGJYAODmIbtbFZ+EHu1RdBF/SnjxRxcp8+Y0NR0=
 github.com/dsx-ai-factory/run-ai/runai-common-packages/config v1.2.8/go.mod h1:xAYNpT7DXg6+KXXeNERsHq6fYR605zz2lE+GCE8BKZY=
 github.com/dsx-ai-factory/run-ai/runai-common-packages/metrics v1.2.5/go.mod h1:9hjg4OEtK3FRgwQrSVVg+FoZS655NKhdAD0OPZrkB9o=
@@ -2094,6 +2100,10 @@ github.com/dsx-ai-factory/run-ai/runai-common-packages/metrics v1.2.11/go.mod h1
 github.com/dsx-ai-factory/run-ai/runai-common-packages/tracing v1.0.25/go.mod h1:FDs6BdOay1hsoGOSDIu9WUS3GyPzzwL89MjfMssU6sA=
 github.com/dsx-ai-factory/run-ai/runai-common-packages/tracing v1.0.26/go.mod h1:kIsDxusbprdR9zaphXs8DN/F57U1WnxX8h7Dc+TBpeM=
 github.com/dsx-ai-factory/run-ai/runai-common-packages/tracing v1.0.34/go.mod h1:nGYu24wfKtDkYyS8BpIQw2DJc5xJJf1xYOeDJe+nGoU=
+github.com/dsx-ai-factory/workload-map v0.2.6 h1:599FcQJQMV2tGllIl8teMnvEvHdaPrcFdndEDwHKo14=
+github.com/dsx-ai-factory/workload-map v0.2.6/go.mod h1:SPSjruxq0ngkk/U+blV33NCvd8AZifYgpTamCSHEPd4=
+github.com/dsx-ai-factory/workload-map/operator v0.0.0-20260915114335-ea3628fb98fe h1:dE2F2bmtKNZJuE6GCUtUqx5I5+oULNxrIdO1NnPgYA8=
+github.com/dsx-ai-factory/workload-map/operator v0.0.0-20260915114335-ea3628fb98fe/go.mod h1:3KQPi4oohbcoCcOX5vh+XaGEE77hOCbpK+f8uDd2DsI=
 github.com/dustin/go-humanize v0.0.0-20171111073723-bb3d318650d4/go.mod h1:HtrtbFcZ19U5GC7JDqmcUSB87Iq5E25KnS6fMYU6eOk=
 github.com/dustin/go-humanize v1.0.0/go.mod h1:HtrtbFcZ19U5GC7JDqmcUSB87Iq5E25KnS6fMYU6eOk=
 github.com/dvsekhvalnov/jose2go v1.7.0/go.mod h1:QsHjhyTlD/lAVqn/NSbVZmSCGeDehTB/mPZadG+mhXU=
@@ -3401,6 +3411,8 @@ go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp v1.32.0/go.mod
 go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp v1.39.0/go.mod h1:NwjeBbNigsO4Aj9WgM0C+cKIrxsZUaRmZUO7A8I7u8o=
 go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp v1.43.0 h1:w1K+pCJoPpQifuVpsKamUdn9U0zM3xUziVOqsGksUrY=
 go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp v1.43.0/go.mod h1:HBy4BjzgVE8139ieRI75oXm3EcDN+6GhD88JT1Kjvxg=
+go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp v1.47.0 h1:7kszRN4Ze5GeAkUnBjBSUIunVBMA+mZIG04auueqguM=
+go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp v1.47.0/go.mod h1:CLzakYy8jOdkBfcveCWYkeKJxujcF4xPhh2Z7IfE98U=
 go.opentelemetry.io/otel/exporters/otlp/otlptrace v1.3.0/go.mod h1:hO1KLR7jcKaDDKDkvI9dP/FIhpmna5lkqPUQdEjFAM8=
 go.opentelemetry.io/otel/exporters/otlp/otlptrace v1.7.0/go.mod h1:ceUgdyfNv4h4gLxHR0WNfDiiVmZFodZhZSbOLhpxqXE=
 go.opentelemetry.io/otel/exporters/otlp/otlptrace v1.19.0/go.mod h1:IPtUMKL4O3tH5y+iXVyAXqpAwMuzC1IrxVS81rummfE=
