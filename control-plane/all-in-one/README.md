@@ -96,3 +96,30 @@ set `runai/queue`, `runai/department-id`, and `runai/department-name` on the
 namespace for the workload's project and department. In this mode Cluster Sync
 reports native workloads through ExternalWorkload and watches the related
 Pods and WorkloadRunners. The workers serve metrics on ports 9403 and 9402.
+
+## Workload recovery with Heimdall
+
+Set `RUNAI_ADVICE_MODE=action` to run the original
+`advice-restart-controller` in the same Kubernetes manager as
+`anyworkload-controller`. Set it to `log` to observe recommendations before
+allowing the controller to create restart requests. In the combined process
+also set `RUNAI_DROMOS_CERT_DIR`. The same setting works with the
+`runai anyworkload-controller` subcommand for a separately managed worker
+cluster. Leave `RESTART_ENABLED` at its default of `true`.
+
+Deploy [Mission Control autonomous job recovery in Run:ai mode](https://docs.nvidia.com/mission-control/docs/nmc-software-installation-guide/latest/are-install/are-install.html#run-ai-mode-deployment)
+to collect training signals and write `Advice` objects in the workload
+cluster. Label the jobs it should track with `heimdall.nvidia.com/workflow-id`.
+For the embedded controller, install the `Advice` and
+`RestartRequest` CRDs and use a Kubernetes identity with the permissions
+granted by the original advice-restart-controller and anyworkload-controller
+roles. Run only one advice-restart-controller for the same workloads.
+
+When the detector recommends a restart, the embedded controller resolves
+the child job to its owning `WorkloadRunner`, creates a `RestartRequest`,
+and forwards any node exclusions in the advice. The restart reconcilers
+remove the old child and the workload controller creates its replacement.
+`RESTART_LIMIT` controls successful advice-driven restarts per workload.
+`MAX_RETRIES_PER_ADVICE` bounds failed requests per recommendation. Both
+default to three. Jobs managed only by Kubernetes continue to use their
+native Job retry policy.

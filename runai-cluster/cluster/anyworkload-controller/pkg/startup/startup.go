@@ -40,7 +40,7 @@ type ServingOptions struct {
 	WebhookPort int
 }
 
-func Run(ctx context.Context, kube *rest.Config, serving *ServingOptions) error {
+func Run(ctx context.Context, kube *rest.Config, serving *ServingOptions, extensions ...app.Option) error {
 	if err := rcpconfig.Register[*dromosconfig.DromosConfig](); err != nil {
 		return fmt.Errorf("register dromos config: %w", err)
 	}
@@ -102,5 +102,5 @@ func Run(ctx context.Context, kube *rest.Config, serving *ServingOptions) error 
 		log.Debug().Msg("snapshot integration inactive")
 	}
 
-	return app.RunController(ctx, options...)
+	return app.RunController(ctx, append(options, extensions...)...)
 }

@@ -37,8 +37,12 @@ func configureAnyWorkload(certDir string) (func(context.Context) error, error) {
 	if certDir != "" {
 		serving = &anyworkload.ServingOptions{CertDir: certDir, MetricsPort: 9401, WebhookPort: 9444}
 	}
+	recovery, err := configureAdviceRestart()
+	if err != nil {
+		return nil, err
+	}
 	return func(ctx context.Context) error {
-		return anyworkload.Run(ctx, kube, serving)
+		return anyworkload.Run(ctx, kube, serving, recovery...)
 	}, nil
 }
 

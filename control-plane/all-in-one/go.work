@@ -13,6 +13,7 @@ use (
 	../tenants-manager
 	../workloads
 	../workloads-manager
+	../../runai-cluster/cluster/advice-restart-controller
 	../../runai-cluster/cluster/agent
 	../../runai-cluster/cluster/anyworkload-controller
 	../../runai-cluster/cluster/cluster-sync

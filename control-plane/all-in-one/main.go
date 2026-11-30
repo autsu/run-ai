@@ -92,6 +92,9 @@ func execute(ctx context.Context, args []string) error {
 }
 
 func run(ctx context.Context) (runErr error) {
+	if os.Getenv("RUNAI_ADVICE_MODE") != "" && os.Getenv("RUNAI_DROMOS_CERT_DIR") == "" {
+		return errors.New("RUNAI_ADVICE_MODE requires RUNAI_DROMOS_CERT_DIR")
+	}
 	cleanup, err := setDefaultEnvironment()
 	if err != nil {
 		return err
