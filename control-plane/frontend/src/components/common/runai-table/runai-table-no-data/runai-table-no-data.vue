@@ -19,7 +19,7 @@
             <q-icon v-if="phIconName" :name="phIconName" :size="iconSize + 'px'" class="empty-state-ph-icon" />
             <runai-svg-icon v-else :name="iconName || ''" :size="iconSize" class="" />
           </div>
-          <div class="row justify-center empty-state-message text-b-subtitle2">{{ message }}</div>
+          <div class="row justify-center empty-state-message text-b-subtitle2">{{ uiText(message) }}</div>
           <div class="row justify-center empty-state-message text-b-subtitle2">
             <slot name="secondary-text"></slot>
           </div>
@@ -40,7 +40,7 @@
           </div>
         </template>
         <template v-else>
-          <div class="row justify-center empty-state-message text-b-subtitle2">{{ noFilterResultsText }}</div>
+          <div class="row justify-center empty-state-message text-b-subtitle2">{{ uiText(noFilterResultsText) }}</div>
           <section v-if="showFilterIconAndButton">
             <!-- lightIcon: minimal filter empty-state (plain bold funnel, no green circle, no clear-filters button) -->
             <div class="row justify-center q-my-md no-results-icon">
@@ -64,6 +64,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 
 import { RunaiSvgIcon } from "@/components/common/runai-svg-icon";
@@ -130,15 +131,10 @@ export default defineComponent({
       default: false,
     },
   },
-  data() {
-    return {
-      message: "" as string,
-    };
-  },
-  created() {
-    this.message = this.customMessage ? this.customMessage : `You don't have any ${this.entityPlural} yet.`;
-  },
   computed: {
+    message(): string {
+      return this.customMessage || `You don't have any ${this.entityPlural} yet.`;
+    },
     Action(): typeof Action {
       return Action;
     },
@@ -178,6 +174,7 @@ export default defineComponent({
     },
   },
   methods: {
+    uiText,
     clearFilters(): void {
       this.$emit("clear-filters");
     },

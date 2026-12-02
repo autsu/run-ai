@@ -5,10 +5,30 @@
 import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { QTooltip, Quasar } from "quasar";
+import { setUiLanguage } from "@/i18n/locale";
+import { EWorkloadTypeTooltip } from "@/models/workload.model";
 import RunaiTooltip from "./runai-tooltip.vue";
 
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  setUiLanguage("en-US");
+});
 describe("shared help tooltip", () => {
+  it("updates the training tooltip and its accessible label when the language changes", async () => {
+    const wrapper = mount(RunaiTooltip, {
+      props: { tooltipText: EWorkloadTypeTooltip.Training },
+      global: { plugins: [Quasar], stubs: { QTooltip: { template: "<div><slot /></div>" } } },
+    });
+
+    expect(wrapper.text()).toContain(EWorkloadTypeTooltip.Training);
+    setUiLanguage("zh-CN");
+    await wrapper.vm.$nextTick();
+    const translated = "用于单机或分布式模型训练，适合需要大量计算资源的模型开发。";
+    expect(wrapper.text()).toContain(translated);
+    expect(wrapper.attributes("aria-label")).toContain(translated);
+    wrapper.unmount();
+  });
+
   it("preserves native tooltip events and existing defaults", () => {
     const wrapper = mount(RunaiTooltip, { props: { tooltipText: "Help" }, global: { plugins: [Quasar] } });
     const popup = wrapper.findComponent(QTooltip);

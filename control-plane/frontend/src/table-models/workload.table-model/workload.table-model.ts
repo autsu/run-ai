@@ -26,6 +26,8 @@ import {
   type WorkloadRequestResources,
   WorkloadSortFilterFields,
 } from "@/swagger-models/workloads-client";
+import { uiText } from "@/i18n/locale";
+import { workloadDateTime } from "@/i18n/date-display";
 import { dateUtil } from "@/utils/date.util";
 import { stringUtil } from "@/utils/string.util";
 import { workloadUtil } from "@/utils/workload.util";
@@ -126,13 +128,14 @@ const allEventHistoryColumnsMap = {
     display: true,
     sortable: true,
     format: (createdAt: string) =>
-      createdAt && dateUtil.dateAndTimeFormat(new Date(createdAt), { includeMilliseconds: true, includeSeconds: true }),
+      createdAt && workloadDateTime(new Date(createdAt), { includeMilliseconds: true, includeSeconds: true }),
   },
   event: {
     name: "event",
     label: "Event",
     field: (historyRecord: HistoryRecord) =>
       workloadUtil.isPhaseUpdateRecordType(historyRecord) ? "Status changed" : historyRecord.spec.event?.reason,
+    format: (value: string, row: HistoryRecord) => (workloadUtil.isPhaseUpdateRecordType(row) ? uiText(value) : value),
     align: "left",
     sortable: true,
     display: true,
@@ -141,6 +144,7 @@ const allEventHistoryColumnsMap = {
     name: "eventType",
     label: "Event type",
     field: (historyRecord: HistoryRecord) => historyRecord.spec.event?.type || "-",
+    format: (value: string) => uiText(value),
     align: "left",
     sortable: true,
     display: true,

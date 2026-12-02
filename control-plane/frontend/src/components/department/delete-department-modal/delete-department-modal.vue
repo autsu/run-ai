@@ -6,13 +6,16 @@
 <template>
   <runai-delete-modal @delete="$emit('delete')" @cancel="$emit('cancel')" :deleting="isDepartmentDeleting">
     <template #title>
-      <p class="delete-modal-msg q-mt-md">Permanently delete department {{ currentDepartment.name }}?</p>
+      <p class="delete-modal-msg q-mt-md">
+        {{ uiMessage("Permanently delete department {name}?", { name: currentDepartment.name }) }}
+      </p>
     </template>
     <template #description>Once a department is deleted, it cannot be restored.</template>
   </runai-delete-modal>
 </template>
 
 <script lang="ts">
+import { uiMessage } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 //cmps
 import { RunaiDeleteModal } from "@/components/common/runai-delete-modal/";
@@ -34,6 +37,7 @@ export default defineComponent({
       required: true,
     },
   },
+  methods: { uiMessage },
 });
 </script>
 

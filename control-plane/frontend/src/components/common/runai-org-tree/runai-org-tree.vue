@@ -15,7 +15,7 @@
       :ticked="ticked"
       @update:ticked="updateTicked"
       :filter="searchTerm"
-      :no-results-label="noResultsLabel"
+      :no-results-label="uiText(noResultsLabel)"
       :duration="100"
       v-model:expanded="expandedNodes"
     >
@@ -26,7 +26,7 @@
           <runai-tooltip
             v-if="prop.node.tooltip"
             class="tooltip-icon q-ml-xs runai-icon-btn--small"
-            :tooltip-text="prop.node.tooltip"
+            :tooltip-text="uiText(prop.node.tooltip)"
             width="450px"
             size="xs"
             tooltip-position="right"
@@ -40,6 +40,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent } from "vue";
 import type { PropType } from "vue";
 // stores
@@ -147,6 +148,7 @@ export default defineComponent({
     this.disableNodes(this.nodes);
   },
   methods: {
+    uiText,
     async initTreeNodes(): Promise<void> {
       const orgTree: IOrgTreeNode = orgTreeService.getOrgTree(this.authStore.orgUnitList);
       if (this.selectedClusterId) {

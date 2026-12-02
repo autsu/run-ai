@@ -8,7 +8,7 @@
     <policy-number-input
       aid="gpu-devices-input"
       class="col-3 q-mr-lg"
-      label="GPU devices"
+      :label="uiText('GPU devices')"
       :min-value="0"
       :model-value="modelValue.gpuDevicesRequest"
       @update:model-value="updateGpuDevicesRequest"
@@ -19,17 +19,20 @@
     <runai-toggle
       :model-value="isFractioning"
       @update:model-value="updateIsFractioning"
-      label="GPU fractioning"
+      :label="uiText('GPU fractioning')"
       :left-label="false"
       :disable="isFractioningDisabled"
       :tooltip="fractioningDisabledTooltip"
       aid="gpu-fraction-toggle"
     />
-    <runai-tooltip tooltip-text="Enable GPU fractioning to allocate a portion of the GPU memory to each device" />
+    <runai-tooltip
+      :tooltip-text="uiText('Enable GPU fractioning to allocate a portion of the GPU memory to each device')"
+    />
   </section>
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 // Components
 import { PolicyNumberInput } from "@/components/common/policy-number-input";
@@ -114,6 +117,7 @@ export default defineComponent({
     },
   },
   methods: {
+    uiText,
     updateIsFractioning(value: boolean): void {
       const defaultPortionLimit = this.supportGpuLimit ? this.policyDefaults?.gpuPortionLimit || 0.5 : undefined;
 

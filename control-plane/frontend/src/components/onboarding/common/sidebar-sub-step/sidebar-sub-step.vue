@@ -19,15 +19,17 @@
     @keydown.enter.prevent="handleClick"
     @keydown.space.prevent="handleClick"
   >
-    {{ subStep.title }}
+    {{ uiText(subStep.title) }}
   </div>
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 import type { OnboardingSubStep } from "@/components/onboarding/common/onboarding-sidebar/types";
 
 export default defineComponent({
+  setup: () => ({ uiText }),
   name: "sidebar-sub-step",
   emits: {
     click: () => true,

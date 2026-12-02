@@ -14,7 +14,7 @@ export type TourButton = "next" | "previous" | "close";
 
 export interface TourPopover {
   title?: string;
-  description?: string;
+  description?: string | (() => string);
   side?: TourSide;
   align?: TourAlignment;
   showButtons?: TourButton[];
@@ -209,7 +209,7 @@ export interface PopoverProps {
   target: string;
   step: TourStep;
   title?: string;
-  description?: string;
+  description?: string | (() => string);
   showProgress: boolean;
   progressText: string;
   showButtons: TourButton[];

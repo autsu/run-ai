@@ -6,17 +6,20 @@
 <template>
   <div class="sidebar-header">
     <runai-distribution-logo v-bind="distributionLogoPreset" class="onboarding-distribution-logo" />
+    <ui-language-menu class="q-mt-md text-white" />
   </div>
 </template>
 
 <script lang="ts">
 import { defineComponent } from "vue";
+import UiLanguageMenu from "@/components/infra/ui-language-menu/ui-language-menu.vue";
 import { DISTRIBUTION_LOGO_PRESETS, RunaiDistributionLogo } from "@/components/common/runai-distribution-logo";
 
 export default defineComponent({
   name: "sidebar-header",
   components: {
     RunaiDistributionLogo,
+    UiLanguageMenu,
   },
   setup() {
     return { distributionLogoPreset: DISTRIBUTION_LOGO_PRESETS.onboardingSidebar };

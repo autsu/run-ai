@@ -56,6 +56,7 @@ export type TBtnActionMap = Record<TAction, TBtnAction>;
 
 <script setup lang="ts">
 import { computed } from "vue";
+import { uiText } from "@/i18n/locale";
 
 interface Props {
   btnAction: TAction;
@@ -67,7 +68,7 @@ const props = withDefaults(defineProps<Props>(), { disable: false });
 
 const emit = defineEmits<{ (e: "click"): void }>();
 
-const label = computed(() => btnActionMap[props.btnAction].label);
+const label = computed(() => uiText(btnActionMap[props.btnAction].label));
 const icon = computed(() => btnActionMap[props.btnAction].icon);
 </script>
 

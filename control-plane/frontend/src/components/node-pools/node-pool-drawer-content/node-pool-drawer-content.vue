@@ -8,7 +8,7 @@
     <template v-slot:header>
       <section class="graph-header">
         <div class="node-pool-name">
-          <span class="graph-header-label">Node Pool:</span>
+          <span class="graph-header-label">{{ uiText("Node Pool") }}:</span>
           <span class="graph-header-value">{{ nodePool.name }}</span>
         </div>
       </section>
@@ -18,7 +18,7 @@
       <runai-tab
         v-model="drawerTab"
         class="full-width"
-        :tabs="[{ name: ENodePoolDrawerTabs.Metrics, label: 'METRICS', aid: 'node-pool-drawer-tab-metrics' }]"
+        :tabs="[{ name: ENodePoolDrawerTabs.Metrics, label: uiText('METRICS'), aid: 'node-pool-drawer-tab-metrics' }]"
       />
     </template>
 
@@ -33,6 +33,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent } from "vue";
 
 // cmps
@@ -70,7 +71,7 @@ export default defineComponent({
     };
   },
   setup() {
-    return { ENodePoolDrawerTabs };
+    return { ENodePoolDrawerTabs, uiText };
   },
 });
 </script>

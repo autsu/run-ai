@@ -41,7 +41,7 @@
         <runai-table-no-data
           :filter-by="filters"
           entity-name="event"
-          custom-message="There are no events yet."
+          :custom-message="uiText('There are no events yet.')"
           @clear-filters="clearFilters"
           :show-create-btn="false"
           light-icon
@@ -52,6 +52,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent } from "vue";
 import type { PropType } from "vue";
 
@@ -104,10 +105,11 @@ export default defineComponent({
       return this.filters.searchTerm || "";
     },
     columns(): ITableColumn[] {
-      return eventHistoryColumns;
+      return eventHistoryColumns.map((column) => ({ ...column, label: uiText(column.label) }));
     },
   },
   methods: {
+    uiText,
     getStatusOptions(historyRecord: HistoryRecord): IStatusColOptions {
       const statusOptions = WorkloadPhaseMap[(historyRecord.spec.phaseUpdate?.phase as ExtendedPhase) || ""];
       return {

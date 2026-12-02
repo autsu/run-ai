@@ -52,7 +52,7 @@
           <q-item clickable v-close-popup @click="onSignOut">
             <q-item-section>
               <q-item-label class="logout-row" aid="sign-out-btn">
-                <div>Sign out</div>
+                <div>{{ uiText("Sign out") }}</div>
               </q-item-label>
             </q-item-section>
           </q-item>
@@ -69,6 +69,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 
 // cmps
@@ -79,6 +80,7 @@ import { RunaiAvatar } from "@/components/common/runai-avatar";
 import { useAuthStore } from "@/stores/auth.store";
 
 export default defineComponent({
+  setup: () => ({ uiText }),
   components: {
     RunaiChangePasswordModal,
     RunaiAvatar,

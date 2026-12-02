@@ -6,7 +6,7 @@
 <template>
   <section class="config-map-instance-section">
     <div class="q-mb-md">
-      <div class="q-py-md">Set the data origin</div>
+      <div class="q-py-md">{{ uiText("Set the data origin") }}</div>
       <div class="row">
         <runai-tooltip-wrapper
           :display-tooltip="allowOnlyContainerPath"
@@ -21,7 +21,7 @@
             standard
             :model-value="modelValue.configMap"
             :options="configMapNames"
-            label="ConfigMap name"
+            :label="uiText('ConfigMap name')"
             stack-label
             placeholder="Select..."
             :rules="[validationRules.validateNameSelected]"
@@ -43,7 +43,7 @@
           aid="mount-subpath-input"
           :model-value="modelValue.subPath"
           no-error-icon
-          label="Sub path"
+          :label="uiText('Sub path')"
           stack-label
           placeholder="e.g., local/data"
           input-class="placeholder-italic"
@@ -65,7 +65,7 @@
           class="config-map-mount-path-input col-6"
           :model-value="modelValue.mountPath"
           no-error-icon
-          label="Container path"
+          :label="uiText('Container path')"
           stack-label
           placeholder="e.g., /home/local/data"
           input-class="placeholder-italic"
@@ -85,6 +85,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 // Components
 import { RunaiSelect } from "@/components/common/runai-select";
@@ -147,6 +148,7 @@ export default defineComponent({
     },
   },
   methods: {
+    uiText,
     validSubPath(subPath: string | undefined): boolean | string {
       if (!subPath) return true;
       return isValidSubPath(subPath) || errorMessages.INVALID_SUB_PATH;

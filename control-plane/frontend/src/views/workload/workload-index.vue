@@ -18,7 +18,7 @@
           support-refresh
           @refresh-data="loadWorkloads"
           show-details-btn
-          empty-message="Select a workload to view its details"
+          :empty-message="uiText('Select a workload to view its details')"
           :selected-rows-amount="selectedRowsAmount"
           @drawer-toggled="isDrawerOpen = $event"
           @drawer-resized="drawerWidth = $event"
@@ -132,21 +132,27 @@
         entity-type="workload"
         :custom-title="
           selectedWorkloads.length === 1
-            ? `Permanently delete workload ${selectedWorkloads[0].name} and its logs?`
-            : `Permanently delete ${deletableWorkloads.length} workloads and their logs?`
+            ? uiMessage('Permanently delete workload {name} and its logs?', { name: selectedWorkloads[0].name })
+            : uiMessage('Permanently delete {count} workloads and their logs?', { count: deletableWorkloads.length })
         "
         :entity-name="selectedWorkloads[0].name"
         @cancel="isDeleteModalOpen = false"
         @delete="deleteWorkloads"
         :delete-button-label="
-          selectedWorkloads.length === 1 ? 'Delete' : `Delete ${deletableWorkloads.length} workloads`
+          selectedWorkloads.length === 1
+            ? uiText('Delete')
+            : uiMessage('Delete {count} workloads', { count: deletableWorkloads.length })
         "
       >
         <template #subheader v-if="selectedWorkloads.length !== deletableWorkloads.length">
           <div class="row items-center q-gutter-sm q-mb-md">
             <span>
-              {{ selectedWorkloads.length - deletableWorkloads.length }} out of {{ selectedWorkloads.length }} workloads
-              can't be deleted
+              {{
+                uiMessage("{blocked} out of {total} workloads can't be deleted", {
+                  blocked: selectedWorkloads.length - deletableWorkloads.length,
+                  total: selectedWorkloads.length,
+                })
+              }}
             </span>
             <runai-tooltip
               tooltip-text="At least one selected workload can't be deleted. You're either not authorized to delete them or need to go to the service account in which they were created to delete them from there."
@@ -203,6 +209,7 @@
 </template>
 
 <script lang="ts">
+import { uiMessage, uiText } from "@/i18n/locale";
 import { computed, defineComponent, type PropType, ref, type DefineComponent } from "vue";
 //store
 import { useAppStore } from "@/stores/app.store";
@@ -449,6 +456,7 @@ const WorkloadIndex = defineComponent({
     const { getDrawerParamsFromUrl, clearDrawerParams } = useWorkloadDrawerNavigation();
 
     return {
+      uiText,
       clusterStore,
       settingStore,
       activeClusterFilterId,
@@ -682,6 +690,7 @@ const WorkloadIndex = defineComponent({
     },
   },
   methods: {
+    uiMessage,
     isWorkloadStoppable(workload: Workload): boolean {
       const nonStoppablePhases: Phase[] = [
         Phase.Creating,

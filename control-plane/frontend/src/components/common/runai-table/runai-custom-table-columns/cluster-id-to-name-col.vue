@@ -10,6 +10,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 
 // models
@@ -39,6 +40,7 @@ export default defineComponent({
       return getFieldContent(this.column, this.row);
     },
     clusterName(): string {
+      if (!this.clusterUuid && this.column.ignoreFilter?.(this.row)) return uiText("All");
       return tableDisplayFormatters.getClusterName(
         this.clusterUuid,
         this.clusterStore.clusterList,

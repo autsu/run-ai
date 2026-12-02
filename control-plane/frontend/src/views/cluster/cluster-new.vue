@@ -37,7 +37,7 @@
     <template #content-footer>
       <div v-if="currentStep === 1" class="stepper-controls row justify-between full-width">
         <q-field class="col-4 form-hint no-padding" :model-value="displayFormHint" :rules="[isFormIncomplete]"></q-field>
-        <runai-btn aid="continue-btn" @click="goNext" :loading="loading" color="primary" label="Continue" />
+        <runai-btn aid="continue-btn" @click="goNext" :loading="loading" color="primary" :label="uiText('Continue')" />
       </div>
       <div v-else class="stepper-controls stepper-controls--installation row justify-end full-width">
         <runai-btn
@@ -46,16 +46,17 @@
           @click="goBack"
           aid="back-btn"
           color="primary"
-          label="Back"
+          :label="uiText('Back')"
           class="q-mr-md"
         />
-        <runai-btn aid="leave-btn" @click="leave" color="primary" label="Done" />
+        <runai-btn aid="leave-btn" @click="leave" color="primary" :label="uiText('Done')" />
       </div>
     </template>
   </runai-wizard-layout>
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { clusterNewInstallerThreshold, EClusterLocations, type IClusterInstalltionModel } from "@/models/cluster.model";
 // stores
 import { useAppStore } from "@/stores/app.store";
@@ -82,6 +83,7 @@ import type { ClustersMinimalData } from "@/swagger-models/cluster-service-clien
 import DOCS from "@/constants/docs";
 
 export default defineComponent({
+  setup: () => ({ uiText }),
   components: { ClusterCreationStep, ClusterInstallationStep, RunaiFormWrapper, RunaiWizardLayout, RunaiBtn },
   data() {
     return {
@@ -124,8 +126,8 @@ export default defineComponent({
     },
     steps(): IRunaiWizardLayoutStep[] {
       return [
-        { name: "1", title: "Setup", done: this.currentStep > 1 },
-        { name: "2", title: "Installation instructions", done: this.currentStep > 2 },
+        { name: "1", title: uiText("Setup"), done: this.currentStep > 1 },
+        { name: "2", title: uiText("Installation instructions"), done: this.currentStep > 2 },
       ];
     },
     versions(): string[] {

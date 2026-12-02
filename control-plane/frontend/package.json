@@ -20,6 +20,7 @@
     "lint:security": "npm run lint:thresholds",
     "lint": "npm i --save-dev && npm run format && ./node_modules/.bin/eslint . --ext .vue,.js,.jsx,.cjs,.mjs,.ts,.tsx,.cts,.mts --fix",
     "lint:local": "npm run format && ./node_modules/.bin/eslint . --ext .vue,.js,.jsx,.cjs,.mjs,.ts,.tsx,.cts,.mts --fix",
+    "i18n:audit": "node scripts/ui-copy-audit.mjs",
     "format": "./node_modules/.bin/prettier --check --config .prettierrc.json ./src",
     "format:write": "prettier --write --config .prettierrc.json ./src",
     "a11y:audit": "npm install --no-save puppeteer-core @axe-core/puppeteer && node scripts/a11y-audit-manual.mjs"

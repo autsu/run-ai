@@ -13,7 +13,7 @@
     :ripple="ripple"
     :color="color"
     :class="{ 'runai-tooltip-icon': !color }"
-    :aria-label="ariaLabel || 'More information: ' + tooltipText"
+    :aria-label="uiText(ariaLabel) || uiText('More information') + ': ' + uiText(tooltipText)"
     @mouseenter="pointerIn"
     @mouseleave="pointerOut"
     @focusin="focusIn"
@@ -39,12 +39,13 @@
       @show="$emit('revealed')"
       @hide="$emit('hidden')"
     >
-      <slot name="content">{{ tooltipText }} </slot>
+      <slot name="content">{{ uiText(tooltipText) }} </slot>
     </q-tooltip>
   </q-btn>
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, onBeforeUnmount, ref, type PropType } from "vue";
 import type { QTooltipProps } from "quasar";
 export type TPosition = "bottom middle" | "top middle" | "center left" | "center right";
@@ -172,6 +173,7 @@ export default defineComponent({
       }
     },
   },
+  methods: { uiText },
 });
 </script>
 

@@ -22,6 +22,7 @@
 </template>
 
 <script setup lang="ts">
+import { uiText } from "@/i18n/locale";
 import { ref, watch, onUnmounted } from "vue";
 import { useQuasar } from "quasar";
 import { RunaiDefaultLoader } from "@/components/common/runai-default-loader";
@@ -90,7 +91,7 @@ const fetchData = async (workloadId: string): Promise<void> => {
     pods.value = fetchedPods as Pod[];
     elementDetailsById.value = await fetchElementDetails(workloadId, fetchedElements);
   } catch (error: unknown) {
-    const errorAlert = new ErrorAlert({ generalMessage: "Failed to load workload structure" });
+    const errorAlert = new ErrorAlert({ generalMessage: uiText("Failed to load workload structure") });
     $q.notify(errorAlert.getNotification(error));
     elements.value = [];
     pods.value = [];

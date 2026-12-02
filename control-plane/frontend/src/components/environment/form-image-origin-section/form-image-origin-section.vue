@@ -7,14 +7,14 @@
   <section class="form-image-origin-section">
     <runai-radio-options
       v-if="!policyRules && showNgcIntegration"
-      :options="imageOptions"
+      :options="localizedImageOptions"
       v-model="imageOriginValue"
-      title="Set the environment image"
+      :title="uiText('Set the environment image')"
       :tooltip-text="tooltipText"
       :disable="disable"
       class="q-mb-md"
     />
-    <runai-section :title="imageTitle" v-if="imageOriginValue === EImageOrigin.Custom">
+    <runai-section :title="uiText(imageTitle)" v-if="imageOriginValue === EImageOrigin.Custom">
       <form-image-input
         :image="modelValue"
         @update="$emit('update:model-value', $event)"
@@ -46,6 +46,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import type { PropType } from "vue";
 import { defineComponent } from "vue";
 import { RunaiRadioOptions } from "@/components/common/runai-radio-options";
@@ -133,6 +134,13 @@ export default defineComponent({
     this.loadRegistries();
   },
   computed: {
+    localizedImageOptions(): ISelectOption[] {
+      return this.imageOptions.map((option) => ({
+        ...option,
+        aid: option.aid || `radio-option-${option.label}`,
+        label: uiText(option.label),
+      }));
+    },
     showNgcIntegration(): boolean {
       return this.supportNgcCatalog || this.supportNgcPrivateRegistry;
     },
@@ -157,6 +165,7 @@ export default defineComponent({
     },
   },
   methods: {
+    uiText,
     async loadRegistries(): Promise<void> {
       try {
         const registries = await catalogService.getRegistries();

@@ -17,6 +17,7 @@
 </template>
 
 <script setup lang="ts">
+import { uiText } from "@/i18n/locale";
 import { ref, computed, watch } from "vue";
 import { Notify } from "quasar";
 //models
@@ -214,7 +215,7 @@ async function fetchWorkloadDetails(): Promise<void> {
 
   // Show error only if everything we tried to load failed.
   if (!hasDetailed && !hasCrud && !hasWorkloadV2) {
-    Notify.create(alertUtil.getError("Failed to load workload details"));
+    Notify.create(alertUtil.getError(uiText("Failed to load workload details")));
   }
 
   // Snap selectedSpec to the first available replica option — the data-level default

@@ -28,7 +28,7 @@
             @click="subItemOpen = !subItemOpen"
             :aid="item.aid"
           >
-            <span>{{ item.label }}</span>
+            <span>{{ uiText(item.label) }}</span>
             <q-space />
             <runai-svg-icon class="sub-items-icon" size="12" :class="{ open: !subItemOpen }" name="sort-down" />
           </q-item>
@@ -45,7 +45,7 @@
                     @click="subSubItemOpen = !subSubItemOpen"
                     :aid="subItem.aid"
                   >
-                    <span>{{ subItem.label }}</span>
+                    <span>{{ uiText(subItem.label) }}</span>
                     <q-space />
                     <runai-svg-icon
                       class="sub-items-icon"
@@ -70,6 +70,7 @@
   </div>
 </template>
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 
 import { RunaiSvgIcon } from "@/components/common/runai-svg-icon";
@@ -78,6 +79,7 @@ import { RunaiSubMenuLink } from "@/components/infra/runai-layout/runai-sub-menu
 import type { ISubjectRoutes } from "../routes-model/routes-model";
 
 export default defineComponent({
+  setup: () => ({ uiText }),
   name: "runai-sub-menu",
   components: {
     RunaiSubMenuLink,

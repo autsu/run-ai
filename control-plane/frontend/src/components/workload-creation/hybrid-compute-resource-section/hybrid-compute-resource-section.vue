@@ -8,7 +8,7 @@
     default-opened
     aid="hybrid-compute-resource-section"
     class="hybrid-compute-resource-section"
-    label="Compute resources"
+    :label="uiText('Compute resources')"
     :selected-name="selectedName"
     :section-disabled="sectionDisabled"
     :support-linking="supportLinking"
@@ -81,7 +81,7 @@
     </compute-resource-section-layout>
 
     <section class="q-py-md">
-      <runai-folding-sub-section label="Extended resources" aid="extended-resources-sub-section">
+      <runai-folding-sub-section :label="uiText('Extended resources')" aid="extended-resources-sub-section">
         <large-shm-toggle
           :model-value="workloadSpec.compute?.largeShmRequest || false"
           @update:model-value="updateLargeShmRequest"
@@ -103,7 +103,7 @@
 
       <runai-folding-sub-section
         v-if="workloadSpec.autoscaling"
-        label="Replica autoscaling"
+        :label="uiText('Replica autoscaling')"
         aid="compute-section-auto-scale-btn"
       >
         <auto-scale-section
@@ -117,7 +117,7 @@
         />
       </runai-folding-sub-section>
 
-      <runai-folding-sub-section label="Nodes" aid="nodes-sub-section" v-if="showNodesSubSection">
+      <runai-folding-sub-section :label="uiText('Nodes')" aid="nodes-sub-section" v-if="showNodesSubSection">
         <node-pools-resource-section
           v-if="!hideSpecificSections?.nodes"
           :node-pools-list-origin="ENodePoolsListOrigin.Project"
@@ -167,6 +167,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 // Components
 import { HybridSectionWrapper } from "../hybrid-section-wrapper";
@@ -420,6 +421,7 @@ export default defineComponent({
     },
   },
   methods: {
+    uiText,
     updateTolerations(tolerations: Toleration[]) {
       this.$emit("update", { ...this.workloadSpec, tolerations });
     },

@@ -64,6 +64,8 @@ export function useEnvironmentVariablesSection() {
   const environmentVariablesSourceValueOptions: Ref<TEnvVarNoneCustomSourceOption[]> = ref<
     TEnvVarNoneCustomSourceOption[]
   >([]);
+  const environmentVariableSourcesUnavailable = ref(false);
+  let sourceOptionsRequest = 0;
 
   async function loadUserCredentialsForEnvironmentVariables(
     scope: ScopeType,
@@ -101,6 +103,7 @@ export function useEnvironmentVariablesSection() {
     departmentId?: string,
     clusterId?: string,
   ) {
+    const request = ++sourceOptionsRequest;
     let scope: ScopeType = ScopeType.Project;
     let scopeId = "";
     projectId && (scope = ScopeType.Project) && (scopeId = projectId);
@@ -111,25 +114,29 @@ export function useEnvironmentVariablesSection() {
       return;
     }
 
-    if (isHybrid) {
-      const [secrets, configMaps, userCredentials] = await Promise.all([
-        loadSecretsForEnvironmentVariables(scope, scopeId),
-        loadConfigMapsForEnvironmentVariables(scope, scopeId),
-        loadUserCredentialsForEnvironmentVariables(scope, scopeId),
-      ]);
-      environmentVariablesSourceValueOptions.value = [...secrets, ...configMaps, ...userCredentials];
-    } else {
-      const [credentials, configMaps] = await Promise.all([
-        loadCredentialsForEnvironmentVariables(clusterId, departmentId, projectId ? Number(projectId) : undefined),
-        loadConfigMapsForEnvironmentVariables(scope, scopeId),
-      ]);
-      environmentVariablesSourceValueOptions.value = [...credentials, ...configMaps];
-    }
+    const sources = isHybrid
+      ? [
+          loadSecretsForEnvironmentVariables(scope, scopeId),
+          loadConfigMapsForEnvironmentVariables(scope, scopeId),
+          loadUserCredentialsForEnvironmentVariables(scope, scopeId),
+        ]
+      : [
+          loadCredentialsForEnvironmentVariables(clusterId, departmentId, projectId ? Number(projectId) : undefined),
+          loadConfigMapsForEnvironmentVariables(scope, scopeId),
+        ];
+    const results = await Promise.allSettled(sources);
+    if (request !== sourceOptionsRequest) return;
+    environmentVariableSourcesUnavailable.value = results.some((result) => result.status === "rejected");
+    environmentVariablesSourceValueOptions.value = results.flatMap((result) => {
+      if (result.status === "fulfilled") return result.value;
+      console.warn("Failed to load environment variable options", result.reason);
+      return [];
+    });
   }
 
   // validateEnvironmentVariables is used to validate that the environment variables values are still valid (after scope change or copy&edit)
   function validateEnvironmentVariablesOfAsset(environmentVariables: EnvironmentVariableOfAsset[]): void {
-    if (!environmentVariables) return;
+    if (!environmentVariables || environmentVariableSourcesUnavailable.value) return;
     environmentVariables.forEach((envVar: EnvironmentVariableOfAsset) => {
       if (envVar.credential?.assetId) {
         const credential = environmentVariablesOptionsMap.value[envVar.credential.assetId];
@@ -148,7 +155,7 @@ export function useEnvironmentVariablesSection() {
 
   // validateEnvironmentVariables is used to validate that the environment variables values are still valid (after scope change or copy&edit)
   function validateEnvironmentVariables(environmentVariables: EnvironmentVariable[]): void {
-    if (!environmentVariables) return;
+    if (!environmentVariables || environmentVariableSourcesUnavailable.value) return;
     environmentVariables.forEach((envVar: EnvironmentVariable) => {
       if (envVar.secret?.name) {
         const secret = environmentVariablesOptionsMap.value[envVar.secret.name];
@@ -168,6 +175,7 @@ export function useEnvironmentVariablesSection() {
   return {
     loadSourceValueOptions,
     environmentVariablesSourceValueOptions,
+    environmentVariableSourcesUnavailable,
     validateEnvironmentVariables,
     validateEnvironmentVariablesOfAsset,
   };

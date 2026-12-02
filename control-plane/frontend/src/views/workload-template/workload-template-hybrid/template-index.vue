@@ -8,7 +8,7 @@
     <runai-table-wrapper :filters-object="filterBy" sticky>
       <template v-slot:actions>
         <runai-page-actions
-          primary-btn-label="new template"
+          primary-btn-label="New template"
           :primary-btn-disable="disableCreateBtn"
           :columns="columns"
           :filters="filterBy"
@@ -26,17 +26,17 @@
               icon="ph-bold ph-plus"
               class="q-mr-md"
               custom-classes="btn-icon-sm runai-icon-btn--default"
-              label="New template"
+              :label="uiText('New template')"
               :fit="false"
               :flat="false"
               :is-disabled="disableCreateBtn"
               @on-selected="createWorkloadTemplate($event?.value)"
-              :options="createTemplateOptions"
+              :options="localizedCreateTemplateOptions"
             />
           </template>
           <template v-slot:selected-rows-actions>
             <section class="row items-center">
-              <runai-tooltip-wrapper :display-tooltip="disabledEdit" :tooltip-text="editBtnTooltip">
+              <runai-tooltip-wrapper :display-tooltip="disabledEdit" :tooltip-text="uiText(editBtnTooltip)">
                 <runai-action-button
                   v-permission="{ resourceType: ResourceType.Templates, action: Action.Update }"
                   btn-action="edit"
@@ -45,7 +45,7 @@
                   :disable="disabledEdit"
                 />
               </runai-tooltip-wrapper>
-              <runai-tooltip-wrapper :display-tooltip="disabledClone" :tooltip-text="editBtnTooltip">
+              <runai-tooltip-wrapper :display-tooltip="disabledClone" :tooltip-text="uiText(editBtnTooltip)">
                 <runai-action-button
                   v-permission="{ resourceType: ResourceType.Templates, action: Action.Create }"
                   btn-action="duplicate"
@@ -53,7 +53,7 @@
                   @click="onCloneTemplate"
                 />
               </runai-tooltip-wrapper>
-              <runai-tooltip-wrapper :display-tooltip="disableDelete" :tooltip-text="deleteBtnTooltip">
+              <runai-tooltip-wrapper :display-tooltip="disableDelete" :tooltip-text="uiText(deleteBtnTooltip)">
                 <runai-action-button
                   v-permission="{ resourceType: ResourceType.Templates, action: Action.Delete }"
                   btn-action="delete"
@@ -98,14 +98,11 @@
                   icon="ph-bold ph-plus"
                   class="q-mr-md"
                   custom-classes="btn-icon-sm runai-icon-btn--default"
-                  label="New template"
+                  :label="uiText('New template')"
                   flat
                   :is-disabled="disabled"
                   @on-selected="createWorkloadTemplate($event?.value)"
-                  :options="[
-                    { label: 'Workspace', value: 'workspace' },
-                    { label: 'Training', value: 'training' },
-                  ]"
+                  :options="localizedCreateTemplateOptions"
                 />
               </template>
             </runai-table-no-data>
@@ -126,6 +123,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { computed, defineComponent } from "vue";
 
 // cmps
@@ -274,6 +272,7 @@ export default defineComponent({
       loadingTableData,
       loadingError,
       columns,
+      uiText,
     };
   },
   created() {
@@ -281,6 +280,9 @@ export default defineComponent({
     this.appStore.setPageLoading(false);
   },
   computed: {
+    localizedCreateTemplateOptions() {
+      return this.createTemplateOptions.map((option) => ({ ...option, label: uiText(option.label) }));
+    },
     Action(): typeof Action {
       return Action;
     },

@@ -6,7 +6,7 @@
 <template>
   <section class="runai-delete-modal">
     <runai-base-dialog :model-value="true" @close="onCancel" size="width-sm" :no-padding="true" :loading="loading">
-      <template #header>{{ headerTitle }}</template>
+      <template #header>{{ uiText(headerTitle) }}</template>
 
       <template #body>
         <div class="delete-cluster-body q-px-lg q-py-md column">
@@ -24,9 +24,9 @@
 
       <template #footer-left></template>
       <template #footer>
-        <q-btn label="Cancel" color="primary" flat @click="onCancel" aid="delete-modal-cancel-button" />
+        <q-btn :label="uiText('Cancel')" color="primary" flat @click="onCancel" aid="delete-modal-cancel-button" />
         <q-btn
-          :label="deleteButtonLabel"
+          :label="uiText(deleteButtonLabel)"
           color="primary"
           :loading="deleting"
           @click="onDelete"
@@ -38,6 +38,7 @@
 </template>
 
 <script lang="ts">
+import { uiLanguage, uiMessage, uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 import { getEntityWithArticle } from "@/utils/string.util/string.util";
 // Components
@@ -84,15 +85,21 @@ export default defineComponent({
   },
   computed: {
     title(): string {
-      return this.customTitle ? this.customTitle : `Permanently delete ${this.entityType}: ${this.entityName}?`;
+      return this.customTitle
+        ? uiText(this.customTitle)
+        : uiMessage("Permanently delete {type}: {name}?", {
+            type: uiText(this.entityType),
+            name: String(this.entityName),
+          });
     },
     description(): string {
-      return this.customDescription
-        ? this.customDescription
-        : `Once ${getEntityWithArticle(this.entityType)} is deleted, it cannot be restored.`;
+      if (this.customDescription) return uiText(this.customDescription);
+      const entity = uiLanguage.value === "zh-CN" ? uiText(this.entityType) : getEntityWithArticle(this.entityType);
+      return uiMessage("Once {entity} is deleted, it cannot be restored.", { entity });
     },
   },
   methods: {
+    uiText,
     onDelete(): void {
       this.$emit("delete");
     },

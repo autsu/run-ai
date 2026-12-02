@@ -23,6 +23,7 @@ import type { EChartsOption } from "echarts";
 import type { HistoryRecord } from "@/swagger-models/workloads-client";
 import { debounce } from "quasar";
 import { workloadChartUtil } from "@/utils/workload.util/workload-chart.util";
+import { uiLanguage, uiText } from "@/i18n/locale";
 import { chartUtil } from "@/utils/chart.util";
 
 export default defineComponent({
@@ -44,11 +45,22 @@ export default defineComponent({
       chartOptions: null as null | EChartsOption,
     };
   },
+  computed: {
+    locale() {
+      return uiLanguage.value;
+    },
+    accessibleDescription(): string {
+      return uiText("Workload status history over time. {count} status records shown.").replace(
+        "{count}",
+        String(this.phaseUpdateRecords.length),
+      );
+    },
+  },
   methods: {
     setChartOptions(): void {
       this.chartOptions = {
         ...workloadChartUtil.getWorkloadXRangeOptions(this.phaseUpdateRecords),
-        aria: chartUtil.buildChartAria("Workload status history over time."),
+        aria: chartUtil.buildChartAria(uiText("Workload status history over time.")),
       };
     },
     resizeChart() {
@@ -58,12 +70,10 @@ export default defineComponent({
       });
     },
   },
-  computed: {
-    accessibleDescription(): string {
-      return `Workload status history over time. ${this.phaseUpdateRecords.length} status records shown.`;
-    },
-  },
   watch: {
+    locale() {
+      this.setChartOptions();
+    },
     drawerWidth: debounce(function () {
       //@ts-ignore
       this.resizeChart();

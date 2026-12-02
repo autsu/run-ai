@@ -16,7 +16,7 @@
         :options="workloadPrioritiesToDisplay"
         :policy-rules="selectGenericPolicyRules"
         :disable="isSectionDisabled"
-        label="Priority"
+        :label="uiText('Priority')"
         :hint="hint"
       />
       <notification-alert-bar
@@ -34,6 +34,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import type { PropType } from "vue";
 import { defineComponent } from "vue";
 // Components
@@ -166,6 +167,7 @@ export default defineComponent({
     },
   },
   methods: {
+    uiText,
     updatePriority(selectedOption: ISelectOption | null): void {
       this.$emit("update:model-value", selectedOption?.value || null);
     },

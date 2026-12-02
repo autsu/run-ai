@@ -21,7 +21,7 @@
         v-if="chartOptions"
         ref="chartRef"
         :id="chartId"
-        :option="chartOptions"
+        :option="displayChartOptions"
         style="width: 100%; height: 250px"
         autoresize
         @datazoom="handleDataZoom"
@@ -32,6 +32,8 @@
   </chart-widget-wrapper>
 </template>
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
+import { localizedTimeSeriesOptions } from "@/i18n/chart-display";
 import "@/plugins/echarts";
 import { defineComponent, type PropType } from "vue";
 import VChart from "vue-echarts";
@@ -145,6 +147,9 @@ export default defineComponent({
     this.startRefreshLoadData();
   },
   computed: {
+    displayChartOptions(): EChartsOption | null {
+      return localizedTimeSeriesOptions(this.chartOptions);
+    },
     nodePoolName(): string | undefined {
       const nodePoolName = this.filterBy?.find((filter: IFilterModel) => filter.field === "nodepool");
       if (nodePoolName) {
@@ -245,7 +250,7 @@ export default defineComponent({
             if (!Array.isArray(paramsArr) || paramsArr.length === 0) return "";
             const visibleItems = paramsArr.filter((item) => !chartUtil.isConnectedTooltipAnchorSeries(item));
             const points = visibleItems.map((p) => ({
-              name: p.seriesName,
+              name: uiText(p.seriesName),
               y: p.value[1] !== null ? roundToDecimal(p.value[1]) : p.value[1],
               color: p.color,
               symbol: p.seriesName === seriesName.Total ? "" : "%",

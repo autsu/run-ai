@@ -6,7 +6,7 @@
 <template>
   <section class="pvc-instance-section">
     <div class="q-mb-md">
-      <div class="q-py-md">Set the data origin</div>
+      <div class="q-py-md">{{ uiText("Set the data origin") }}</div>
       <div class="row">
         <runai-tooltip-wrapper
           :display-tooltip="allowOnlyContainerPath"
@@ -21,7 +21,7 @@
             standard
             :model-value="modelValue.claimName"
             :options="pvcClaimNames"
-            label="Claim name"
+            :label="uiText('Claim name')"
             stack-label
             placeholder="Select..."
             :rules="[validationRules.validateNameSelected]"
@@ -42,7 +42,7 @@
           aid="mount-path-input"
           :model-value="modelValue.path"
           no-error-icon
-          label="Container path"
+          :label="uiText('Container path')"
           stack-label
           placeholder="e.g., /home/local/data"
           input-class="placeholder-italic"
@@ -58,6 +58,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 // Components
 import { RunaiSelect } from "@/components/common/runai-select";
@@ -111,5 +112,6 @@ export default defineComponent({
       return assetsUtil.containerPathTitle();
     },
   },
+  methods: { uiText },
 });
 </script>

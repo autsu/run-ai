@@ -12,7 +12,7 @@
   >
     <div class="icon-container q-px-md">
       <i class="ph-bold ph-magnifying-glass"></i>
-      <span v-if="showSearchText">SEARCH</span>
+      <span v-if="showSearchText">{{ uiText("SEARCH") }}</span>
     </div>
     <input
       :id="inputId"
@@ -22,7 +22,7 @@
       ref="search-input"
       @input="handleInput($event)"
       @focus="focus"
-      aria-label="Search"
+      :aria-label="uiText('Search')"
     />
     <i
       class="ph-bold ph-x search-clear"
@@ -39,10 +39,12 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 import { debounce } from "quasar";
 
 export default defineComponent({
+  setup: () => ({ uiText }),
   emits: ["update-search-term"],
   props: {
     searchTerm: {

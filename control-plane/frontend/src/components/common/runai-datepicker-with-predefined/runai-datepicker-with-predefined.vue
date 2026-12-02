@@ -15,14 +15,14 @@
             aid="selected-label"
           />
           <div>
-            <div class="text-black-30 selected-option-label">{{ selectedOptionLabel }}</div>
+            <div class="text-black-30 selected-option-label">{{ uiText(selectedOptionLabel) }}</div>
             <div class="date-picker-label">{{ title }}</div>
           </div>
         </q-item-label>
       </template>
       <q-item class="dates-info" role="presentation" v-if="infoBarMessage">
         <q-item-section>
-          <q-item-label>{{ infoBarMessage }}</q-item-label>
+          <q-item-label>{{ uiText(infoBarMessage) }}</q-item-label>
         </q-item-section>
       </q-item>
       <!-- Custom dates -->
@@ -42,7 +42,7 @@
           />
         </q-item-section>
         <q-item-section @click="onCustomDateChange(startDate, true)" aid="custom-select">
-          <q-item-label> Custom</q-item-label>
+          <q-item-label>{{ uiText("Custom") }}</q-item-label>
         </q-item-section>
         <q-item-section class="q-pr-md">
           <runai-datepicker
@@ -63,7 +63,7 @@
         </q-item-section>
       </q-item>
       <!-- Predefined dates -->
-      <q-list role="group" aria-label="Predefined date ranges">
+      <q-list role="group" :aria-label="uiText('Predefined date ranges')">
         <q-item
           v-for="option in filteredPredefinedOptions"
           :key="option.label"
@@ -87,7 +87,7 @@
             />
           </q-item-section>
           <q-item-section>
-            {{ option.label }}
+            {{ uiText(option.label) }}
           </q-item-section>
         </q-item>
       </q-list>
@@ -96,6 +96,8 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
+import { chineseDateRange } from "@/i18n/date-display";
 import type { PropType } from "vue";
 import { defineComponent } from "vue";
 import type { PredefinedOption } from "@/models/date.model";
@@ -105,6 +107,7 @@ import { defaultPredefinedOptions, dateUtil, TimeUnit } from "@/utils/date.util"
 import type { DateFormatType } from "@/constants/date-formats";
 
 export default defineComponent({
+  setup: () => ({ uiText }),
   components: {
     RunaiDatepicker,
   },
@@ -198,6 +201,8 @@ export default defineComponent({
       return this.selectedPredefinedOption.label;
     },
     title(): string {
+      const localizedRange = chineseDateRange(this.startDate, this.endDate);
+      if (localizedRange) return localizedRange;
       const startYear = this.startDate.getFullYear();
       const endYear = this.endDate.getFullYear();
       return startYear === endYear

@@ -7,7 +7,8 @@ import { ECustomCell, USER_DISPLAY_NAME_COL_DEFAULTS, type ITableColumn } from "
 import { type WorkloadActionRecord, WorkloadActionType } from "@/swagger-models/workloads-client";
 import { EColumnFilterType, type IAdvancedFilterOption, type IFilterBy } from "@/models/filter.model";
 import { EWorkloadActionSortField } from "@/models/workload-action.model";
-import { dateUtil } from "@/utils/date.util";
+import { uiText } from "@/i18n/locale";
+import { workloadDateTime } from "@/i18n/date-display";
 
 export const actionLabels = new Map<WorkloadActionType, string>([
   [WorkloadActionType.Create, "Created"],
@@ -27,7 +28,7 @@ export const workloadActivityColumns: ITableColumn[] = [
     style: "width: 38%",
     format: (value: string) => {
       const date = new Date(value);
-      return Number.isNaN(date.getTime()) ? "-" : dateUtil.dateAndTimeFormat(date);
+      return Number.isNaN(date.getTime()) ? "-" : workloadDateTime(date);
     },
   },
   {
@@ -37,7 +38,7 @@ export const workloadActivityColumns: ITableColumn[] = [
     align: "left",
     sortable: true,
     style: "width: 22%",
-    format: (value: WorkloadActionType) => actionLabels.get(value) || value || "-",
+    format: (value: WorkloadActionType) => uiText(actionLabels.get(value) || value || "-"),
   },
   {
     name: EWorkloadActionSortField.Subject,

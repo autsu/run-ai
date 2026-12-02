@@ -17,12 +17,12 @@
     </template>
 
     <div class="yaml-section-content q-pa-md">
-      <div class="q-mb-sm">Upload or paste a workload YAML</div>
+      <div class="q-mb-sm">{{ uiText("Upload or paste a workload YAML") }}</div>
 
       <runai-btn
         class="upload-btn q-mb-md q-mt-lg btn-icon-sm"
         icon="ph-bold ph-upload"
-        label="Upload YAML file"
+        :label="uiText('Upload YAML file')"
         aid="upload-yaml-btn"
         color="grey-4"
         text-color="b-main"
@@ -32,7 +32,7 @@
         ref="fileInput"
         type="file"
         accept=".yaml,.yml"
-        aria-label="Upload YAML file"
+        :aria-label="uiText('Upload YAML file')"
         style="display: none"
         @change="onFileSelected"
       />
@@ -45,7 +45,7 @@
           show-expand-button
           :is-expanded="isExpanded"
           show-placeholder
-          placeholder="Or paste your YAML content here"
+          :placeholder="uiText('Or paste your YAML content here')"
           @changed="onYamlChanged"
           @validation-status="onValidationStatusChanged"
           @toggle-expand="toggleExpand"
@@ -55,7 +55,7 @@
 
       <div class="validation-results row justify-between items-center q-mt-md">
         <div class="validation-hint text-negative">
-          <span v-if="!isYamlValid && yamlContent">Add a valid Kubernetes YAML</span>
+          <span v-if="!isYamlValid && yamlContent">{{ uiText("Add a valid Kubernetes YAML") }}</span>
         </div>
         <div
           class="supported-types-wrapper"
@@ -69,7 +69,7 @@
           @focusout="showTypesMenu = false"
         >
           <span class="supported-types-link text-black-54" aid="supported-workload-types-link">
-            Supported workload types
+            {{ uiText("Supported workload types") }}
           </span>
           <q-menu
             v-model="showTypesMenu"
@@ -97,7 +97,7 @@
               </template>
               <template v-else>
                 <q-item>
-                  <q-item-section class="text-grey">No workload types available</q-item-section>
+                  <q-item-section class="text-grey">{{ uiText("No workload types available") }}</q-item-section>
                 </q-item>
               </template>
             </q-list>
@@ -109,6 +109,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 import { debounce } from "quasar";
 
@@ -144,6 +145,7 @@ const MIN_HEIGHT = "300px";
 const MAX_HEIGHT = "700px";
 
 export default defineComponent({
+  setup: () => ({ uiText }),
   name: "yaml-workload-section",
   components: {
     RunaiExpansionItem,

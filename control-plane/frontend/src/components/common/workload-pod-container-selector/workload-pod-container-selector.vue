@@ -8,7 +8,7 @@
     <section v-if="pods.length" class="row items-center q-pa-sm q-gutter-sm">
       <runai-select
         outlined
-        label="Pod"
+        :label="uiText('Pod')"
         class="selector-select"
         dense
         hide-bottom-space
@@ -24,7 +24,7 @@
       <runai-select
         v-if="showContainerSelect"
         outlined
-        label="Container"
+        :label="uiText('Container')"
         class="selector-select"
         dense
         hide-bottom-space
@@ -44,6 +44,7 @@
 </template>
 
 <script setup lang="ts">
+import { uiText } from "@/i18n/locale";
 import { computed } from "vue";
 import type { WorkloadServicePod } from "@/models/workload.model";
 import type { ISelectOption } from "@/models/global.model";
@@ -74,7 +75,7 @@ const podOptions = computed((): ISelectOption[] | string[] => {
     return props.pods.map((pod) => ({
       label: pod.name,
       value: pod.name,
-      subLabel: pod.k8sPhase,
+      subLabel: uiText(pod.k8sPhase),
       subLabelColor: getPodStatusColor(pod.k8sPhase),
     }));
   }

@@ -9,7 +9,7 @@
       <runai-select
         class="col-3"
         aid="gpu-type-select"
-        label="GPU memory"
+        :label="uiText('GPU memory')"
         :model-value="selectedRequestType"
         :options="requestTypeOptions"
         :policy-rules="requestTypeRules"
@@ -23,7 +23,7 @@
         <policy-number-input
           class="col-3"
           aid="gpu-request-input"
-          label="Request"
+          :label="uiText('Request')"
           :min-value="0"
           :input-step="10"
           :max-value="99"
@@ -40,7 +40,7 @@
           class="col-3"
           aid="gpu-limit-input"
           stack-label
-          label="Limit"
+          :label="uiText('Limit')"
           :model-value="gpuPortionLimit"
           :min-value="0"
           :input-step="10"
@@ -56,7 +56,7 @@
       <template v-else-if="modelValue.gpuRequestType === 'memory'">
         <policy-quantity-input
           aid="gpu-request-input"
-          label="Request"
+          :label="uiText('Request')"
           class="col-3"
           :model-value="gpuMemoryRequest"
           :unit-size="gpuMemoryRequestUnit"
@@ -72,7 +72,7 @@
         <policy-quantity-input
           v-if="supportGpuLimit"
           aid="gpu-limit-input"
-          label="Limit"
+          :label="uiText('Limit')"
           stack-label
           class="col-3"
           :model-value="gpuMemoryLimit"
@@ -92,6 +92,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 // Components
 import { RunaiSection } from "@/components/common/runai-section";
@@ -225,6 +226,7 @@ export default defineComponent({
     },
   },
   methods: {
+    uiText,
     updateGpuRequestType(requestType: ISelectOption): void {
       const fieldsDefaults = {
         gpuDevicesRequest: this.modelValue.gpuDevicesRequest,

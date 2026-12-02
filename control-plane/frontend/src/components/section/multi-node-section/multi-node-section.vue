@@ -7,7 +7,7 @@
   <runai-expansion-item
     class="multi-node-section"
     aid="multi-node-section"
-    label="Workload architecture"
+    :label="uiText('Workload architecture')"
     :section-invalid="sectionInvalid"
     :default-opened="isSelectable"
     :disable-opening="!isSelectable"
@@ -35,6 +35,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 
 // Components
@@ -86,8 +87,8 @@ export default defineComponent({
       return this.multiNodeSectionModel && !this.multiNodeSectionModel.distFramework;
     },
     summary(): string {
-      if (!this.multiNodeSectionModel?.distFramework) return "Standard";
-      return `Distributed (${this.multiNodeSectionModel.distFramework})`;
+      if (!this.multiNodeSectionModel?.distFramework) return uiText("Standard");
+      return `${uiText("Distributed")} (${this.multiNodeSectionModel.distFramework})`;
     },
     showNoMasterOptions(): boolean {
       return (
@@ -101,6 +102,7 @@ export default defineComponent({
     },
   },
   methods: {
+    uiText,
     updateNoMasterModel(noMaster: boolean): void {
       if (!this.multiNodeSectionModel) return;
       const multiNodeSectionModel: IUIDistributed = {

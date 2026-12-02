@@ -4,7 +4,10 @@
 -->
 
 <template>
-  <runai-section class="distributed-framework-select-section" title="Set the framework for the distributed workload">
+  <runai-section
+    class="distributed-framework-select-section"
+    :title="uiText('Set the framework for the distributed workload')"
+  >
     <div class="row">
       <runai-select
         class="col-3 q-mr-md"
@@ -21,7 +24,7 @@
     </div>
     <div v-if="showDocsLink" class="italic q-mt-md q-mb-lg">
       To learn how to enable all frameworks, see the
-      <a target="_blank" :href="DOCS.INSTALLATION.DISTRIBUTED_TRAINING"> System Requirements guide</a>
+      <a target="_blank" :href="DOCS.INSTALLATION.DISTRIBUTED_TRAINING">{{ uiText("System Requirements guide") }}</a>
     </div>
     <q-tooltip v-if="disableSelection" anchor="center middle" self="center middle" max-width="370px">
       {{ disabledTooltip }}
@@ -30,6 +33,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { DistributedFramework } from "@/swagger-models/assets-service-client";
 import type { PropType } from "vue";
 import { defineComponent } from "vue";
@@ -98,6 +102,7 @@ export default defineComponent({
     },
   },
   methods: {
+    uiText,
     initOptionsAvailability(): void {
       const availableDependencies: Set<string> = new Set(
         this.clusterStore.availableDependenciesByClusterUuid(this.clusterId),

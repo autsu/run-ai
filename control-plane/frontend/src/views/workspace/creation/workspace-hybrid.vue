@@ -10,8 +10,8 @@
       :greedy="triggerValidationOnStartUp"
       :form-state="workspaceModel"
       :submitting="submitting"
-      submit-btn-text="Create Workspace"
-      cancel-btn-text="Cancel"
+      :submit-btn-text="uiText('Create Workspace')"
+      :cancel-btn-text="uiText('Cancel')"
       init-dirty
       :blurred="isDrawerOpen"
       @unblur="closeDrawer"
@@ -20,6 +20,14 @@
       @submit="onSubmit"
     >
       <template v-if="!appStore.isPageLoading">
+        <q-banner
+          v-if="environmentVariableSourcesUnavailable || secretsUnavailable"
+          class="q-mb-md bg-orange-1 text-b-main"
+          role="status"
+        >
+          Some Secrets, ConfigMaps, or personal credentials could not be listed. You can continue editing the other
+          options.
+        </q-banner>
         <title-and-back-section label="Cluster" :summary="clusterName" back-tooltip="Change cluster" @on-back="onBack" />
 
         <title-and-back-section
@@ -121,6 +129,7 @@
 
 <script lang="ts">
 import { defineComponent, type DefineComponent } from "vue";
+import { uiText } from "@/i18n/locale";
 // Components
 import { WorkloadCreationDrawer } from "@/components/workload-creation/workload-creation-drawer";
 import { HybridEnvironmentSection } from "@/components/workload-creation/hybrid-environment-section";
@@ -218,6 +227,7 @@ const WorkspaceHybrid = defineComponent({
       projectInfo: {} as UnifiedProjectInfo,
       projectNodePoolsResources: [] as StringOption[],
       secrets: [] as SecretListInfo[],
+      secretsUnavailable: false,
       allowedDatasourceOptions: undefined as Set<TDataSourceKinds> | undefined,
       selectedProject: {} as Project,
 
@@ -253,8 +263,12 @@ const WorkspaceHybrid = defineComponent({
       selectedComputeName,
     } = useHybridTemplates(EHybridFormTypes.Workspace);
 
-    const { environmentVariablesSourceValueOptions, loadSourceValueOptions, validateEnvironmentVariables } =
-      useEnvironmentVariablesSection();
+    const {
+      environmentVariablesSourceValueOptions,
+      environmentVariableSourcesUnavailable,
+      loadSourceValueOptions,
+      validateEnvironmentVariables,
+    } = useEnvironmentVariablesSection();
 
     const { supportImagePullSecrets } = useImagePullSecrets(route.query.clusterId?.toString());
 
@@ -263,6 +277,7 @@ const WorkspaceHybrid = defineComponent({
 
     return {
       environmentVariablesSourceValueOptions,
+      environmentVariableSourcesUnavailable,
       loadSourceValueOptions,
       validateEnvironmentVariables,
 
@@ -463,6 +478,7 @@ const WorkspaceHybrid = defineComponent({
     },
   },
   methods: {
+    uiText,
     onNameChanged(name: string) {
       this.workspaceModel.name = name;
     },
@@ -510,9 +526,11 @@ const WorkspaceHybrid = defineComponent({
           "all",
           true,
         );
+        this.secretsUnavailable = false;
       } catch (error: unknown) {
-        console.error("Failed to load secrets:\n", error);
-        this.$q.notify(alertUtil.getError("Failed to load secrets"));
+        this.secrets = [];
+        this.secretsUnavailable = true;
+        console.warn("Failed to load secrets", error);
       }
     },
     async initWorkspaceModel(

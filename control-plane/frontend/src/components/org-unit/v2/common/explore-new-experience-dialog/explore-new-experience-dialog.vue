@@ -14,31 +14,29 @@
   >
     <template #header>
       <div class="row items-center justify-between full-width">
-        <span>Explore the New Experience</span>
+        <span>{{ uiText("Explore the New Experience") }}</span>
         <q-btn
           class="explore-dialog-close-btn text-black-54"
           icon="ph-bold ph-x close-icon"
           flat
           round
           :aid="closeBtnAid"
+          :aria-label="uiText('Leave the guide')"
           @click="showLeaveConfirmation"
         >
-          <q-tooltip>Leave the guide</q-tooltip>
+          <q-tooltip>{{ uiText("Leave the guide") }}</q-tooltip>
         </q-btn>
       </div>
     </template>
 
     <template #body>
-      <div>
-        Start a guided tour to explore the new {{ entityLabel }} creation experience, which gives you more visibility and
-        control over resource distribution.
-      </div>
-      <div class="q-mt-xl">To view the guide later, go to Help > Guided steps</div>
+      <div>{{ introduction }}</div>
+      <div class="q-mt-xl">{{ uiText("To view the guide later, go to Help > Guided steps") }}</div>
     </template>
 
     <template #footer>
-      <q-btn flat color="primary" label="Skip" :aid="skipBtnAid" @click="showLeaveConfirmation" />
-      <q-btn color="primary" label="Start guided tour" :aid="startBtnAid" @click="handleStartTour" />
+      <q-btn flat color="primary" :label="uiText('Skip')" :aid="skipBtnAid" @click="showLeaveConfirmation" />
+      <q-btn color="primary" :label="uiText('Start guided tour')" :aid="startBtnAid" @click="handleStartTour" />
     </template>
   </runai-base-dialog>
 
@@ -48,6 +46,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { uiText } from "@/i18n/locale";
 import { RunaiBaseDialog } from "@/components/common/runai-base-dialog";
 import { GuidedTourLeaveConfirmModal } from "@/components/common/guided-tour-popup";
 
@@ -72,7 +71,15 @@ const emit = defineEmits<{
 const showConfirmModal = ref(false);
 const isLeaving = ref(false);
 
-const entityLabel = computed(() => props.entityType);
+const introduction = computed(() =>
+  props.entityType === "project"
+    ? uiText(
+        "Start a guided tour to explore the new project creation experience, which gives you more visibility and control over resource distribution.",
+      )
+    : uiText(
+        "Start a guided tour to explore the new department creation experience, which gives you more visibility and control over resource distribution.",
+      ),
+);
 
 const dialogAid = computed(() => `explore-new-experience-dialog-${props.entityType}`);
 const skipBtnAid = computed(() => `explore-dialog-skip-btn-${props.entityType}`);

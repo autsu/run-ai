@@ -27,7 +27,7 @@
           flat
           round
           @click="$emit('close')"
-          aria-label="Close dialog"
+          :aria-label="uiText('Close dialog')"
         />
       </q-card-section>
 
@@ -61,6 +61,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType, useId } from "vue";
 
 export interface IStyles {
@@ -133,7 +134,7 @@ export default defineComponent({
     },
   },
   setup() {
-    return { titleId: useId() };
+    return { titleId: useId(), uiText };
   },
   computed: {
     dialogLabelledby(): string | undefined {

@@ -36,6 +36,7 @@ import { RunaiDrawerNoData } from "@/components/common/runai-drawer-no-data";
 import type { PropType } from "vue";
 // model
 // service
+import { uiText } from "@/i18n/locale";
 import { defineComponent } from "vue";
 import { type HistoryRecord, HistoryRecordType, type Workload } from "@/swagger-models/workloads-client";
 import WorkloadEventHistoryTable from "@/components/workload/workload-drawer-content/tabs/workload-history-tab/workload-event-history-table/workload-event-history-table.vue";
@@ -141,7 +142,7 @@ export default defineComponent({
           this.$q.notify(alertUtil.getError(error.message));
         } else {
           console.error(error);
-          this.$q.notify(alertUtil.getError("Failed to load workload history"));
+          this.$q.notify(alertUtil.getError(uiText("Failed to load workload history")));
         }
       } finally {
         this.isWorkloadHistoryLoading = false;

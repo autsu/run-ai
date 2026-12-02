@@ -41,14 +41,15 @@
           outline
         >
           <q-icon name="ph-bold ph-eye" class="q-mr-sm" size="16px" />
-          <span>View only</span>
-          <q-tooltip>You can only view this page</q-tooltip>
+          <span>{{ uiText("View only") }}</span>
+          <q-tooltip>{{ uiText("You can only view this page") }}</q-tooltip>
         </q-badge>
       </div>
 
       <q-space />
 
       <div class="right-actions row items-center q-gutter-x-md">
+        <ui-language-menu />
         <help-dropdown class="help-dropdown-container" />
         <div v-if="tenantLogo && !themeLogo" class="tenant-logo">
           <img :src="tenantLogo" alt="tenant logo" />
@@ -61,6 +62,8 @@
 </template>
 <script lang="ts">
 import { defineComponent, type PropType } from "vue";
+import { uiText } from "@/i18n/locale";
+import UiLanguageMenu from "@/components/infra/ui-language-menu/ui-language-menu.vue";
 
 // cmps
 import { HelpDropdown } from "../../top-header/help-dropdown";
@@ -99,11 +102,13 @@ export default defineComponent({
     RunaiStageBadge,
     BackOrCloseBtn,
     HelpDropdown,
+    UiLanguageMenu,
     ProfileDropdown,
     RunaiBreadcrumbs,
     RunaiBrandLogo,
     RunaiDistributionLogo,
   },
+  setup: () => ({ uiText }),
   props: {
     breadcrumbsFullPath: {
       type: Boolean as PropType<boolean>,
@@ -132,7 +137,8 @@ export default defineComponent({
     breadcrumbsItems(): string[] {
       const pageTitle = this.appStore.pageTitleOverride || this.$route.meta.pageTitle?.toString() || "";
       const path: string[] | null = runaiHeaderUtil.findLabelPath(this.allSubjects, pageTitle);
-      return path ? path : [pageTitle];
+      if (path) return path.map((label) => uiText(label));
+      return [this.appStore.pageTitleOverride ? pageTitle : uiText(pageTitle)];
     },
     breadcrumbsSubtitle(): string | undefined {
       return this.$route.meta.subtitle as string | undefined;

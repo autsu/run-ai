@@ -10,7 +10,7 @@
     :class="cardClasses"
     :role="selectable ? 'button' : undefined"
     :tabindex="selectable ? 0 : undefined"
-    :aria-label="selectable ? `Select ${name}` : undefined"
+    :aria-label="selectable ? uiText('Select {name}').replace('{name}', () => name) : undefined"
     :aid="selectable ? `workload-structure-card-${name}` : undefined"
     @click="handleCardClick"
     @keydown.enter="handleCardClick"
@@ -48,13 +48,15 @@
     </div>
     <div v-if="isExpandable || showExpandAction" class="card-details">
       <template v-if="typeLabel || kubernetesName || hasResourceDetails">
-        <div v-if="typeLabel" class="detail-row text-b-body1">Type: {{ typeLabel }}</div>
-        <div v-if="kubernetesName && !isWorkload" class="detail-row text-b-body1">Name: {{ kubernetesName }}</div>
+        <div v-if="typeLabel" class="detail-row text-b-body1">{{ uiText("Type") }}: {{ uiText(typeLabel) }}</div>
+        <div v-if="kubernetesName && !isWorkload" class="detail-row text-b-body1">
+          {{ uiText("Name") }}: {{ kubernetesName }}
+        </div>
         <div v-for="detail in resourceDetails" :key="detail.label" class="detail-row text-b-body1">
-          {{ detail.label }}: {{ detail.value }}
+          {{ uiText(detail.label) }}: {{ detail.value }}
         </div>
       </template>
-      <div v-if="podsDisplay" class="detail-row text-b-body1">{{ podsLabel }}: {{ podsDisplay }}</div>
+      <div v-if="podsDisplay" class="detail-row text-b-body1">{{ uiText(podsLabel) }}: {{ podsDisplay }}</div>
       <div v-if="showExpandAction" class="expand-action-row">
         <q-btn
           flat
@@ -65,11 +67,11 @@
           icon="ph-bold ph-picture-in-picture"
           class="expand-action-btn text-icon-default"
           :ripple="false"
-          aria-label="Maximize view"
+          :aria-label="uiText('Maximize view')"
           :aid="`workload-structure-card-maximize-${name}`"
           @click.stop="$emit('expand-click')"
         >
-          <q-tooltip class="tool-tip-dark">Maximize view</q-tooltip>
+          <q-tooltip class="tool-tip-dark">{{ uiText("Maximize view") }}</q-tooltip>
         </q-btn>
       </div>
     </div>
@@ -77,6 +79,7 @@
 </template>
 
 <script setup lang="ts">
+import { uiText } from "@/i18n/locale";
 import { computed } from "vue";
 import { Handle, Position } from "@vue-flow/core";
 import { WorkloadStatusDot } from "@/components/common/workload-status-dot";

@@ -21,7 +21,7 @@
     >
       <slot name="tab" :tab="tab" :index="index" :is-active="tab.name === modelValue">
         <div class="row items-center no-wrap">
-          <span class="q-tab__label">{{ tab.label }}</span>
+          <span class="q-tab__label">{{ uiText(tab.label) }}</span>
           <q-icon v-if="tab.errorIcon" name="ph-bold ph-warning-circle" size="16px" class="tab-error-icon q-ml-xs" />
           <q-badge v-if="tab.numberingBadge != null" class="tab-numbering-badge q-ml-xs">{{
             tab.numberingBadge
@@ -33,6 +33,7 @@
 </template>
 
 <script setup lang="ts">
+import { uiText } from "@/i18n/locale";
 import { computed } from "vue";
 import type { ITab } from "./tab.model";
 

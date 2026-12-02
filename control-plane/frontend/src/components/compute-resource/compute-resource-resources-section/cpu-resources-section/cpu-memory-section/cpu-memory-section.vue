@@ -8,7 +8,7 @@
     <runai-select
       aid="memory-unit-select"
       class="col-3"
-      label="CPU memory"
+      :label="uiText('CPU memory')"
       :options="basicMemoryUnitOptions"
       :model-value="selectedMemoryUnit"
       @update:model-value="handleSelectedCpuMemory"
@@ -20,7 +20,7 @@
       aid="memory-request-input"
       class="col-3"
       input-class="cpu-memory-request-input"
-      label="Request"
+      :label="uiText('Request')"
       placeholder="0"
       stack-label
       :min-value="0"
@@ -37,7 +37,7 @@
       aid="memory-limit-input"
       class="col-3"
       input-class="cpu-memory-limit-input"
-      label="Limit"
+      :label="uiText('Limit')"
       stack-label
       :min-value="0"
       :max-value="maxValue"
@@ -58,6 +58,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 // Components
 import { RunaiSelect } from "@/components/common/runai-select";
@@ -135,6 +136,7 @@ export default defineComponent({
     },
   },
   methods: {
+    uiText,
     handleSelectedCpuMemory(selectedOption: ISelectOption | null): void {
       if (!selectedOption) return;
       this.selectedMemoryUnit = selectedOption;

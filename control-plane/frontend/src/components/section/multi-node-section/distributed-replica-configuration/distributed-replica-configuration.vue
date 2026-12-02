@@ -6,7 +6,7 @@
 <template>
   <runai-radio-options
     class="distributed-replica-configuration"
-    title="Set the distributed workload configuration"
+    :title="uiText('Set the distributed workload configuration')"
     title-tooltip="The configuration defines how distributed training workloads are divided across multiple machines or processes. Choose a configuration based on your training requirements and infrastructure."
     :options="noMasterOptions"
     :model-value="modelValue"
@@ -15,6 +15,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import type { PropType } from "vue";
 import { defineComponent } from "vue";
 import { RunaiRadioOptions } from "@/components/common/runai-radio-options";
@@ -35,10 +36,11 @@ export default defineComponent({
   data() {
     return {
       noMasterOptions: [
-        { value: false, label: "Workers & master" },
-        { value: true, label: "Workers only" },
+        { value: false, label: uiText("Workers & master"), aid: "radio-option-Workers & master" },
+        { value: true, label: uiText("Workers only"), aid: "radio-option-Workers only" },
       ] as Array<ISelectOption>,
     };
   },
+  methods: { uiText },
 });
 </script>

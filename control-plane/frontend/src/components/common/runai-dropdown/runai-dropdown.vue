@@ -8,12 +8,12 @@
     anchor="bottom middle"
     self="top middle"
     :display-tooltip="isDisabled"
-    :tooltip-text="disabledTooltip"
+    :tooltip-text="uiText(disabledTooltip)"
   >
     <q-btn
       class="runai-dropdown"
       :class="customClasses"
-      :label="label"
+      :label="uiText(label)"
       :icon="icon"
       :flat="flat"
       :color="color"
@@ -21,7 +21,7 @@
       :size="size"
       :stack="stack"
       :round="round"
-      :aria-label="ariaLabel || label || 'More actions'"
+      :aria-label="uiText(ariaLabel || label || 'More actions')"
     >
       <div class="btn-container row items-center">
         <slot name="btn"></slot>
@@ -48,7 +48,7 @@
 
             <slot v-if="$slots.option" name="option" v-bind="opt"></slot>
             <div v-else>{{ opt.label }}</div>
-            <runai-tooltip v-if="opt.tooltip" :tooltip-text="opt.tooltip" />
+            <runai-tooltip v-if="opt.tooltip" :tooltip-text="uiText(opt.tooltip)" />
           </q-item>
         </q-list>
       </q-menu>
@@ -57,6 +57,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent } from "vue";
 import type { PropType } from "vue";
 import { RunaiTooltipWrapper } from "../runai-tooltip-wrapper";
@@ -133,6 +134,7 @@ export default defineComponent({
       required: false,
     },
   },
+  methods: { uiText },
 });
 </script>
 

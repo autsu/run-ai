@@ -6,7 +6,7 @@
 <template>
   <runai-expansion-item
     class="runai-version"
-    label="Run:ai version"
+    :label="uiText('Run:ai version')"
     :default-opened="true"
     :section-invalid="sectionInvalid"
   >
@@ -20,7 +20,7 @@
           :model-value="selectedClusterVersionText"
           :options="allowedVersions"
           @update:model-value="$emit('update:model-value', $event)"
-          placeholder="Select a version"
+          :placeholder="uiText('Select a version')"
           :rules="[isSelected]"
         />
       </div>
@@ -28,6 +28,7 @@
   </runai-expansion-item>
 </template>
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 // enums
 import { errorMessages } from "@/common/error-message.constant";
 // cmps
@@ -38,6 +39,7 @@ import { isEmpty, isNotEmpty } from "@/common/form.validators";
 // types
 import type { PropType } from "vue";
 export default {
+  setup: () => ({ uiText }),
   components: {
     RunaiExpansionItem,
     RunaiSelect,

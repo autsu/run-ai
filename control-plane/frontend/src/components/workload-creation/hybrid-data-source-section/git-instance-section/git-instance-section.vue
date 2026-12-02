@@ -38,7 +38,7 @@
               @update:model-value="onSelectSecret"
               :options="secretOptions"
               no-option-text="No secrets found"
-              label="Secret"
+              :label="uiText('Secret')"
               emit-value
               :rules="[isSecretSelected]"
               map-options
@@ -46,7 +46,7 @@
             <q-tooltip class="explanatory-tooltip" v-if="disableInfo" max-width="350px">{{ disableInfo }}</q-tooltip>
           </runai-tooltip-wrapper>
         </div>
-        <runai-section title="Set the data origin">
+        <runai-section :title="uiText('Set the data origin')">
           <policy-string-field
             :disable="allowOnlyContainerPath || disable"
             :tooltip="disableInfo"
@@ -124,7 +124,7 @@
           aid="git-container-input"
           :model-value="modelValue.path"
           no-error-icon
-          label="Container path"
+          :label="uiText('Container path')"
           stack-label
           placeholder="e.g., /home/localdata"
           input-class="placeholder-italic"
@@ -138,6 +138,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 // Components
 import { RunaiSelect } from "@/components/common/runai-select";
@@ -235,6 +236,7 @@ export default defineComponent({
     },
   },
   methods: {
+    uiText,
     isSecretSelected(val: string): boolean | string {
       return this.isSecretValueValid(val) || errorMessages.SELECT_A_VALUE;
     },

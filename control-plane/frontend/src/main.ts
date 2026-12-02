@@ -11,6 +11,9 @@ import "@quasar/extras/roboto-font/roboto-font.css";
 import "quasar/src/css/index.sass";
 
 import "@/assets/scss/main.scss";
+import english from "quasar/lang/en-US";
+import chinese from "quasar/lang/zh-CN";
+import { uiLanguage, uiText } from "@/i18n/locale";
 import { loadBootConfig } from "@/services/infra/boot-config.service/boot-config.service";
 
 async function bootstrap(): Promise<void> {
@@ -18,9 +21,9 @@ async function bootstrap(): Promise<void> {
   await import("./plugins");
 
   const [
-    { createApp },
+    { createApp, watchEffect },
     { createPinia },
-    { Quasar, Notify },
+    { Quasar, Notify, Lang },
     { useDirectives },
     { VueDOMPurifyHTML, VueDOMPurifyHTMLOptions },
     { default: App },
@@ -61,9 +64,14 @@ async function bootstrap(): Promise<void> {
     iconSet,
     config: { iconMapFn },
   });
+  watchEffect(() => {
+    Lang.set(uiLanguage.value === "zh-CN" ? chinese : english);
+    document.documentElement.lang = uiLanguage.value;
+  });
   app.use(VueDOMPurifyHTML, VueDOMPurifyHTMLOptions);
   app.provide(INIT_OPTIONS_KEY, { renderer: "svg" });
   app.provide(THEME_KEY, RUNAI_ECHARTS_THEME_NAME);
+  app.config.globalProperties.$uiText = uiText;
   app.mount("#app");
 }
 

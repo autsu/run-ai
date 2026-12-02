@@ -6,7 +6,7 @@
 <template>
   <runai-expansion-item
     class="cluster-name"
-    label="Cluster name"
+    :label="uiText('Cluster name')"
     :default-opened="!isClusterEditMode"
     :disable-opening="isClusterEditMode"
     :hide-expend-icon="isClusterEditMode"
@@ -30,6 +30,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 
 // cmps
@@ -41,6 +42,7 @@ import { isValidRunaiEntityNameFormat, isEmpty, isNotEmpty } from "@/common/form
 import { useClusterStore } from "@/stores/cluster.store";
 
 export default defineComponent({
+  setup: () => ({ uiText }),
   components: {
     RunaiExpansionItem,
     RunaiNameValidation,

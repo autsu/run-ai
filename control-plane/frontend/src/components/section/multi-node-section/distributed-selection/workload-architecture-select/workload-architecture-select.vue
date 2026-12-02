@@ -6,17 +6,18 @@
 <template>
   <runai-radio-options
     class="workload-architecture-select"
-    :title="title"
+    :title="uiText(title)"
     :model-value="isDistributed"
     @update:model-value="$emit('update', $event)"
-    :options="distributedOptions"
+    :options="localizedOptions"
     :disable="readOnly || disableSelection"
-    :disable-tooltip="disableTooltip"
+    :disable-tooltip="uiText(disableTooltip)"
     tooltip-width="500px"
   />
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import type { PropType } from "vue";
 import { defineComponent } from "vue";
 import { RunaiRadioOptions } from "@/components/common/runai-radio-options";
@@ -48,6 +49,14 @@ export default defineComponent({
     },
   },
   computed: {
+    localizedOptions(): ISelectOption[] {
+      return this.distributedOptions.map((option) => ({
+        ...option,
+        aid: option.aid || `radio-option-${option.label}`,
+        label: uiText(option.label),
+        toolTip: uiText(option.toolTip),
+      }));
+    },
     distributedOptions(): ISelectOption[] {
       return [
         {
@@ -80,5 +89,6 @@ export default defineComponent({
       return `This can't be modified when an environment is created via a ${selectionText} workload`;
     },
   },
+  methods: { uiText },
 });
 </script>

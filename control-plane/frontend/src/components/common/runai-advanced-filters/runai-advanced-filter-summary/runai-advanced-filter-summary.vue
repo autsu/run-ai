@@ -19,12 +19,13 @@
       :aria-label="`Edit ${filter.label} filter: ${getFilterSummary(filter)}`"
       @click="$emit('select', filter)"
     >
-      {{ filter.label }}:
+      {{ uiText(filter.label) }}:
       <span class="q-pr-md q-pl-xs text-weight-medium">{{ getFilterSummary(filter) }}</span>
     </button>
   </q-chip>
 </template>
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent } from "vue";
 import type { PropType } from "vue";
 import {
@@ -50,6 +51,7 @@ export default defineComponent({
     },
   },
   methods: {
+    uiText,
     getFilterSummary(filter: IAdvancedFilterModel): string {
       switch (filter.type) {
         case EColumnFilterType.FreeText:
@@ -71,12 +73,12 @@ export default defineComponent({
     },
     getEnumBasedFilterSummary(filter: IEnumBasedFilterModel): string {
       if (filter.inputType === "radio") {
-        return filter.selectOptions.find((option) => option.value === filter.selectedValues[0])?.label || "";
+        return uiText(filter.selectOptions.find((option) => option.value === filter.selectedValues[0])?.label || "");
       }
       const selectedValuesSet = new Set<string | boolean>(filter.selectedValues);
       const selectedLabels: string[] = filter.selectOptions
         .filter((option) => selectedValuesSet.has(option.value as string) && !option.hidden)
-        .map((option) => option.label as string);
+        .map((option) => uiText(option.label as string));
       return previewStrings(selectedLabels, 2);
     },
     getDateFilterSummary(filter: IDateFilterModel): string {

@@ -5,7 +5,7 @@
 
 <template>
   <section class="secret-volume-instance-section">
-    <div class="q-py-md">Set the data origin</div>
+    <div class="q-py-md">{{ uiText("Set the data origin") }}</div>
     <div class="credentials-section q-mb-md row">
       <runai-tooltip-wrapper
         :display-tooltip="allowOnlyContainerPath"
@@ -22,7 +22,7 @@
           :loading="loadingSecrets"
           :options="secretOptions"
           map-options
-          label="Secret"
+          :label="uiText('Secret')"
           emit-value
           no-option-text="No secrets found"
           :rules="[isCredSelected]"
@@ -38,7 +38,7 @@
         aid="mount-path-input"
         :model-value="modelValue.mountPath"
         no-error-icon
-        label="Container path"
+        :label="uiText('Container path')"
         stack-label
         placeholder="e.g., /home/local/data"
         input-class="placeholder-italic"
@@ -50,6 +50,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 import type { IUISecretVolumeInstance } from "@/models/workload.model";
 // Components
@@ -104,6 +105,7 @@ export default defineComponent({
     },
   },
   methods: {
+    uiText,
     isCredSelected(val: string): boolean | string {
       return this.isCredValueValid(val) || errorMessages.SELECT_CREDENTIAL;
     },

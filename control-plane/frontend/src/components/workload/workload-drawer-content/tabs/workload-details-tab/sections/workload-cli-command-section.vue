@@ -9,7 +9,9 @@
       To submit a new workload based on the selected workload, copy the following command line to the terminal:
     </div>
     <runai-copyable-code-block :code="data.command" tooltip-anchor="top middle" />
-    <div class="note text-b-body1">CLI command is available only for workloads submitted via the CLI</div>
+    <div class="note text-b-body1">
+      {{ uiText("CLI command is available only for workloads submitted via the CLI") }}
+    </div>
     <div class="docs-link text-b-body1">
       To learn how to submit a workload via CLI, see the
       <a aid="workload-cli-command-docs-link" target="_blank" rel="noopener noreferrer" :href="DOCS.CLI.SUBMIT">
@@ -20,6 +22,7 @@
 </template>
 
 <script setup lang="ts">
+import { uiText } from "@/i18n/locale";
 import { DOCS } from "@/constants/docs";
 import { RunaiCopyableCodeBlock } from "@/components/common/runai-copyable-code-block";
 import type { ICliCommandSectionData } from "@/models/workload-details.model";

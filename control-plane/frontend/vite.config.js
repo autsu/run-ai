@@ -14,6 +14,7 @@ import { quasar, transformAssetUrls } from "@quasar/vite-plugin";
 import svgLoader from "vite-svg-loader";
 import { createSvgIconsPlugin } from "vite-plugin-svg-icons";
 import monacoEditorPlugin from "vite-plugin-monaco-editor";
+import uiCopyPlugin from "./scripts/ui-copy-plugin.mjs";
 
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 
@@ -47,6 +48,7 @@ export default defineConfig({
     },
   },
   plugins: [
+    uiCopyPlugin(),
     vue({
       template: { transformAssetUrls },
     }),

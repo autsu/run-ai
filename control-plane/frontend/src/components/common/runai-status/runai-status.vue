@@ -5,7 +5,7 @@
 
 <template>
   <span :class="getStatusClass"
-    >{{ options.status }} <span v-if="displayUpdateTime" aid="status-update-time">({{ updateTime }})</span></span
+    >{{ uiText(options.status) }} <span v-if="displayUpdateTime" aid="status-update-time">({{ updateTime }})</span></span
   >
   <q-spinner-hourglass class="on-left" v-if="options.displayAnimation" />
   <template v-if="options.tooltipText">
@@ -15,7 +15,7 @@
       icon="ph-bold ph-info"
       flat
       round
-      aria-label="Show status information"
+      :aria-label="uiText('Show status information')"
     >
       <q-menu class="q-pa-sm" v-if="options.tooltipText" anchor="center right"
         ><!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events, vuejs-accessibility/no-static-element-interactions -->
@@ -31,6 +31,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent } from "vue";
 import type { PropType } from "vue";
 
@@ -41,6 +42,7 @@ import { dateUtil } from "@/utils/date.util";
 import type { IStatusColOptions } from "@/models/table.model";
 
 export default defineComponent({
+  setup: () => ({ uiText }),
   name: "runai-status",
   emits: ["tooltip-clicked"],
   props: {

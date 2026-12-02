@@ -19,17 +19,17 @@
       removable
       size="md"
       @remove="removeFilter(filter.name)"
-      >{{ filter.label }}:
+      >{{ uiText(filter.label) }}:
       <span class="q-pr-md q-pl-xs text-weight-medium"> {{ filter.term }}</span>
       <runai-page-filter-popup
-        :title="filter.label"
+        :title="uiText(filter.label)"
         :filter="filter"
         @save="saveFilter"
-        :input-label="filterInputLabel"
+        :input-label="uiText(filterInputLabel)"
         :autocomplete-options-fn="getAutocompleteOptionsFn(filter.name)"
       ></runai-page-filter-popup>
     </q-chip>
-    <q-btn class="add-filter-btn q-ml-xs" ref="add-filter-btn" flat no-caps label="Add filter">
+    <q-btn class="add-filter-btn q-ml-xs" ref="add-filter-btn" flat no-caps :label="uiText('Add filter')">
       <q-menu fit transition-show="scale" transition-hide="scale" transition-duration="500">
         <q-list>
           <q-item
@@ -40,28 +40,28 @@
             class="cursor-pointer"
             @click="selectFilterToAdd(option)"
           >
-            <q-item-section>{{ option.label }} </q-item-section>
+            <q-item-section>{{ uiText(option.label) }} </q-item-section>
           </q-item>
         </q-list>
       </q-menu>
       <runai-page-filter-popup
-        :title="selectedFilterLabel"
+        :title="uiText(selectedFilterLabel)"
         :display="!!newFilter.name"
         v-if="!useSelection"
         :filter="newFilter"
         @close="resetNewFilter"
         @save="saveFilter"
-        :input-label="filterInputLabel"
+        :input-label="uiText(filterInputLabel)"
         :autocomplete-options-fn="getAutocompleteOptionsFn(newFilter.name)"
       ></runai-page-filter-popup>
       <runai-page-filter-popup-with-select
-        :title="selectedFilterLabel"
+        :title="uiText(selectedFilterLabel)"
         :display="!!newFilter.name"
         v-if="useSelection"
         :filter="newFilter"
         @close="resetNewFilter"
         @save="saveFilter"
-        :input-label="filterInputLabel"
+        :input-label="uiText(filterInputLabel)"
         :async-options-promise-map="asyncOptionsPromiseMap"
       ></runai-page-filter-popup-with-select>
     </q-btn>
@@ -69,6 +69,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 //vue
 import { defineComponent, type PropType } from "vue";
 
@@ -180,6 +181,7 @@ export default defineComponent({
     },
   },
   methods: {
+    uiText,
     removeFilter(filterName: string): void {
       const filterIdx = this.filtersModel.findIndex((fm: IFilterModel): boolean => fm.name === filterName);
       this.filtersModel.splice(filterIdx, 1);

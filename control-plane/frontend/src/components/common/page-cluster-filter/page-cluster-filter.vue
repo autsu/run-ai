@@ -5,7 +5,7 @@
 
 <template>
   <runai-filter-chip
-    title="Cluster"
+    :title="uiText('Cluster')"
     :value="clusterName"
     @save="onClusterFilterChanged"
     :icon-right="outerChipIcon"
@@ -36,6 +36,7 @@
 
 <script lang="ts">
 import { defineComponent, type PropType } from "vue";
+import { uiText } from "@/i18n/locale";
 // stores
 import { useClusterStore } from "@/stores/cluster.store";
 // cmps
@@ -54,6 +55,7 @@ export interface ISelectClusterOption extends ISelectOption {
 }
 
 export default defineComponent({
+  setup: () => ({ uiText }),
   components: {
     RunaiFilterChip,
     RunaiRadioOptions,

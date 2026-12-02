@@ -23,7 +23,7 @@
           anchor="center right"
           self="center left"
         >
-          <div class="tooltip-icon-text">{{ tooltipText }}</div>
+          <div class="tooltip-icon-text">{{ uiText(tooltipText) }}</div>
         </q-tooltip>
       </q-btn>
     </div>
@@ -37,12 +37,13 @@
       :max-width="maxWidth"
       :offset="offset"
     >
-      <slot name="tooltip-content">{{ tooltipText }}</slot>
+      <slot name="tooltip-content">{{ uiText(tooltipText) }}</slot>
     </q-tooltip>
   </component>
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import type { QTooltip } from "quasar";
 import { defineComponent } from "vue";
 import type { PropType } from "vue";
@@ -121,6 +122,7 @@ export default defineComponent({
       showIconTooltip: false as boolean,
     };
   },
+  methods: { uiText },
   watch: {
     toggleTooltip: {
       handler() {

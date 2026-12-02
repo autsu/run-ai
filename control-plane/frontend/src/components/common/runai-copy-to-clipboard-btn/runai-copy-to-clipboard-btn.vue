@@ -9,15 +9,16 @@
     :size="size"
     :icon="icon"
     :aid="aid"
-    :tooltip="customTooltip || 'Copy to clipboard'"
+    :tooltip="uiText(customTooltip || 'Copy to clipboard')"
     :tooltip-anchor="tooltipAnchor"
     :tooltip-self="tooltipSelf"
     :tooltip-offset="tooltipOffset"
-    :aria-label="customTooltip || 'Copy to clipboard'"
+    :aria-label="uiText(customTooltip || 'Copy to clipboard')"
     @click="copyText"
   />
 </template>
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 import { copyToClipboard } from "quasar";
 import { alertUtil } from "@/utils/alert.util";
@@ -62,9 +63,10 @@ export default defineComponent({
     },
   },
   methods: {
+    uiText,
     async copyText(): Promise<void> {
       await copyToClipboard(this.textToCopy);
-      this.$q.notify(alertUtil.getSuccess("Copied!"));
+      this.$q.notify(alertUtil.getSuccess(uiText("Copied!")));
     },
   },
 });

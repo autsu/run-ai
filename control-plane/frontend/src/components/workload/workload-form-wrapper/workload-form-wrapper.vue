@@ -33,7 +33,7 @@
             v-if="cancelBtnText"
             flat
             color="primary"
-            :label="cancelBtnText"
+            :label="uiText(cancelBtnText)"
             class="q-mr-sm"
             @click="$emit('canceled')"
             aid="cancel-btn"
@@ -41,7 +41,7 @@
           <runai-btn
             v-if="submitBtnText"
             color="primary"
-            :label="submitBtnText"
+            :label="uiText(submitBtnText)"
             aid="submit-btn"
             :loading="submitting"
             @click="beforeSubmitting"
@@ -53,6 +53,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 
 // cmps
@@ -114,8 +115,9 @@ export default defineComponent({
     };
   },
   methods: {
+    uiText,
     isFormIncomplete(val: boolean): boolean | string {
-      return !val ? true : errorMessages.FORM_INCOMPLETE;
+      return !val ? true : uiText(errorMessages.FORM_INCOMPLETE);
     },
     async validate(): Promise<boolean> {
       const workloadFormWrapper: HTMLFormElement | unknown = this.$refs["workloadFormWrapper"];

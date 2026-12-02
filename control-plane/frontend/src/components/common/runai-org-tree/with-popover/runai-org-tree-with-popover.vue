@@ -13,7 +13,7 @@
     max-height="70vh"
     class="runai-org-tree-with-popover"
   >
-    <template #header> {{ title }} </template>
+    <template #header> {{ uiText(title) }} </template>
     <template #body>
       <div class="row">
         <q-input
@@ -21,7 +21,7 @@
           clear-icon="ph-bold ph-x"
           class="col-12"
           v-model="searchTerm"
-          :placeholder="placeholderSearch"
+          :placeholder="uiText(placeholderSearch)"
           aid="org-tree-search-input"
           :input-style="{ paddingInline: '16px' }"
         >
@@ -53,19 +53,24 @@
     <template #footer>
       <section class="row items-center q-py-sm" style="width: 100%">
         <span v-if="showSelectionError" class="text-negative q-ml-sm" aid="org-tree-selection-error">
-          Select a scope
+          {{ uiText("Select a scope") }}
         </span>
         <div class="q-ml-auto">
           <q-btn
             aid="org-tree-modal-cancel-btn"
             flat
             color="primary"
-            label="Cancel"
+            :label="uiText('Cancel')"
             class="q-mr-sm"
             @click="onHide"
             v-if="!readonly"
           />
-          <q-btn aid="org-tree-modal-select-btn" color="primary" :label="selectButtonCaption" @click="onSelect" />
+          <q-btn
+            aid="org-tree-modal-select-btn"
+            color="primary"
+            :label="uiText(selectButtonCaption)"
+            @click="onSelect"
+          />
         </div>
       </section>
     </template>
@@ -73,6 +78,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 // stores
 import { defineComponent, type PropType } from "vue";
 
@@ -175,6 +181,7 @@ export default defineComponent({
     },
   },
   methods: {
+    uiText,
     onSelect(): void {
       if (!this.readonly && this.isSelectionEmpty) {
         this.showSelectionError = true;

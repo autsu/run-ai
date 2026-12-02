@@ -10,8 +10,12 @@
     <template #body>
       <div class="modal-info row items-center q-gutter-sm q-mb-md">
         <span>
-          {{ selectedWorkloadsAmount - runnableWorkloadsAmount }} out of {{ selectedWorkloadsAmount }} workloads can't
-          run
+          {{
+            uiMessage("{blocked} out of {total} workloads can't run", {
+              blocked: selectedWorkloadsAmount - runnableWorkloadsAmount,
+              total: selectedWorkloadsAmount,
+            })
+          }}
         </span>
         <runai-tooltip
           tooltip-text="At least one selected workload can't be set to run. You're either not authorized to perform this action or need to go to the application from which they were created to perform the action."
@@ -20,7 +24,11 @@
 
       <div class="q-mt-lg modal-msg">
         <span class="text-weight-medium">
-          Run {{ runnableWorkloadsAmount }} workload{{ runnableWorkloadsAmount === 1 ? "" : "s" }}?
+          {{
+            uiMessage(runnableWorkloadsAmount === 1 ? "Run {count} workload?" : "Run {count} workloads?", {
+              count: runnableWorkloadsAmount,
+            })
+          }}
         </span>
       </div>
     </template>
@@ -30,8 +38,10 @@
       <q-btn color="primary" @click="$emit('run-workloads')">
         {{
           selectedWorkloadsAmount === 1
-            ? "Run"
-            : `Run ${runnableWorkloadsAmount} workload${runnableWorkloadsAmount === 1 ? "" : "s"}`
+            ? uiText("Run")
+            : uiMessage(runnableWorkloadsAmount === 1 ? "Run {count} workload" : "Run {count} workloads", {
+                count: runnableWorkloadsAmount,
+              })
         }}
       </q-btn>
     </template>
@@ -39,6 +49,7 @@
 </template>
 
 <script lang="ts">
+import { uiMessage, uiText } from "@/i18n/locale";
 import { defineComponent } from "vue";
 import type { PropType } from "vue";
 // Components
@@ -68,6 +79,7 @@ export default defineComponent({
   data() {
     return {};
   },
+  methods: { uiMessage, uiText },
 });
 </script>
 

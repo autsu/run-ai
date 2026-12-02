@@ -35,7 +35,7 @@
 
     <template v-if="visibleAppParams.length">
       <q-separator />
-      <div class="app-params-title text-b-body1-md">Application parameters</div>
+      <div class="app-params-title text-b-body1-md">{{ uiText("Application parameters") }}</div>
       <runai-details-panel-row v-for="(row, idx) in visibleAppParams" :key="`${row.label}-${idx}`" :label="row.label">
         {{ valueAsString(row.value) }}
       </runai-details-panel-row>
@@ -44,6 +44,7 @@
 </template>
 
 <script setup lang="ts">
+import { uiText } from "@/i18n/locale";
 import { computed } from "vue";
 import { RunaiDetailsPanelRow, RunaiDetailsPanelLink } from "@/components/common/runai-details-panel";
 import { RunaiInlineCodeChip } from "@/components/common/runai-inline-code-chip";

@@ -16,10 +16,11 @@
           aid="metric-type-select"
           outlined
           dense
-          label="Type"
+          :label="uiText('Type')"
           options-dense
           hide-bottom-space
-          :options="metricTypeOptions"
+          :options="metricTypeOptions.map((value) => ({ value, label: uiText(value) }))"
+          emit-value
           :model-value="selectedMetricType"
           @update:model-value="selectedMetricType = $event"
         />
@@ -30,10 +31,11 @@
           outlined
           dense
           selected-ellipsis
-          label="Pod"
+          :label="uiText('Pod')"
           options-dense
           hide-bottom-space
-          :options="podsOptions"
+          :options="podsOptions.map((value) => ({ value, label: value === 'All pods' ? uiText(value) : value }))"
+          emit-value
           :model-value="selectedPodName"
           @update:model-value="selectedPodName = $event"
         />
@@ -44,7 +46,7 @@
         aid="workload-metrics-datepicker"
         @changed="updateDateRange"
         :range-of-dates="rangeOfDatesCallback"
-        info-bar-message="Select a period within the last 90 days"
+        :info-bar-message="uiText('Select a period within the last 90 days')"
         :predefined-options="predefinedOptions"
         :default-option-index="0"
         :default-start-date="defaultStartDate"
@@ -100,6 +102,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 
 // Models
@@ -320,6 +323,7 @@ export default defineComponent({
     },
   },
   methods: {
+    uiText,
     initializeMetricTypeOptions(): void {
       this.metricTypeOptions = [EMetricsType.Default];
 

@@ -7,7 +7,7 @@
   <section class="workload-copy-cli-modal">
     <runai-base-dialog :model-value="true" @close="onCancel" size="width-lg" no-padding>
       <template #header
-        ><span class="">Make a Copy of {{ workloadName }}</span></template
+        ><span class="">{{ uiMessage("Make a Copy of {name}", { name: workloadName }) }}</span></template
       >
       <template #body>
         <div class="row">
@@ -37,6 +37,7 @@
   </section>
 </template>
 <script lang="ts">
+import { uiMessage } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 import { RunaiBaseDialog } from "@/components/common/runai-base-dialog";
 import { RunaiCopyableCodeBlock } from "@/components/common/runai-copyable-code-block/";
@@ -62,6 +63,7 @@ export default defineComponent({
     };
   },
   methods: {
+    uiMessage,
     onCancel(): void {
       this.$emit("cancel");
     },

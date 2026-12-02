@@ -47,6 +47,8 @@ import {
 import type { CrudWorkload } from "@/services/cluster/workload.service/workload.service";
 import type { ICpuCore, ICpuMemory } from "@/models/compute-resource.model";
 import { InternalConnectionType } from "@/swagger-models/assets-service-client";
+import { uiLanguage, uiText } from "@/i18n/locale";
+import { chineseDateRange } from "@/i18n/date-display";
 import { dateUtil } from "@/utils/date.util";
 import { DATE_FORMATS } from "@/constants/date-formats";
 import { LINE_BREAK } from "@/utils/workload-hybrid.util/workload-hybrid.util";
@@ -649,11 +651,11 @@ function formatResourceRequestLimit(resource?: ResourceRequestLimit | null, suff
 
   if (request !== null && request !== undefined) {
     const formattedRequest = formatResourceValue(request, suffix);
-    parts.push(`Request ${formattedRequest}`);
+    parts.push(`${uiText("Request")} ${formattedRequest}`);
   }
   if (limit !== null && limit !== undefined) {
     const formattedLimit = formatResourceValue(limit, suffix);
-    parts.push(`Limit ${formattedLimit}`);
+    parts.push(`${uiText("Limit")} ${formattedLimit}`);
   }
 
   return parts.length ? parts.join("  ") : null;
@@ -667,7 +669,10 @@ function formatResourceValue(value: number | string, suffix?: string): string {
 
   if (suffix === "cores") {
     // CPU cores - use shared utility for cores/millicores formatting
-    return getCpuCoresForUI(value);
+    const formatted = getCpuCoresForUI(value);
+    return uiLanguage.value === "zh-CN"
+      ? formatted.replace(/\s+(millicores|cores?)$/, (_, unit) => (unit === "millicores" ? " 毫核" : " 核"))
+      : formatted;
   }
 
   if (suffix === "G") {
@@ -704,13 +709,14 @@ function buildAllocatedResourceItems(allocated?: WorkloadAllocatedResources | nu
 
 function formatBoolean(value: string | number | boolean | null | undefined): string {
   if (value === null || value === undefined) return "";
-  if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (typeof value === "boolean") return uiText(value ? "Yes" : "No");
   return String(value);
 }
 
 function formatDate(date: string | number | boolean | null | undefined): string {
   if (!date || typeof date !== "string") return "";
-  return dateUtil.dateFormat(new Date(date), DATE_FORMATS.STANDARD_DATE);
+  const value = new Date(date);
+  return chineseDateRange(value, value) ?? dateUtil.dateFormat(value, DATE_FORMATS.STANDARD_DATE);
 }
 
 function formatEnvVars(envVars: Record<string, string>): string[] {
@@ -840,7 +846,7 @@ function buildGeneralInfoGroups(
 ): TDetailsPanelItemGroup[] {
   const typeGroup = filterDefined<IDetailsPanelItem>([
     pair("Type", workloadDetailed.type),
-    pair("Category", workloadDetailed.category),
+    pair("Category", uiText(workloadDetailed.category)),
     pair("Priority", workloadDetailed.priorityClassName),
     workloadDetailed.preemptible !== null && workloadDetailed.preemptible !== undefined
       ? { label: "Preemptible", value: formatBoolean(workloadDetailed.preemptible) }

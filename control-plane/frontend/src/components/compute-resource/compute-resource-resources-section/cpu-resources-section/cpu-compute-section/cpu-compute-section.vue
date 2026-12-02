@@ -6,7 +6,7 @@
 <template>
   <section class="cpu-compute-section row items-center q-gutter-x-md q-mb-sm">
     <runai-select
-      label="CPU compute"
+      :label="uiText('CPU compute')"
       class="col-3"
       aid="cpu-unit-select"
       :options="cpuUnitOptions"
@@ -20,7 +20,7 @@
       aid="cpu-request-input"
       class="col-3"
       input-class="cpu-request-input"
-      label="Request"
+      :label="uiText('Request')"
       stack-label
       :min-value="0"
       placeholder="0"
@@ -38,7 +38,7 @@
       aid="cpu-limit-input"
       class="col-3"
       input-class="cpu-limit-input"
-      label="Limit"
+      :label="uiText('Limit')"
       :min-value="0"
       :max-value="maxValue"
       :input-step="step"
@@ -58,6 +58,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 // Components
 import { RunaiSelect } from "@/components/common/runai-select";
@@ -152,6 +153,7 @@ export default defineComponent({
     },
   },
   methods: {
+    uiText,
     updateCpuUnit(val: ISelectOption | null): void {
       if (!val) return;
       let calculatedRequestValue: number | undefined = undefined;

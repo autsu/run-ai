@@ -9,8 +9,8 @@
       ref="formWrapperRef"
       :form-state="{ yamlContent, selectedProjectId }"
       :submitting="submitting"
-      submit-btn-text="CREATE WORKLOAD"
-      cancel-btn-text="Cancel"
+      :submit-btn-text="uiText('CREATE WORKLOAD')"
+      :cancel-btn-text="uiText('Cancel')"
       @leave-page="redirectToPrevRoute"
       @canceled="onCancel"
       @submit="onSubmit"
@@ -70,6 +70,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type DefineComponent } from "vue";
 
 // Composables
@@ -206,6 +207,7 @@ const WorkloadYamlNew = defineComponent({
     );
 
     return {
+      uiText,
       workloadPriorities,
       loadWorkloadPriorities,
       supportPriorityClass,

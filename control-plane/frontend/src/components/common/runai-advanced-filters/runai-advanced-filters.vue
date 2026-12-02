@@ -13,7 +13,7 @@
       @update-filter="updateClusterFilter"
     />
     <runai-advanced-filter-summary :filters="filtersExcludingCluster" @remove="removeFilter" @select="selectFilter" />
-    <q-btn class="add-filter-btn q-ml-xs" ref="add-filter-btn" flat no-caps label="Add filter">
+    <q-btn class="add-filter-btn q-ml-xs" ref="add-filter-btn" flat no-caps :label="uiText('Add filter')">
       <q-menu
         :fit="!menuWidth"
         :style="menuWidth ? { width: menuWidth } : undefined"
@@ -54,6 +54,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 //vue
 import { defineComponent, type Component, type PropType } from "vue";
 
@@ -88,6 +89,7 @@ import { RunaiNumericFilter } from "@/components/common/runai-advanced-filters/r
 import { PageClusterFilter } from "@/components/common/page-cluster-filter";
 
 export default defineComponent({
+  setup: () => ({ uiText }),
   components: {
     PageClusterFilter,
     RunaiAdvancedFilterSummary,

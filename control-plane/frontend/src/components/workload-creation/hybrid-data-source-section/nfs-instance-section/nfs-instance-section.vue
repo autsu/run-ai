@@ -7,7 +7,7 @@
   <section class="nfs-instance-section">
     <section v-if="modelValue">
       <div class="q-mb-md">
-        <div class="q-py-md">Set the data origin</div>
+        <div class="q-py-md">{{ uiText("Set the data origin") }}</div>
         <runai-tooltip-wrapper
           :display-tooltip="allowOnlyContainerPath"
           tooltip-text="This was defined when the setup was created and can't be modified"
@@ -65,7 +65,7 @@
             aid="mount-path-input"
             :model-value="modelValue.mountPath"
             no-error-icon
-            label="Container path"
+            :label="uiText('Container path')"
             stack-label
             placeholder="e.g., /home/local/data"
             input-class="placeholder-italic"
@@ -77,12 +77,12 @@
       </div>
     </section>
     <section v-if="showRestrictions">
-      <runai-sub-expansion-item label="Restrictions">
+      <runai-sub-expansion-item :label="uiText('Restrictions')">
         <section class="row items-center q-mb-md">
           <runai-toggle
             aid="read-only-toggle"
             :model-value="modelValue.readOnly || false"
-            label="Prevent data modification"
+            :label="uiText('Prevent data modification')"
             left-label
             class="text-no-wrap"
             @update:model-value="$emit('update:model-value', { ...modelValue, readOnly: $event })"
@@ -100,6 +100,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 // Components
 import { RunaiSubExpansionItem } from "@/components/common/runai-sub-expansion-item";
@@ -160,5 +161,6 @@ export default defineComponent({
       return assetsUtil.containerPathTitle();
     },
   },
+  methods: { uiText },
 });
 </script>

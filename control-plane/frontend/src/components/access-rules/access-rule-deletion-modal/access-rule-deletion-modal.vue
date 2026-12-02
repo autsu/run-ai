@@ -28,6 +28,7 @@
 </template>
 
 <script lang="ts">
+import { uiMessage, uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 import { accessRuleService } from "@/services/control-plane/rbac/access-rule.service/access-rule.service";
 import { ErrorAlert } from "@/utils/error-alert.util";
@@ -75,15 +76,18 @@ export default defineComponent({
       let secondaryTitle = undefined;
 
       if (total === 1) {
-        mainTitle = "Permanently delete 1 access rule?";
+        mainTitle = uiText("Permanently delete 1 access rule?");
       } else if (deletable === total) {
-        mainTitle = `Permanently delete ${total} access rules?`;
+        mainTitle = uiMessage("Permanently delete {count} access rules?", { count: total });
       } else if (nonDeletable > 0) {
-        secondaryTitle = `${nonDeletable} out of ${total} access rules can't be deleted.`;
+        secondaryTitle = uiMessage("{blocked} out of {total} access rules can't be deleted.", {
+          blocked: nonDeletable,
+          total,
+        });
         if (deletable === 1) {
-          mainTitle = `Permanently delete 1 access rule?`;
+          mainTitle = uiText("Permanently delete 1 access rule?");
         } else {
-          mainTitle = `Permanently delete ${deletable} access rules?`;
+          mainTitle = uiMessage("Permanently delete {count} access rules?", { count: deletable });
         }
       }
 
@@ -94,9 +98,9 @@ export default defineComponent({
         return "Delete";
       }
       if (this.deletableAccessRulesIds.length === 1) {
-        return "Delete 1 access rule";
+        return uiText("Delete 1 access rule");
       }
-      return `Delete ${this.deletableAccessRulesIds.length} access rules`;
+      return uiMessage("Delete {count} access rules", { count: this.deletableAccessRulesIds.length });
     },
     customDescription(): string {
       return this.deletableAccessRulesIds.length === 1

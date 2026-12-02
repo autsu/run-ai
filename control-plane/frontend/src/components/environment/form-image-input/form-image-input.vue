@@ -9,7 +9,7 @@
       <policy-string-field
         :model-value="image"
         @update:model-value="updateModel($event)"
-        label="Image URL"
+        :label="uiText('Image URL')"
         :rules="[isRequired ? isEmptyField : () => true]"
         no-error-icon
         class="col-8"
@@ -23,6 +23,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 // Cmps
 import { PolicyStringField } from "@/components/common/policy-string-field";
@@ -59,6 +60,7 @@ export default defineComponent({
     },
   },
   methods: {
+    uiText,
     updateModel(val: string | number | null) {
       this.$emit("update", val);
     },

@@ -7,13 +7,13 @@
   <runai-details-panel-row label="Node affinity" class="workload-node-affinity-section">
     <div class="affinity-body column">
       <div v-if="hasRequired" class="affinity-group column">
-        <div class="group-title">Required:</div>
+        <div class="group-title">{{ uiText("Required:") }}</div>
         <div class="terms column">
           <template v-for="(term, termIndex) in requiredTerms" :key="termIndex">
-            <div v-if="termIndex > 0" class="or-separator">--- OR ---</div>
+            <div v-if="termIndex > 0" class="or-separator">{{ uiText("--- OR ---") }}</div>
             <div class="term column">
               <template v-for="(expr, exprIndex) in termExpressions(term)" :key="exprIndex">
-                <div v-if="exprIndex > 0" class="conjunction">AND</div>
+                <div v-if="exprIndex > 0" class="conjunction">{{ uiText("AND") }}</div>
                 <div class="expression row items-center">
                   <span v-if="exprIndex === 0" class="paren">(</span>
                   <span class="text-b-mono">{{ expr.key }}</span>
@@ -28,7 +28,7 @@
       </div>
 
       <div v-if="hasPreferred" class="affinity-group column">
-        <div class="group-title">Preferred:</div>
+        <div class="group-title">{{ uiText("Preferred:") }}</div>
         <div class="terms column">
           <template v-for="(entry, entryIndex) in preferredTerms" :key="entryIndex">
             <div
@@ -49,6 +49,7 @@
 </template>
 
 <script setup lang="ts">
+import { uiText } from "@/i18n/locale";
 import { computed } from "vue";
 import type {
   PodNodeAffinity,

@@ -4,7 +4,7 @@
 -->
 
 <template>
-  <runai-expansion-item class="settings-section" label="Settings" default-opened :section-invalid="sectionInvalid">
+  <runai-expansion-item class="settings-section" :label="uiText('Settings')" default-opened :section-invalid="sectionInvalid">
     <template #subheader>
       <span>{{ summaryTitle }}</span>
     </template>
@@ -25,7 +25,7 @@
       </div>
     </section>
     <section class="cluster-location q-mb-lg" v-if="showLocationOptions">
-      <div class="q-mb-sm">Cluster location</div>
+      <div class="q-mb-sm">{{ uiText("Cluster location") }}</div>
       <runai-radio-options
         class="location-options"
         :model-value="prerequisites.location"
@@ -35,10 +35,10 @@
       />
     </section>
     <section class="k8s-url-cluster" v-if="showLocationInput">
-      <div>Enter a URL for the Kubernetes cluster. It will only be accessible within the organization network.</div>
+      <div>{{ uiText("Enter a URL for the Kubernetes cluster. It will only be accessible within the organization network.") }}</div>
       <div class="q-my-md italic">
         For more information, see the
-        <a :href="DOCS.INSTALLATION.FQDN_REQUIREMENTS" target="_blank"> Fully Qualified Domain Name (FQDN)</a>
+        <a :href="DOCS.INSTALLATION.FQDN_REQUIREMENTS" target="_blank"> {{ uiText("Fully Qualified Domain Name (FQDN)") }}</a>
         section
       </div>
 
@@ -46,9 +46,9 @@
         aid="cluster-url-input"
         :model-value="prerequisites.clusterUrl"
         no-error-icon
-        label="Cluster URL"
+        :label="uiText('Cluster URL')"
         stack-label
-        placeholder="Enter URL"
+        :placeholder="uiText('Enter URL')"
         :rules="[notEmpty, validURL]"
         @update:model-value="onUpdateClusterUrl"
       />
@@ -56,6 +56,7 @@
   </runai-expansion-item>
 </template>
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 // types
 import { TCardCmpName, type ICardListItem } from "@/components/common/runai-card-list";
 import {
@@ -85,6 +86,7 @@ export interface ILocationOptions {
 }
 
 export default defineComponent({
+  setup: () => ({ uiText }),
   components: {
     RunaiExpansionItem,
     RunaiFormCardSection,

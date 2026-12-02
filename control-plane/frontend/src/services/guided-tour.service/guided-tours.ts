@@ -4,6 +4,7 @@
  */
 
 import type { TourStep } from "@/components/common/guided-tour-popup/guided-tour.types";
+import { uiText } from "@/i18n/locale";
 import { useGuidedTourStore } from "@/stores/guided-tour.store";
 import { guidedTourService } from "./guided-tour.service";
 
@@ -90,8 +91,12 @@ export { getDepartmentGuidedTourSteps, type DepartmentTourOptions } from "./tour
 //   }
 // }
 
-export function getWorkloadsGuidedTourSteps(templateName: string): TourStep[] {
-  const templateCardSelector = `[aid="${templateName}-card"]`;
+export function getWorkloadsGuidedTourSteps(templateNames: string[]): TourStep[] {
+  const templateCards = templateNames.map((name) => ({ name, selector: `.template-section [aid="${name}-card"]` }));
+  const templateCardSelector = templateCards.map(({ selector }) => selector).join(", ");
+  // The selected project's cluster determines which routing variant its gallery exposes.
+  const templateSearch = templateNames.length > 1 ? "jupyter-lab" : (templateNames[0] ?? "");
+  let templateName = templateNames[0] ?? "";
 
   return [
     // Step 1: Click create workload dropdown
@@ -146,58 +151,37 @@ export function getWorkloadsGuidedTourSteps(templateName: string): TourStep[] {
     },
     // Step 4: Select Jupyter Lab template
     {
-      element: ".template-section .cards-list-container",
-      accessibleElements: ["[aid='template-section-v2'] .pagination-container"],
+      element: ".template-section .runai-form-card-section",
       beforeShowStep: {
-        waitForElement: templateCardSelector,
         setup: async () => {
-          // Wait for search setup to complete first
-          await new Promise<void>((resolve) => {
-            setTimeout(() => {
-              const templatesGallerySearchBtn = document.querySelector('[aid="-search-card-input"]') as HTMLElement;
-              if (!templatesGallerySearchBtn) {
-                console.warn("Templates search input not found");
-                resolve();
-                return;
-              }
+          const gallery = ".template-section";
+          const searchInput = await guidedTourService.waitForElement(`${gallery} [aid="-search-card-input"] input`);
+          const existingCard = document.querySelector(templateCardSelector);
+          if (!existingCard && searchInput instanceof HTMLInputElement) {
+            searchInput.value = templateSearch;
+            searchInput.dispatchEvent(new Event("input", { bubbles: true }));
+          }
 
-              // Click to focus the search input
-              templatesGallerySearchBtn.click();
-
-              // Find the input element
-              const input = templatesGallerySearchBtn.querySelector("input") as HTMLInputElement;
-              if (!input) {
-                console.warn("Input element not found within search container");
-                resolve();
-                return;
-              }
-
-              // Set the value
-              input.value = templateName;
-
-              // Trigger event input event so the filter would initiate a new list
-              input.dispatchEvent(new Event("input", { bubbles: true, cancelable: true }));
-
-              // Focus the input to ensure it's active
-              input.focus();
-
-              resolve();
-            }, 100);
-          });
-
-          // Now wait for the element to appear after filtering is complete
-          await guidedTourService.waitForElement(templateCardSelector);
+          const card = existingCard ?? (await guidedTourService.waitForElement(templateCardSelector));
+          templateName = templateCards.find(({ selector }) => card.matches(selector))?.name ?? templateName;
         },
+        waitForElement: templateCardSelector,
       },
       popover: {
-        description: `Select the <span class="text-bold">${templateName} </span>template to launch a ready-to-use notebook.`,
+        description: () =>
+          uiText(
+            'Select the <span class="text-bold">{templateName} </span>template to launch a ready-to-use notebook.',
+          ).replace("{templateName}", () =>
+            templateName.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"),
+          ),
         side: "right",
         align: "center",
         offset: [20, 20],
       },
       nextOn: {
         event: "click",
-        selector: templateCardSelector,
+        // The form persists when the gallery replaces its cards after a search.
+        eventCondition: (event) => event.target instanceof Element && !!event.target.closest(templateCardSelector),
       },
     },
     // Step 5: Give workspace a name
@@ -312,6 +296,7 @@ export const OVERVIEW_GUIDED_TOUR_STEPS: TourStep[] = [
   },
   {
     element: "[aid='show-the-last-filter-chip']",
+    beforeShowStep: { waitForElement: "[aid='show-the-last-filter-chip']" },
     popover: {
       description: "View averages over different time frames.",
       side: "right",
@@ -322,6 +307,7 @@ export const OVERVIEW_GUIDED_TOUR_STEPS: TourStep[] = [
   },
   {
     element: "[aid='ranking-redirect-btn']",
+    beforeShowStep: { waitForElement: "[aid='ranking-redirect-btn']" },
     popover: {
       description: "For a full breakdown, visit the dedicated page and view additional metrics and details.",
       side: "right",
@@ -332,6 +318,7 @@ export const OVERVIEW_GUIDED_TOUR_STEPS: TourStep[] = [
   },
   {
     element: "[aid='overtime-widget-date-picker']",
+    beforeShowStep: { waitForElement: "[aid='overtime-widget-date-picker']" },
     popover: {
       description: "Change the date range to view data trends over time.",
       side: "right",

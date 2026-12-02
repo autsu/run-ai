@@ -11,17 +11,17 @@
     :hide-x="true"
     class="guided-tour-modal"
   >
-    <template #header>Guide completed!</template>
+    <template #header>{{ uiText("Guide completed!") }}</template>
 
     <template #body>
-      You're ready to go!
+      {{ uiText("You're ready to go!") }}
       <br />
-      To revisit the guide later on, go to Help - > Guided steps
+      {{ uiText("To revisit the guide later on, go to Help - > Guided steps") }}
     </template>
 
     <template #footer>
       <q-btn
-        label="Got it"
+        :label="uiText('Got it')"
         color="primary"
         @click="$emit('close')"
         aid="guided-tour-completion-leave-btn"
@@ -33,6 +33,7 @@
 
 <script lang="ts">
 import { defineComponent, type PropType } from "vue";
+import { uiText } from "@/i18n/locale";
 import { RunaiBaseDialog } from "@/components/common/runai-base-dialog";
 
 export default defineComponent({
@@ -47,5 +48,6 @@ export default defineComponent({
       default: false,
     },
   },
+  methods: { uiText },
 });
 </script>

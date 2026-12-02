@@ -11,6 +11,12 @@ import axios from "axios";
 import type { ComponentPublicInstance } from "vue";
 import { VueDOMPurifyHTML, VueDOMPurifyHTMLOptions } from "@/plugins/vue-dom-purify-html";
 import { iconMapFn } from "@/plugins/icon-map-fn";
+import { uiText } from "@/i18n/locale";
+
+config.global.config = {
+  ...config.global.config,
+  globalProperties: { ...config.global.config?.globalProperties, $uiText: uiText },
+};
 
 // Register the v-dompurify-html directive globally (as in production) so any
 // component using it resolves the directive during tests.
@@ -31,8 +37,8 @@ vi.mock("vue-echarts", async () => {
   return {
     default: defineComponent({
       name: "VChart",
-      props: { option: { type: Object, default: () => ({}) }, autoresize: Boolean },
       emits: ["click"],
+      props: { option: { type: Object, default: () => ({}) }, autoresize: Boolean },
       setup(props) {
         return () => h("div", { class: "mock-echarts", "data-option": JSON.stringify(props.option) });
       },

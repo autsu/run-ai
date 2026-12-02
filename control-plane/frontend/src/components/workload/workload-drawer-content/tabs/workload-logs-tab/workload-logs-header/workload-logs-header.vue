@@ -15,7 +15,7 @@
     <template v-if="supportClusterApiLogs" #extra-selectors>
       <runai-select
         outlined
-        label="Container's logs from"
+        :label="uiText('Container\'s logs from')"
         class="logs-source-select"
         dense
         hide-bottom-space
@@ -29,7 +29,7 @@
     </template>
 
     <template #actions>
-      <runai-tooltip-wrapper disable-break-line :tooltip-text="downloadTooltipText">
+      <runai-tooltip-wrapper disable-break-line :tooltip-text="uiText(downloadTooltipText)">
         <q-btn
           class="download-button q-ma-sm runai-icon-btn--default"
           icon="ph-bold ph-download-simple"
@@ -45,6 +45,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 
 // models
@@ -105,7 +106,7 @@ export default defineComponent({
   },
   computed: {
     logsSourceOptions(): ISelectOption[] {
-      return LOGS_SOURCE_OPTIONS;
+      return LOGS_SOURCE_OPTIONS.map((option) => ({ ...option, label: uiText(option.label) }));
     },
     downloadDisabled(): boolean {
       return this.disableExport || !this.isClusterConnected;
@@ -132,6 +133,7 @@ export default defineComponent({
     },
   },
   methods: {
+    uiText,
     setSelectedPod(podName: string): void {
       this.$emit("pod-selected", podName);
     },
@@ -166,7 +168,7 @@ export default defineComponent({
         }
         createDownloadLink(logsBlob, filename);
       } catch (err: unknown) {
-        this.$q.notify(alertUtil.getError("Failed to download logs"));
+        this.$q.notify(alertUtil.getError(uiText("Failed to download logs")));
       }
     },
   },

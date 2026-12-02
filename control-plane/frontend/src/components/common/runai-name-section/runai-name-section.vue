@@ -4,7 +4,12 @@
 -->
 
 <template>
-  <runai-expansion-item class="runai-name-section" :label="sectionLabel" :default-opened="defaultOpened" should-validate>
+  <runai-expansion-item
+    class="runai-name-section"
+    :label="uiText(sectionLabel)"
+    :default-opened="defaultOpened"
+    should-validate
+  >
     <template #subheader>
       <span>{{ summary }}</span>
     </template>
@@ -22,7 +27,7 @@
           :input-tooltip="nameInputTooltip"
           :auto-focus="autoFocus"
           :custom-existing-name-validation="customExistingNameValidation"
-          label="Name"
+          :label="uiText('Name')"
           placeholder=""
         />
       </slot>
@@ -38,6 +43,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 // Components
 import { RunaiExpansionItem } from "@/components/common/runai-expansion-item";
@@ -115,10 +121,11 @@ export default defineComponent({
       return label;
     },
     summary(): string {
-      return this.modelValue || "None";
+      return this.modelValue || uiText("None");
     },
   },
   methods: {
+    uiText,
     updateDescription(val: string | number | null): void {
       this.$emit("update-description", val?.toString() || null);
     },

@@ -5,7 +5,7 @@
 
 <template>
   <div class="runai-details-panel-row text-b-body1 row no-wrap" :aid="aid">
-    <div class="label-cell">{{ label }}</div>
+    <div class="label-cell">{{ uiText(label) }}</div>
     <div class="value-cell">
       <slot />
     </div>
@@ -13,6 +13,7 @@
 </template>
 
 <script setup lang="ts">
+import { uiText } from "@/i18n/locale";
 import { computed } from "vue";
 
 defineOptions({ name: "runai-details-panel-row" });

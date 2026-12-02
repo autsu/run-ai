@@ -23,9 +23,10 @@
       >
         <template v-if="showConnectionError" #additional-content>
           <span class="row justify-center">
-            Make sure the pod is running and follow the
-            <a :href="troubleshootingUrl" class="text-white troubleshooting-link q-ml-xs" target="_blank"
-              >troubleshooting guide</a
+            {{ uiText("Make sure the pod is running and follow the") }}
+            <a :href="troubleshootingUrl" class="text-white troubleshooting-link q-ml-xs" target="_blank">{{
+              uiText("troubleshooting guide")
+            }}</a
             >.
           </span>
         </template>
@@ -36,6 +37,7 @@
 </template>
 
 <script setup lang="ts">
+import { uiText } from "@/i18n/locale";
 import { computed, ref, watch, onUnmounted } from "vue";
 import { RunaiTerminal } from "../../../../common/runai-terminal/index";
 import { type Workload } from "@/swagger-models/workloads-client";

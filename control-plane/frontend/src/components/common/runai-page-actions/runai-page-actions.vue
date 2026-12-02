@@ -42,7 +42,7 @@
                   class="btn-icon-sm primary-cta-btn runai-icon-btn--default"
                   :icon="primaryBtnIcon"
                   aid="primary-cta-btn"
-                  :label="primaryBtnLabel"
+                  :label="uiText(primaryBtnLabel)"
                   @click="$emit('create-entity')"
                   :disable="primaryBtnDisable"
                 >
@@ -92,7 +92,7 @@
             aid="run-page-action-select-columns-btn"
             flat
             icon="ph-bold ph-columns"
-            label="Columns"
+            :label="uiText('Columns')"
             stack
           >
             <q-menu transition-show="scale" transition-hide="scale" @before-hide="beforeClose" max-width="1000px">
@@ -115,7 +115,7 @@
             flat
             icon="ph-bold ph-arrow-clockwise"
             aid="refresh-data-button"
-            label="refresh"
+            :label="uiText('refresh')"
             stack
             :disable="refreshingData"
             @click="refreshData"
@@ -127,7 +127,7 @@
               self="center right"
               :offset="[0, 0]"
               class="text-no-wrap"
-              >Data is up to date</q-tooltip
+              >{{ uiText("Data is up to date") }}</q-tooltip
             >
           </q-btn>
 
@@ -138,7 +138,7 @@
             flat
             icon="ph-bold ph-file-text"
             aid="show-details-button"
-            :label="`${isDrawerOpen ? 'hide' : 'show'} details`"
+            :label="uiText(isDrawerOpen ? 'hide details' : 'show details')"
             stack
             @click="toggleDetailsDrawer"
           />
@@ -164,6 +164,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent } from "vue";
 import type { PropType } from "vue";
 
@@ -200,6 +201,7 @@ import { formatUtil } from "@/utils/format.util/format.util";
 import { MAX_RECORDS_TO_EXPORT } from "@/composables/helpers/use-export-file.mapper";
 
 export default defineComponent({
+  setup: () => ({ uiText }),
   components: {
     RunaiAdvancedFilters,
     RunaiActionsMenu,
@@ -392,7 +394,7 @@ export default defineComponent({
       return filterService.getAdvancedFilterOptions(this.columns.filter((c) => !c.hideFilter));
     },
     selectedRowsActionsLabel(): string {
-      return this.selectedRowsAmount + " selected";
+      return uiText("{count} selected").replace("{count}", String(this.selectedRowsAmount));
     },
     showSelectedRowsActions(): boolean {
       return !!this.selectedRowsAmount;

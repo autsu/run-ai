@@ -6,7 +6,7 @@
 <template>
   <q-item v-if="!isWhiteLabel" clickable aid="guided-steps-menu" class="guided-steps-trigger">
     <q-item-section>
-      <q-item-label class="text-b-subtitle2 guided-steps-trigger-label">Guided steps</q-item-label>
+      <q-item-label class="text-b-subtitle2 guided-steps-trigger-label">{{ uiText("Guided steps") }}</q-item-label>
     </q-item-section>
     <q-item-section side>
       <q-icon name="ph-bold ph-caret-right" size="16px" class="guided-steps-chevron" />
@@ -28,16 +28,16 @@
               :class="['text-b-subtitle2 guided-step-title', { 'guided-step-title--disabled': option.disabled }]"
               :aid="option.labelAid"
             >
-              {{ option.label }}
+              {{ uiText(option.label) }}
             </q-item-label>
             <q-item-label
               :class="['text-b-body1 guided-step-description', { 'guided-step-description--disabled': option.disabled }]"
             >
-              {{ option.tooltip }}
+              {{ uiText(option.tooltip) }}
             </q-item-label>
           </q-item-section>
           <q-tooltip v-if="option.disabledTooltip && option.disabled" class="guided-step-tooltip" max-width="300px">
-            {{ option.disabledTooltip }}
+            {{ uiText(option.disabledTooltip) }}
           </q-tooltip>
         </q-item>
       </q-list>
@@ -47,6 +47,7 @@
 
 <script lang="ts">
 import { defineComponent } from "vue";
+import { uiText } from "@/i18n/locale";
 import { useGuidedTourStore } from "@/stores/guided-tour.store";
 import { useAppStore } from "@/stores/app.store";
 import { useClusterStore } from "@/stores/cluster.store";
@@ -133,6 +134,7 @@ export default defineComponent({
     },
   },
   methods: {
+    uiText,
     async openWorkloadsGuidedTour(): Promise<void> {
       if (!this.guidedTourStore.workloadTourAllowed) return;
 

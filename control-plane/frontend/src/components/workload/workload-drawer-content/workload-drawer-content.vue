@@ -86,6 +86,7 @@
 
 <script lang="ts">
 import { defineComponent, type PropType } from "vue";
+import { uiText } from "@/i18n/locale";
 import { EWorkloadDrawerTabs } from "@/models/workload.model";
 // cmps
 import { RunaiDrawerContent } from "@/components/common/runai-drawer-content";
@@ -207,43 +208,47 @@ export default defineComponent({
       return [
         {
           name: this.drawerTabsOptions.EventHistory,
-          label: this.drawerTabsOptions.EventHistory,
+          label: uiText(this.drawerTabsOptions.EventHistory),
           hidden: !!this.selectedStructureElementId,
           aid: "workload-drawer-tab-event-history",
         },
         {
           name: this.drawerTabsOptions.Metrics,
-          label: this.drawerTabsOptions.Metrics,
+          label: uiText(this.drawerTabsOptions.Metrics),
           aid: "workload-drawer-tab-metrics",
         },
-        { name: this.drawerTabsOptions.Pods, label: this.drawerTabsOptions.Pods, aid: "workload-drawer-tab-pods" },
+        {
+          name: this.drawerTabsOptions.Pods,
+          label: uiText(this.drawerTabsOptions.Pods),
+          aid: "workload-drawer-tab-pods",
+        },
         {
           name: this.drawerTabsOptions.Logs,
-          label: this.drawerTabsOptions.Logs,
+          label: uiText(this.drawerTabsOptions.Logs),
           hidden: this.hideLogsTab,
           aid: "workload-drawer-tab-logs",
         },
         {
           name: this.drawerTabsOptions.Terminal,
-          label: this.drawerTabsOptions.Terminal,
+          label: uiText(this.drawerTabsOptions.Terminal),
           hidden: this.hideTerminalTab,
           aid: "workload-drawer-tab-terminal",
         },
         {
           name: this.drawerTabsOptions.Yaml,
-          label: this.drawerTabsOptions.Yaml,
+          label: uiText(this.drawerTabsOptions.Yaml),
           hidden: this.hideYamlTab,
           aid: "workload-drawer-tab-yaml",
         },
         {
           name: this.drawerTabsOptions.Details,
-          label: this.drawerTabsOptions.Details,
+          label: uiText(this.drawerTabsOptions.Details),
           hidden: this.hideDetailsTab || !!this.selectedStructureElementId,
           aid: "workload-drawer-tab-details",
         },
         {
           name: this.drawerTabsOptions.Structure,
-          label: "structure",
+          label: uiText("structure"),
           hidden: this.hideArchitectureTab,
           aid: "workload-drawer-tab-structure",
         },

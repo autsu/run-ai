@@ -10,7 +10,7 @@
     :round="iconButton"
     :flat="iconButton || undefined"
     :aid="aid"
-    v-bind="$attrs"
+    v-bind="buttonAttrs"
     @click.stop
     :disable="disabled"
   >
@@ -22,15 +22,16 @@
       style="white-space: nowrap"
       v-if="showInfoTooltip"
     >
-      {{ tooltip }}
+      {{ uiText(tooltip) }}
     </q-tooltip>
   </q-btn>
   <q-tooltip :target="`.runai-btn[aid='${aid}']`" v-if="$attrs.disable && disabledTooltip">
-    {{ disabledTooltip }}
+    {{ uiText(disabledTooltip) }}
   </q-tooltip>
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 
 // Full Quasar QTooltip anchor/self positions (vertical + horizontal pairs).
@@ -86,6 +87,10 @@ export default defineComponent({
     },
   },
   computed: {
+    buttonAttrs(): Record<string, unknown> {
+      const { label, ...attrs } = this.$attrs;
+      return { ...attrs, label: typeof label === "string" ? uiText(label) : label };
+    },
     disabled(): boolean {
       return !!this.$attrs.disable || !!this.$attrs.loading;
     },
@@ -95,6 +100,7 @@ export default defineComponent({
       return !!this.tooltip && !this.$attrs.disable && !this.disabledTooltip;
     },
   },
+  methods: { uiText },
 });
 </script>
 

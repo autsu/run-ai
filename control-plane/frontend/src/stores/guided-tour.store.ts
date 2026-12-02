@@ -116,7 +116,7 @@ export const useGuidedTourStore = defineStore("GuidedTour", {
 
     // Guided tour conditions
     workloadTourAllowed: false as boolean,
-    workloadTourTemplateName: "" as string,
+    workloadTourTemplateNames: [] as string[],
   }),
 
   getters: {
@@ -796,7 +796,7 @@ export const useGuidedTourStore = defineStore("GuidedTour", {
     },
     openWorkloadsGuidedTour(): void {
       this.setConfig(DEFAULT_CONFIG);
-      this.setSteps(getWorkloadsGuidedTourSteps(this.workloadTourTemplateName));
+      this.setSteps(getWorkloadsGuidedTourSteps(this.workloadTourTemplateNames));
       this.initialize();
       this.drive(0);
     },
@@ -1000,8 +1000,7 @@ export const useGuidedTourStore = defineStore("GuidedTour", {
       try {
         // Check that one of the jupyter lab template presets exists under system scope.
         // Path-based clusters use "jupyter-lab-one-gpu", host-based use "jupyter-lab-1-gpu".
-        // Prefer the host-based name (the newer default) so host-based clusters pick the
-        // right variant even when the tenant also has a legacy path-based preset seeded.
+        // Keep both variants when present. The gallery will filter them for the selected project.
         // If the template was updated it would no longer be system scope (as the backend changes them to tenant scope).
         const jupyterTemplateNames = ["jupyter-lab-1-gpu", "jupyter-lab-one-gpu"];
         const workspaceSystemTemplates = await workloadTemplateService.workspaceTemplatesList(
@@ -1013,18 +1012,15 @@ export const useGuidedTourStore = defineStore("GuidedTour", {
         );
 
         const templateNamesInResponse = new Set(workspaceSystemTemplates?.entries?.map((t) => t.meta.name) ?? []);
-        const preferredTemplateName = jupyterTemplateNames.find((name) => templateNamesInResponse.has(name));
-        const jupyterTemplate = preferredTemplateName
-          ? workspaceSystemTemplates?.entries?.find((t) => t.meta.name === preferredTemplateName)
-          : undefined;
+        const availableTemplateNames = jupyterTemplateNames.filter((name) => templateNamesInResponse.has(name));
 
-        if (!jupyterTemplate) {
+        if (availableTemplateNames.length === 0) {
           console.warn("guided workloads tour required template not found");
           this.workloadTourAllowed = false;
           return;
         }
 
-        this.workloadTourTemplateName = jupyterTemplate.meta.name;
+        this.workloadTourTemplateNames = availableTemplateNames;
 
         const projectsCount = await orgUnitService.countProjects({});
         if (projectsCount <= 0) {

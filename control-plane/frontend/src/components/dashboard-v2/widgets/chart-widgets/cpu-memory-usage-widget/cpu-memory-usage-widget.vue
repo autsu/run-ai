@@ -24,7 +24,7 @@
         v-if="chartOptions"
         ref="chartRef"
         :id="chartId"
-        :option="chartOptions"
+        :option="localizedChartOptions"
         autoresize
         style="height: 250px; width: 100%"
         @datazoom="handleDataZoom"
@@ -35,6 +35,7 @@
 </template>
 
 <script lang="ts">
+import { localizedTimeSeriesOptions } from "@/i18n/chart-display";
 import { defineComponent, type PropType } from "vue";
 
 // cmps
@@ -131,6 +132,9 @@ export default defineComponent({
     this.onPropsChanged();
   },
   computed: {
+    localizedChartOptions() {
+      return localizedTimeSeriesOptions(this.chartOptions);
+    },
     metricType(): Array<WorkloadMetricType> {
       const metricType: Array<WorkloadMetricType> = [WorkloadMetricType.CpuMemoryUsageBytes];
 

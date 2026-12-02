@@ -4,6 +4,7 @@
  */
 
 import type { QNotifyCreateOptions } from "quasar";
+import { uiText } from "@/i18n/locale";
 
 export const alertUtil = {
   getSuccess,
@@ -20,7 +21,7 @@ function getSuccess(message: string, options = {}): QNotifyCreateOptions {
     type: "positive",
     iconSize: "18px",
     icon: "",
-    message,
+    message: uiText(message),
     ...options,
   };
 }
@@ -31,7 +32,7 @@ function getError(message: string, options = {}): QNotifyCreateOptions {
     type: "negative",
     icon: "",
     actions: [{ icon: "ph-bold ph-x", color: "white", flat: true, round: true, size: "sm" }],
-    message,
+    message: uiText(message),
     ...options,
   };
 }
@@ -42,7 +43,7 @@ function getWarning(message: string, options = {}): QNotifyCreateOptions {
     type: "warning",
     textColor: "white",
     iconSize: "18px",
-    message,
+    message: uiText(message),
     ...options,
   };
 }
@@ -52,7 +53,7 @@ function getInfo(message: string, options = {}): QNotifyCreateOptions {
     position: "bottom",
     type: "info",
     iconSize: "18px",
-    message,
+    message: uiText(message),
     ...options,
   };
 }
@@ -63,7 +64,7 @@ function getOngoing(message: string, options = {}): QNotifyCreateOptions {
     position: "bottom",
     type: "ongoing",
     iconSize: "18px",
-    message,
+    message: uiText(message),
     ...options,
   };
 }
@@ -72,7 +73,7 @@ function getLoading(message: string, options = {}): QNotifyCreateOptions {
   return {
     spinner: true,
     type: "positive",
-    message,
+    message: uiText(message),
     ...options,
   };
 }

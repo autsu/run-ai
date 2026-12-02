@@ -23,7 +23,7 @@
   >
     <div id="guided-tour-popover-content" class="guided-tour-content">
       <div class="guided-tour-header">
-        <h5 class="guided-tour-title q-ma-none" v-dompurify-html="title"></h5>
+        <h5 class="guided-tour-title q-ma-none" v-dompurify-html="uiText(title)"></h5>
 
         <q-btn
           v-if="showCloseButton"
@@ -31,9 +31,12 @@
           icon="ph-bold ph-x"
           flat
           round
+          :aria-label="uiText('Skip guide')"
           @click="handleClose"
         >
-          <q-tooltip class="guided-tour-tooltip" anchor="top middle" :offset="[0, 25]"> Skip guide </q-tooltip>
+          <q-tooltip class="guided-tour-tooltip" anchor="top middle" :offset="[0, 25]">{{
+            uiText("Skip guide")
+          }}</q-tooltip>
         </q-btn>
 
         <!-- Debug button for testing -->
@@ -46,12 +49,14 @@
           size="sm"
           @click="debugArrowPosition"
         >
-          <q-tooltip class="guided-tour-tooltip" anchor="top middle" :offset="[0, 25]"> Debug arrow </q-tooltip>
+          <q-tooltip class="guided-tour-tooltip" anchor="top middle" :offset="[0, 25]">{{
+            uiText("Debug arrow")
+          }}</q-tooltip>
         </q-btn>
       </div>
 
       <div v-if="description" class="guided-tour-description q-mt-sm">
-        <div class="text-body2" v-dompurify-html="description"></div>
+        <div class="text-body2" v-dompurify-html="displayDescription"></div>
       </div>
 
       <div v-if="showFooter" class="guided-tour-footer q-mt-md">
@@ -64,7 +69,7 @@
         <div class="guided-tour-actions q-gutter-sm">
           <q-btn
             v-if="showPreviousButton"
-            :label="prevBtnText"
+            :label="uiText(prevBtnText)"
             outline
             color="primary"
             size="md"
@@ -76,7 +81,7 @@
 
           <q-btn
             v-if="showNextButton"
-            :label="nextBtnText"
+            :label="uiText(nextBtnText)"
             color="primary"
             size="md"
             flat
@@ -92,6 +97,7 @@
 <script lang="ts">
 import { defineComponent } from "vue";
 import type { PropType } from "vue";
+import { uiText } from "@/i18n/locale";
 import type { TourButton } from "@/components/common/guided-tour-popup/guided-tour.types";
 import type { QMenu } from "quasar";
 
@@ -133,7 +139,7 @@ export default defineComponent({
       default: "",
     },
     description: {
-      type: String as PropType<string>,
+      type: [String, Function] as PropType<string | (() => string)>,
       default: "",
     },
     showProgress: {
@@ -185,6 +191,9 @@ export default defineComponent({
     document.addEventListener("keydown", this.handleKeydown);
   },
   computed: {
+    displayDescription(): string {
+      return typeof this.description === "function" ? this.description() : uiText(this.description);
+    },
     showPopover: {
       get(): boolean {
         return this.modelValue;
@@ -241,6 +250,7 @@ export default defineComponent({
     },
   },
   methods: {
+    uiText,
     handleNext(): void {
       this.$emit("next");
     },

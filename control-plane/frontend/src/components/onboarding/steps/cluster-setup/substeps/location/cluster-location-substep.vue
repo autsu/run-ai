@@ -5,11 +5,11 @@
 
 <template>
   <onboarding-content-wrapper class="cluster-location-substep">
-    <template #title>Set your cluster location</template>
+    <template #title>{{ uiText("Set your cluster location") }}</template>
     <template #subtitle>
-      The <a :href="DOCS.INSTALLATION.CLUSTER" target="_blank">control plane</a> is where resource and workload
-      management and monitoring happens on NVIDIA Run:ai. <br />
-      Choose whether to run your cluster on the control plane's Kubernetes cluster or a different one.
+      {{ uiText("The ") }}<a :href="DOCS.INSTALLATION.CLUSTER" target="_blank">{{ uiText("control plane") }}</a>
+      {{ uiText("manages and monitors resources and workloads in NVIDIA Run:ai.") }}<br />
+      {{ uiText("Choose whether to run your cluster on the control plane's Kubernetes cluster or a different one.") }}
     </template>
     <template #content>
       <div class="onboarding-select-options">
@@ -24,10 +24,9 @@
             <q-icon name="ph-bold ph-plug" size="40px" />
           </div>
           <div class="option-content">
-            <h3 class="option-title">Same as the control plane</h3>
+            <h3 class="option-title">{{ uiText("Same as the control plane") }}</h3>
             <p class="option-description">
-              The NVIDIA Run:ai cluster will be installed on the same Kubernetes cluster as the NVIDIA Run:ai control
-              plane
+              {{ uiText("The NVIDIA Run:ai cluster will be installed on the same Kubernetes cluster as the NVIDIA Run:ai control plane") }}
             </p>
           </div>
         </runai-select-card>
@@ -43,10 +42,9 @@
             <q-icon name="ph-bold ph-wifi-high" size="40px" />
           </div>
           <div class="option-content">
-            <h3 class="option-title">Remote control plane</h3>
+            <h3 class="option-title">{{ uiText("Remote control plane") }}</h3>
             <p class="option-description">
-              The NVIDIA Run:ai cluster will be installed on a different Kubernetes cluster than the NVIDIA Run:ai
-              control plane
+              {{ uiText("The NVIDIA Run:ai cluster will be installed on a different Kubernetes cluster than the NVIDIA Run:ai control plane") }}
             </p>
           </div>
         </runai-select-card>
@@ -64,6 +62,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 import DOCS from "@/constants/docs";
 import OnboardingContentWrapper from "@/components/onboarding/common/onboarding-content-wrapper";
@@ -96,7 +95,7 @@ export default defineComponent({
       return isNotEmpty(val) || errorMessages.SELECT_A_CLUSTER_LOCATION;
     };
 
-    return { notEmpty, selectLocation, DOCS, EClusterLocations };
+    return { uiText, notEmpty, selectLocation, DOCS, EClusterLocations };
   },
 });
 </script>

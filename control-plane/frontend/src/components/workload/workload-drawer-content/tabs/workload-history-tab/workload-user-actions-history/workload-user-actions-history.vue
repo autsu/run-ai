@@ -4,18 +4,18 @@
 -->
 
 <template>
-  <section class="workload-activity-tab" aid="workload-activity-tab" aria-label="Workload activity">
+  <section class="workload-activity-tab" aid="workload-activity-tab" :aria-label="uiText('Workload activity')">
     <workload-history-toolbar
       :key="workloadId"
       :search-term="tableFilters.searchTerm || ''"
-      search-tooltip="Search events and subjects"
+      :search-tooltip="uiText('Search events and subjects')"
       @update:search-term="updateFilters({ searchTerm: $event })"
     >
       <template #filters>
         <runai-advanced-filters
           :filter-by="tableFilters"
           :initial-filters-model="initialFilters"
-          :filter-options="workloadActivityFilterOptions"
+          :filter-options="localizedActivityFilters"
           hide-cluster-filter
           @update-filter-by="updateFilters"
         />
@@ -25,17 +25,17 @@
       v-if="loading && !hasLoaded"
       aid="workload-activity-loading"
       role="status"
-      aria-label="Loading activity"
+      :aria-label="uiText('Loading activity')"
     />
     <template v-else>
       <div v-if="error" class="activity-error" role="alert">
-        <span>Activity could not be loaded.</span>
-        <span v-if="hasLoaded">Showing the last loaded activity.</span>
+        <span>{{ uiText("Activity could not be loaded.") }}</span>
+        <span v-if="hasLoaded">{{ uiText("Showing the last loaded activity.") }}</span>
         <runai-btn
           aid="workload-activity-retry"
           flat
           color="primary"
-          label="Retry"
+          :label="uiText('Retry')"
           :disable="loading || refreshing"
           @click="retry"
         />
@@ -46,7 +46,7 @@
         :filters-object="tableFilters"
         :sticky="false"
         role="region"
-        aria-label="Workload activity history"
+        :aria-label="uiText('Workload activity history')"
         tabindex="0"
       >
         <template #table>
@@ -62,35 +62,37 @@
             hide-pagination
             no-shadow
             :bordered="false"
-            aria-label="Workload activity history"
+            :aria-label="uiText('Workload activity history')"
           >
             <template #no-data>
               <runai-table-no-data
                 :filter-by="tableFilters"
                 entity-name="activity"
-                custom-message="No activity has been recorded for this workload."
-                custom-no-filter-results-message="No results match your filters."
+                :custom-message="uiText('No activity has been recorded for this workload.')"
+                :custom-no-filter-results-message="uiText('No results match your filters.')"
                 @clear-filters="updateFilters({ advancedFilters: [], searchTerm: '' })"
                 :show-create-btn="false"
                 ph-icon-name="ph-bold ph-file"
                 icon-size="44"
                 light-icon
               >
-                <template #secondary-text>Older activity may no longer be available.</template>
+                <template #secondary-text>{{ uiText("Older activity may no longer be available.") }}</template>
               </runai-table-no-data>
             </template>
           </runai-table>
         </template>
       </runai-table-wrapper>
-      <nav v-if="hasLoaded" class="activity-pagination" aria-label="Activity pagination">
-        <span class="activity-page-size">{{ WORKLOAD_ACTIONS_PAGE_SIZE }} per page</span>
+      <nav v-if="hasLoaded" class="activity-pagination" :aria-label="uiText('Activity pagination')">
+        <span class="activity-page-size">{{
+          uiText("{count} per page").replace("{count}", String(WORKLOAD_ACTIONS_PAGE_SIZE))
+        }}</span>
         <span aid="workload-activity-range" aria-live="polite">{{ pageRange }}</span>
         <runai-btn
           aid="workload-activity-previous"
           icon-button
           icon="ph-bold ph-caret-left"
-          aria-label="Previous activity page"
-          tooltip="Previous page"
+          :aria-label="uiText('Previous activity page')"
+          :tooltip="uiText('Previous page')"
           :disable="page === 0 || loading || refreshing"
           @click="loadPage(page - 1, pageOffsets[page - 1])"
         />
@@ -98,8 +100,8 @@
           aid="workload-activity-next"
           icon-button
           icon="ph-bold ph-caret-right"
-          aria-label="Next activity page"
-          tooltip="Next page"
+          :aria-label="uiText('Next activity page')"
+          :tooltip="uiText('Next page')"
           :disable="workloadStore.workloadActionsNext == null || loading || refreshing"
           @click="loadNextPage"
         />
@@ -109,6 +111,7 @@
 </template>
 
 <script setup lang="ts">
+import { uiText } from "@/i18n/locale";
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { EWorkloadActionSortField } from "@/models/workload-action.model";
 import { RunaiBtn } from "@/components/common/runai-btn";
@@ -132,6 +135,14 @@ import {
   WORKLOAD_ACTIONS_PAGE_SIZE,
   getDefaultWorkloadActionsFilters,
 } from "./workload-user-actions-history.model";
+
+const localizedActivityFilters = computed(() =>
+  workloadActivityFilterOptions.map((option) => ({
+    ...option,
+    label: uiText(option.label),
+    selectOptions: option.selectOptions?.map((entry) => ({ ...entry, label: uiText(entry.label) })),
+  })),
+);
 
 const props = defineProps<{ workloadId: string }>();
 const workloadStore = useWorkloadStore();

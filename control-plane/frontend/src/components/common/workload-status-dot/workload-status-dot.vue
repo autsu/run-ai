@@ -6,11 +6,12 @@
 <template>
   <div class="workload-status-dot" :class="statusClass">
     <span class="dot" />
-    <span class="label">{{ displayLabel }}</span>
+    <span class="label">{{ uiText(displayLabel) }}</span>
   </div>
 </template>
 
 <script setup lang="ts">
+import { uiText } from "@/i18n/locale";
 import { computed } from "vue";
 import type { StatusColor } from "@/models/table.model";
 

@@ -10,7 +10,7 @@
     class="btn-icon-sm runai-icon-btn--default"
     icon="ph-bold ph-plus"
     aid="primary-cta-btn"
-    label="NEW WORKLOAD"
+    :label="uiText('NEW WORKLOAD')"
     :flat="flat"
   >
     <q-menu fit :persistent="isGuidedTourActive">
@@ -26,9 +26,9 @@
           :disable="option.disable"
         >
           <q-item-section class="min-w-0 col-grow">
-            {{ option.label }}
+            {{ uiText(option.label) }}
             <q-tooltip v-if="option.disable && option.disabledTooltip" class="q-pa-sm" max-width="300px">
-              {{ option.disabledTooltip }}
+              {{ uiText(option.disabledTooltip) }}
             </q-tooltip>
           </q-item-section>
           <q-item-section v-if="option.toolTip" side class="items-center">
@@ -39,12 +39,13 @@
     </q-menu>
     <!--  when the entire button is disabled, show the tooltip -->
     <q-tooltip v-if="isButtonDisabled && tooltipText">
-      {{ tooltipText }}
+      {{ uiText(tooltipText) }}
     </q-tooltip>
   </q-btn>
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 
 // routes
@@ -78,6 +79,7 @@ export enum ENewWorkloadBtnOptions {
   ViaYAML = "Via YAML",
 }
 export default defineComponent({
+  setup: () => ({ uiText }),
   name: "create-workload-dropdown",
   components: {
     RunaiTooltip,

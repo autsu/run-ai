@@ -8,7 +8,7 @@
     <div class="row no-wrap">
       <div class="left-panel">
         <slot name="top-left" />
-        <runai-section :title="sectionTitle">
+        <runai-section :title="uiText(sectionTitle)">
           <gpu-resources-section
             v-if="!hideGpuResources"
             :model-value="gpuResourcesModel"
@@ -46,6 +46,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent } from "vue";
 import type { PropType } from "vue";
 // Components
@@ -143,6 +144,7 @@ export default defineComponent({
     },
   },
   methods: {
+    uiText,
     updateGpuResourcesModel(model: IGpuRequestModel) {
       this.$emit("update:model-value", {
         ...this.modelValue,

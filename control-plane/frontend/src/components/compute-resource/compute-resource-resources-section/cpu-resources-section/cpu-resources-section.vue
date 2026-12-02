@@ -7,7 +7,7 @@
   <runai-folding-sub-section
     class="cpu-resources-section"
     aid="cpu-resources-sub-section"
-    label="CPU resources"
+    :label="uiText('CPU resources')"
     @validation-state-changed="$emit('validation-state-changed', $event)"
   >
     <cpu-compute-section
@@ -27,6 +27,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 // Components
 import { RunaiFoldingSubSection } from "@/components/common/runai-folding-sub-section";
@@ -64,6 +65,7 @@ export default defineComponent({
     },
   },
   methods: {
+    uiText,
     updateCpuCore(cpuCore: ICpuRequestModel["cpuCore"]) {
       this.$emit(EEmitNames.UpdateModelValue, { ...this.modelValue, cpuCore });
     },

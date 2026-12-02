@@ -5,7 +5,7 @@
 
 <template>
   <runai-expansion-item
-    label="Scope"
+    :label="uiText('Scope')"
     :default-opened="defaultOpened"
     :hide-expend-icon="hideExpansionIcon"
     :disable-opening="readOnly"
@@ -25,13 +25,15 @@
           aid="scope-section-back-btn"
         >
           <q-tooltip anchor="center right" self="center left">
-            <span class="text-no-wrap">{{ backTooltip }}</span>
+            <span class="text-no-wrap">{{ uiText(backTooltip) }}</span>
           </q-tooltip>
         </runai-btn>
       </div>
     </template>
     <section v-show="!readOnly">
-      <div class="q-mb-md" v-if="kindOfAsset">Set the scope for this {{ kindOfAsset }}</div>
+      <div class="q-mb-md" v-if="kindOfAsset">
+        {{ uiText("Set the scope for this {asset}").replace("{asset}", () => uiText(kindOfAsset)) }}
+      </div>
       <div class="row items-center">
         <q-field
           aid="scope-field"
@@ -39,7 +41,7 @@
           ref="scope-input"
           color="grey-8"
           :model-value="scope"
-          label="Scope"
+          :label="uiText('Scope')"
           no-error-icon
           clearable
           @clear="resetScope"
@@ -71,7 +73,7 @@
         :selected-cluster-id="selectedClusterId"
       />
       <notification-alert-bar class="flex-1" v-if="informationText">
-        <span v-dompurify-html="informationText"></span>
+        <span v-dompurify-html="uiText(informationText)"></span>
       </notification-alert-bar>
 
       <slot />
@@ -80,6 +82,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 // Components
 import { RunaiExpansionItem } from "@/components/common/runai-expansion-item";
@@ -192,7 +195,7 @@ export default defineComponent({
       return details;
     },
     summary(): string {
-      return this.scope || "None";
+      return this.scope || uiText("None");
     },
     hideExpansionIcon(): boolean {
       if (this.readOnly) return true;
@@ -205,12 +208,13 @@ export default defineComponent({
     },
   },
   methods: {
+    uiText,
     validateScope(): void {
       this.isOrgTreeModalOpen = false;
       (this.$refs["scope-input"] as QField).validate();
     },
     isValidScope(val: string | null): boolean | string {
-      return val ? true : errorMessages.SCOPE_TYPE_NOT_EMPTY;
+      return val ? true : uiText(errorMessages.SCOPE_TYPE_NOT_EMPTY);
     },
     changedScope(selectedScope: IOrgTreeNodeId): void {
       const parentClusterUuid = orgTreeService.getParentClusterUuid(

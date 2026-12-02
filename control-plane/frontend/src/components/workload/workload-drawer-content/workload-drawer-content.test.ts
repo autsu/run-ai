@@ -4,6 +4,7 @@
  */
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
+import { setUiLanguage } from "@/i18n/locale";
 import { flushPromises, mount } from "@vue/test-utils";
 import { createTestingPinia } from "@pinia/testing";
 import { Quasar } from "quasar";
@@ -95,6 +96,32 @@ describe("WorkloadDrawerContent", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("translates all eight tabs when the locale changes while preserving their ids and selection", () => {
+    const wrapper = createWrapper();
+    const original = wrapper.vm.workloadTabs.map(({ name, aid }) => ({ name, aid }));
+    try {
+      setUiLanguage("zh-CN");
+
+      expect(wrapper.vm.workloadTabs.map((tab) => tab.label)).toEqual([
+        "事件历史",
+        "监控指标",
+        "Pod 列表",
+        "日志",
+        "终端",
+        "YAML",
+        "详情",
+        "结构",
+      ]);
+      expect(wrapper.vm.workloadTabs.map(({ name, aid }) => ({ name, aid }))).toEqual(original);
+      expect(wrapper.vm.drawerTab).toBe(EWorkloadDrawerTabs.EventHistory);
+      setUiLanguage("en-US");
+      expect(wrapper.vm.workloadTabs[0].label).toBe("event history");
+    } finally {
+      setUiLanguage("en-US");
+      wrapper.unmount();
+    }
   });
 
   describe("Event history navigation", () => {

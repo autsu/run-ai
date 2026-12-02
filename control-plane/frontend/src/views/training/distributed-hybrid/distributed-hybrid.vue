@@ -13,6 +13,14 @@
       @step-click="onStepClicked"
     >
       <template #default>
+        <q-banner
+          v-if="environmentVariableSourcesUnavailable || secretsUnavailable"
+          class="q-mb-md bg-orange-1 text-b-main"
+          role="status"
+        >
+          Some Secrets, ConfigMaps, or personal credentials could not be listed. You can continue editing the other
+          options.
+        </q-banner>
         <template v-if="wizardLayout.activeStep.value === EDistributedReplicaType.Worker">
           <distributed-hybrid-worker
             :hybrid-context="workerContext"
@@ -186,6 +194,7 @@ const DistributedHybrid = defineComponent({
       EDistributedHybridStepName,
 
       secrets: [] as SecretListInfo[],
+      secretsUnavailable: false,
       allowedDatasourceOptions: undefined as Set<TDataSourceKinds> | undefined,
       selectedProject: {} as Project,
 
@@ -194,8 +203,12 @@ const DistributedHybrid = defineComponent({
   },
   setup() {
     const route = useRoute();
-    const { environmentVariablesSourceValueOptions, loadSourceValueOptions, validateEnvironmentVariables } =
-      useEnvironmentVariablesSection();
+    const {
+      environmentVariablesSourceValueOptions,
+      environmentVariableSourcesUnavailable,
+      loadSourceValueOptions,
+      validateEnvironmentVariables,
+    } = useEnvironmentVariablesSection();
 
     const { workloadPriorities, loadWorkloadPriorities, loadDefaultWorkloadPriority, supportPriorityClass } =
       useWorkloadPriorities(route?.query?.clusterId?.toString());
@@ -219,6 +232,7 @@ const DistributedHybrid = defineComponent({
       wizardLayout,
 
       environmentVariablesSourceValueOptions,
+      environmentVariableSourcesUnavailable,
       loadSourceValueOptions,
       validateEnvironmentVariables,
       workloadPriorities,
@@ -648,9 +662,11 @@ const DistributedHybrid = defineComponent({
           "all",
           true,
         );
+        this.secretsUnavailable = false;
       } catch (error: unknown) {
-        console.error("Failed to load secrets:\n", error);
-        this.$q.notify(alertUtil.getError("Failed to load secrets"));
+        this.secrets = [];
+        this.secretsUnavailable = true;
+        console.warn("Failed to load secrets", error);
       }
     },
     saveFormState(): void {

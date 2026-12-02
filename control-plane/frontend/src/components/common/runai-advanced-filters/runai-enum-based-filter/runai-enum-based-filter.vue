@@ -6,7 +6,7 @@
 <template>
   <runai-page-filter-wrapper
     display
-    :title="filter.label"
+    :title="uiText(filter.label)"
     @save="saveFilter"
     @close="$emit('close')"
     input-label="The following value:"
@@ -14,7 +14,7 @@
     :width="width"
   >
     <template #body>
-      <div class="checkbox-container" role="group" :aria-label="filter.label">
+      <div class="checkbox-container" role="group" :aria-label="uiText(filter.label)">
         <span class="text-black-54 q-mb-md" v-if="!isInputTypeRadio">Matches any:</span>
         <q-item dense v-for="(option, index) in selectOptions" :key="index" role="presentation">
           <q-radio
@@ -22,15 +22,22 @@
             class="no-padding"
             v-model="selectedOption"
             :val="option.value"
-            :label="option.label"
+            :label="uiText(option.label)"
           />
-          <q-checkbox v-else class="no-padding" v-model="selectedValues" :val="option.value" :label="option.label" />
+          <q-checkbox
+            v-else
+            class="no-padding"
+            v-model="selectedValues"
+            :val="option.value"
+            :label="uiText(option.label)"
+          />
         </q-item>
       </div>
     </template>
   </runai-page-filter-wrapper>
 </template>
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 import type { IEnumBasedFilterModel, IEnumBasedFilterSelectOption } from "@/models/filter.model";
 import { RunaiPageFilterWrapper } from "@/components/common/runai-advanced-filters/runai-page-filter-wrapper";
@@ -77,6 +84,7 @@ export default defineComponent({
     },
   },
   methods: {
+    uiText,
     saveFilter(): void {
       const valuesToEmit = this.isInputTypeRadio
         ? [this.selectOptions.find((option) => option.value === this.selectedOption)?.value]

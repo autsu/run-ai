@@ -37,6 +37,7 @@
   </q-item>
 </template>
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 
 // cmps
@@ -76,7 +77,7 @@ export default defineComponent({
     },
     displayLabel(): string {
       const label = this.menuItem.label;
-      return label.includes("\n") ? label.split("\n")[0] : label;
+      return uiText(label.includes("\n") ? label.split("\n")[0] : label);
     },
   },
   methods: {

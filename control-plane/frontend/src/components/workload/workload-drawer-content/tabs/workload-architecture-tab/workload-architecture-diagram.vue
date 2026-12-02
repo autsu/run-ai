@@ -50,26 +50,26 @@
 
       <controls position="bottom-left" :show-interactive="false">
         <template #control-zoom-in>
-          <control-button aid="workload-structure-zoom-in" aria-label="Zoom in" @click="zoomIn">
+          <control-button aid="workload-structure-zoom-in" :aria-label="uiText('Zoom in')" @click="zoomIn">
             <i class="ph-bold ph-plus control-icon" />
             <q-tooltip anchor="center right" self="center left" :offset="[8, 0]" class="diagram-control-tooltip">
-              Zoom in
+              {{ uiText("Zoom in") }}
             </q-tooltip>
           </control-button>
         </template>
         <template #control-zoom-out>
-          <control-button aid="workload-structure-zoom-out" aria-label="Zoom out" @click="zoomOut">
+          <control-button aid="workload-structure-zoom-out" :aria-label="uiText('Zoom out')" @click="zoomOut">
             <i class="ph-bold ph-minus control-icon" />
             <q-tooltip anchor="center right" self="center left" :offset="[8, 0]" class="diagram-control-tooltip">
-              Zoom out
+              {{ uiText("Zoom out") }}
             </q-tooltip>
           </control-button>
         </template>
         <template #control-fit-view>
-          <control-button aid="workload-structure-fit-view" aria-label="Fit to view" @click="handleFitView">
+          <control-button aid="workload-structure-fit-view" :aria-label="uiText('Fit to view')" @click="handleFitView">
             <i class="ph-bold ph-corners-out control-icon" />
             <q-tooltip anchor="center right" self="center left" :offset="[8, 0]" class="diagram-control-tooltip">
-              Fit to view
+              {{ uiText("Fit to view") }}
             </q-tooltip>
           </control-button>
         </template>
@@ -80,6 +80,7 @@
 </template>
 
 <script setup lang="ts">
+import { uiText } from "@/i18n/locale";
 import { ref, watch, nextTick, computed } from "vue";
 import { VueFlow, useVueFlow } from "@vue-flow/core";
 import { Controls, ControlButton } from "@vue-flow/controls";

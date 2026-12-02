@@ -6,7 +6,7 @@
 <template>
   <div class="runai-section-title q-mb-sm row items-center justify-between" :class="{ 'no-margin': flat }">
     <div class="row items-center">
-      <span v-if="title" class="q-mr-xs" v-text="title"></span>
+      <span v-if="title" class="q-mr-xs" v-text="uiText(title)"></span>
       <slot v-else name="title-content" />
       <runai-tooltip v-if="tooltipText" :tooltip-text="tooltipText" :width="width" :tooltip-position="tooltipPosition" />
     </div>
@@ -15,6 +15,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 
 // cmps
@@ -50,5 +51,6 @@ export default defineComponent({
       default: false,
     },
   },
+  methods: { uiText },
 });
 </script>

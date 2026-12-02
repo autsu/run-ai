@@ -7,7 +7,7 @@
   <q-btn-dropdown
     split
     color="primary"
-    :label="mainLabel"
+    :label="uiText(mainLabel)"
     @click="onDropdownMainClick"
     :loading="isLoading"
     class="quick-submission-button"
@@ -15,19 +15,23 @@
     <q-list aid="quick-submission-dropdown-list">
       <q-item clickable v-close-popup :disable="!isTemplateRunnable" @click="onSubmit">
         <q-item-section aid="quick-submit-option">
-          <q-item-label>{{ creationLabel }}</q-item-label>
+          <q-item-label>{{ uiText(creationLabel) }}</q-item-label>
           <q-tooltip v-if="!isTemplateRunnable">
-            To create the workload, first complete the required fields in the Advanced setup.
+            {{ uiText("To create the workload, first complete the required fields in the Advanced setup.") }}
           </q-tooltip>
         </q-item-section>
       </q-item>
       <q-item clickable v-close-popup @click="onContinue">
         <q-item-section aid="advanced-setup-option">
           <q-item-label
-            >Advanced setup
+            >{{ uiText("Advanced setup") }}
             <runai-tooltip
               class="q-ml-md"
-              tooltip-text="Fine-tune your setup with additional preferences, including environment details and data sources."
+              :tooltip-text="
+                uiText(
+                  'Fine-tune your setup with additional preferences, including environment details and data sources.',
+                )
+              "
               icon="ph-bold ph-question"
               tooltip-position="right"
             />
@@ -40,6 +44,7 @@
 
 <script lang="ts">
 import { defineComponent, type PropType } from "vue";
+import { uiText } from "@/i18n/locale";
 import { WorkloadType } from "@/swagger-models/workloads-client";
 import { RunaiTooltip } from "@/components/common/runai-tooltip";
 
@@ -82,6 +87,7 @@ export default defineComponent({
     },
   },
   methods: {
+    uiText,
     onContinue(): void {
       this.$emit("continue");
     },

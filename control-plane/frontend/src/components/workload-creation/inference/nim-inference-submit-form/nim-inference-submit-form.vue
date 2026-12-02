@@ -51,7 +51,7 @@
 
           <title-and-back-section
             v-if="!uiState.isWorkloadTemplate"
-            label="Cluster"
+            :label="uiText('Cluster')"
             :summary="navigation.clusterName || ''"
             back-tooltip="Change cluster"
             @on-back="$emit(EEmitName.Back)"
@@ -59,7 +59,7 @@
 
           <title-and-back-section
             v-if="!uiState.isWorkloadTemplate"
-            label="Project"
+            :label="uiText('Project')"
             :summary="navigation.projectName || ''"
             back-tooltip="Change project"
             aid="project-section"
@@ -68,7 +68,7 @@
 
           <title-and-back-section
             v-if="navigation.showInferenceType"
-            label="Inference server"
+            :label="uiText('Inference server')"
             :summary="navigation.typeSummary"
             back-tooltip="Change server"
             @on-back="$emit(EEmitName.Back)"
@@ -118,7 +118,7 @@
             :support-tolerations="features.supportTolerations"
             :support-linking="uiState.isWorkloadTemplate"
             :is-linked="!!sectionTemplates.selectedTemplates['compute-resource'].isLinked"
-            section-sub-title="Set the resources for each replica"
+            :section-sub-title="uiText('Set the resources for each replica')"
             @load-section-templates="$emit(EEmitName.DisplayComputesList)"
             @update="handleWorkloadSpecUpdate"
             @reset="$emit(EEmitName.ResetCompute)"
@@ -166,7 +166,7 @@
         <runai-btn
           flat
           color="primary"
-          label="Cancel"
+          :label="uiText('Cancel')"
           class="q-mr-sm"
           @click="$emit(EEmitName.Cancel)"
           aid="cancel-btn"
@@ -212,6 +212,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 
 // components
@@ -402,6 +403,7 @@ export default defineComponent({
     },
   },
   methods: {
+    uiText,
     closeDrawer() {
       this.handleDrawerAction({ action: ENimInferenceSubmitFormDrawerActionType.Close });
     },

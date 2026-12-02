@@ -8,13 +8,13 @@
     <div class="text-b-body1">Topology name: {{ topology.name }}</div>
 
     <div v-if="actualPlacementDisplay" class="row items-center b-gap-3xs text-b-body1">
-      <span>Actual placement:</span>
+      <span>{{ uiText("Actual placement:") }}</span>
       <span class="mono-badge text-b-mono">{{ actualPlacementDisplay.level }}</span>
       <span class="mono-badge text-b-mono">[{{ actualPlacementDisplay.value }}]</span>
     </div>
 
     <div v-if="levels.length > 0" class="column b-gap-2xs">
-      <div class="text-b-body1">Topology levels:</div>
+      <div class="text-b-body1">{{ uiText("Topology levels:") }}</div>
       <div v-for="level in levels" :key="level" class="topology-level-row row items-center b-gap-2xs">
         <span class="mono-badge text-b-mono">{{ level }}</span>
 
@@ -53,6 +53,7 @@
 </template>
 
 <script setup lang="ts">
+import { uiText } from "@/i18n/locale";
 import { computed } from "vue";
 import type { WorkloadTopology } from "@/swagger-models/workloads-client";
 

@@ -4,7 +4,7 @@
 -->
 
 <template>
-  <runai-section class="q-mb-lg" title="Set if the workload may be interrupted" :tooltip-text="tooltipText">
+  <runai-section class="q-mb-lg" :title="uiText('Set if the workload may be interrupted')" :tooltip-text="tooltipText">
     <div class="row items-center q-mt-lg q-gutter-x-md">
       <runai-select
         class="preemptibility-select col-3"
@@ -15,7 +15,7 @@
         :options="preemptibilityOptions"
         :policy-rules="selectGenericPolicyRules"
         :disable="isSectionDisabled"
-        label="Preemptibility"
+        :label="uiText('Preemptibility')"
         :hint="hint"
       />
       <notification-alert-bar
@@ -27,12 +27,13 @@
       </notification-alert-bar>
     </div>
     <q-tooltip v-if="policyRules?.canEdit === false" target=".preemptibility-select" :offset="[0, -15]">
-      This can't be modified based on the policy your administrator set.
+      {{ uiText("This can't be modified based on the policy your administrator set.") }}
     </q-tooltip>
   </runai-section>
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import type { PropType } from "vue";
 import { defineComponent } from "vue";
 // Components
@@ -121,7 +122,7 @@ export default defineComponent({
         // Otherwise, both remain undefined (no default tooltips)
 
         return {
-          label: policyOption?.displayed?.trim() || option.label.trim(),
+          label: policyOption?.displayed?.trim() || uiText(option.label.trim()),
           value: option.value,
           toolTip,
           warningTooltip,
@@ -158,6 +159,7 @@ export default defineComponent({
     },
   },
   methods: {
+    uiText,
     updatePreemptibility(selectedOption: ISelectOption | null): void {
       this.$emit("update:model-value", selectedOption?.value || null);
     },

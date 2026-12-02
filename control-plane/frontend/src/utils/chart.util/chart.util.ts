@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { chineseChartTimestamp } from "@/i18n/date-display";
 import {
   type CHART_COLOR_PALETTE,
   CHART_AXIS_LABEL_DEFAULTS,
@@ -532,12 +533,9 @@ function formatTooltipValue(
 const MULTI_COLUMN_TOOLTIP_THRESHOLD = 8;
 
 function formatSharedTooltip(points: Array<ITooltipPoint>, time?: string | number): string {
-  const header = time
-    ? `<div style="padding-left: 3px; padding-bottom: 5px;">${dateUtil.dateFormat(
-        new Date(time),
-        DATE_FORMATS.STANDARD_DATE_TIME,
-      )}</div>`
-    : "";
+  const date = time ? new Date(time) : undefined;
+  const dateLabel = date ? chineseChartTimestamp(date) ?? dateUtil.dateFormat(date, DATE_FORMATS.STANDARD_DATE_TIME) : "";
+  const header = dateLabel ? `<div style="padding-left: 3px; padding-bottom: 5px;">${dateLabel}</div>` : "";
 
   const validPoints = points.filter((point): point is ITooltipPoint & { y: string | number } => {
     return point.y !== undefined && point.y !== null;

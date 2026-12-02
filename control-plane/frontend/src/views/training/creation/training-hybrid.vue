@@ -20,6 +20,14 @@
       @submit="onSubmit"
     >
       <template v-if="!appStore.isPageLoading">
+        <q-banner
+          v-if="environmentVariableSourcesUnavailable || secretsUnavailable"
+          class="q-mb-md bg-orange-1 text-b-main"
+          role="status"
+        >
+          Some Secrets, ConfigMaps, or personal credentials could not be listed. You can continue editing the other
+          options.
+        </q-banner>
         <title-and-back-section label="Cluster" :summary="clusterName" back-tooltip="Change cluster" @on-back="onBack" />
 
         <title-and-back-section
@@ -218,6 +226,7 @@ const TrainingHybrid = defineComponent({
       projectInfo: {} as UnifiedProjectInfo,
       projectNodePoolsResources: [] as StringOption[],
       secrets: [] as SecretListInfo[],
+      secretsUnavailable: false,
       allowedDatasourceOptions: undefined as Set<TDataSourceKinds> | undefined,
       selectedProject: {} as Project,
 
@@ -253,8 +262,12 @@ const TrainingHybrid = defineComponent({
       selectedComputeName,
     } = useHybridTemplates(EHybridFormTypes.Training);
 
-    const { environmentVariablesSourceValueOptions, loadSourceValueOptions, validateEnvironmentVariables } =
-      useEnvironmentVariablesSection();
+    const {
+      environmentVariablesSourceValueOptions,
+      environmentVariableSourcesUnavailable,
+      loadSourceValueOptions,
+      validateEnvironmentVariables,
+    } = useEnvironmentVariablesSection();
 
     const { supportImagePullSecrets } = useImagePullSecrets(route.query.clusterId?.toString());
 
@@ -263,6 +276,7 @@ const TrainingHybrid = defineComponent({
 
     return {
       environmentVariablesSourceValueOptions,
+      environmentVariableSourcesUnavailable,
       loadSourceValueOptions,
       validateEnvironmentVariables,
 
@@ -482,9 +496,11 @@ const TrainingHybrid = defineComponent({
           "all",
           true,
         );
+        this.secretsUnavailable = false;
       } catch (error: unknown) {
-        console.error("Failed to load secrets:\n", error);
-        this.$q.notify(alertUtil.getError("Failed to load secrets"));
+        this.secrets = [];
+        this.secretsUnavailable = true;
+        console.warn("Failed to load secrets", error);
       }
     },
     onNameChanged(name: string) {

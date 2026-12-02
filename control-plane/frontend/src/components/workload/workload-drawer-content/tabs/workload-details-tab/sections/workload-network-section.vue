@@ -9,7 +9,7 @@
       <div class="connection-name text-b-subtitle1">{{ conn.name }}</div>
       <runai-details-panel-row v-if="conn.tool" label="Tool">{{ conn.tool }}</runai-details-panel-row>
       <runai-details-panel-row v-if="conn.connectionType" label="Connection type">
-        {{ conn.connectionType }}
+        {{ uiText(conn.connectionType) }}
       </runai-details-panel-row>
       <runai-details-panel-row label="Access">{{ conn.access }}</runai-details-panel-row>
       <runai-details-panel-row v-if="conn.port !== undefined" label="Port">{{ conn.port }}</runai-details-panel-row>
@@ -20,13 +20,14 @@
 
     <template v-if="visibleTopology">
       <q-separator v-if="visibleConnections.length" />
-      <div class="topology-title text-b-body1-md">Network topology</div>
+      <div class="topology-title text-b-body1-md">{{ uiText("Network topology") }}</div>
       <workload-topology-section :topology="visibleTopology" :levels="data.topologyLevels ?? []" />
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
+import { uiText } from "@/i18n/locale";
 import { computed } from "vue";
 import { RunaiDetailsPanelRow, RunaiDetailsPanelCopyableText } from "@/components/common/runai-details-panel";
 import WorkloadTopologySection from "./workload-topology-section.vue";

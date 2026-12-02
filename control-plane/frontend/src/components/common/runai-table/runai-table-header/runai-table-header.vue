@@ -10,7 +10,7 @@
         size="md"
         :model-value="isSelected"
         @click="$emit('checkbox-clicked', $event)"
-        aria-label="Select all rows"
+        :aria-label="uiText('Select all rows')"
       />
     </q-th>
     <q-th v-else-if="selection !== 'none'" class="q-table--col-auto-width checkbox-col"></q-th>
@@ -31,6 +31,7 @@
   </q-tr>
 </template>
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 //cmps
 import { RadioButtonsTableHeader } from "@/components/common/runai-table/runai-custom-header-columns";
@@ -38,6 +39,7 @@ import type { IFilterBy } from "@/models/filter.model";
 //model
 
 export default defineComponent({
+  setup: () => ({ uiText }),
   name: "runai-table-header",
   components: {
     RadioButtonsTableHeader,

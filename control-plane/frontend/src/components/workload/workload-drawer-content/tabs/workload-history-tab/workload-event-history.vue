@@ -8,8 +8,8 @@
     <div v-if="!showElementEmptyState" class="history-type-selector">
       <runai-select
         v-model="historyType"
-        :options="workloadHistoryTypes"
-        label="Type"
+        :options="localizedHistoryTypes"
+        :label="uiText('Type')"
         aid="workload-history-type"
         outlined
         dense
@@ -34,12 +34,17 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { uiText } from "@/i18n/locale";
+import { computed, ref, watch } from "vue";
 import { EWorkloadHistoryType, workloadHistoryTypes, type WorkloadHistoryType } from "./workload-event-history.model";
 import { RunaiSelect } from "@/components/common/runai-select";
 import { WorkloadUserActionsHistory } from "@/components/workload/workload-drawer-content/tabs/workload-history-tab/workload-user-actions-history";
 import WorkloadHistoryTab from "./workload-history-tab.vue";
 import type { Workload } from "@/swagger-models/workloads-client";
+
+const localizedHistoryTypes = computed(() =>
+  workloadHistoryTypes.map((option) => ({ ...option, label: uiText(option.label) })),
+);
 
 const props = withDefaults(
   defineProps<{

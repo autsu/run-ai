@@ -16,7 +16,7 @@
         hide-bottom-space
         options-dense
         selected-ellipsis
-        :label="OBJECT_SELECT_LABEL"
+        :label="uiText(OBJECT_SELECT_LABEL)"
         aid="workload-yaml-tab-target-select"
         class="target-select"
       />
@@ -36,10 +36,10 @@
           icon="ph-bold ph-download"
           aid="workload-yaml-tab-download"
           :disable="!yamlText"
-          :tooltip="DOWNLOAD_TOOLTIP"
+          :tooltip="uiText(DOWNLOAD_TOOLTIP)"
           tooltip-anchor="center right"
           tooltip-self="center left"
-          :aria-label="DOWNLOAD_TOOLTIP"
+          :aria-label="uiText(DOWNLOAD_TOOLTIP)"
           @click="onDownload"
         />
       </div>
@@ -58,6 +58,7 @@
 </template>
 
 <script setup lang="ts">
+import { uiText } from "@/i18n/locale";
 import { computed, ref, watch } from "vue";
 import yamlLib from "js-yaml";
 
@@ -132,15 +133,15 @@ const buildTargetKey = (kind: ETargetKind, id?: string): string => (id ? `${kind
 
 const buildPodOption = (pod: Pod): ITargetOption => ({
   value: buildTargetKey(ETargetKind.Pod, pod.id),
-  label: `${POD_OPTION_PREFIX}${LABEL_SEPARATOR}${pod.name}`,
+  label: `${uiText(POD_OPTION_PREFIX)}${LABEL_SEPARATOR}${pod.name}`,
   filenameBase: pod.name,
-  subLabel: pod.k8sPhase,
+  subLabel: uiText(pod.k8sPhase),
   subLabelColor: phaseColors[pod.k8sPhase as Phase] ?? "",
 });
 
 const buildElementOption = (element: WorkloadElement): ITargetOption => {
   const display = element.kubernetesRef?.name ?? element.name ?? element.id;
-  const kind = element.kubernetesRef?.gvk?.kind ?? DEFAULT_ELEMENT_KIND;
+  const kind = element.kubernetesRef?.gvk?.kind ?? uiText(DEFAULT_ELEMENT_KIND);
   return {
     value: buildTargetKey(ETargetKind.Element, element.id),
     label: `${kind}${LABEL_SEPARATOR}${display}`,
@@ -148,9 +149,8 @@ const buildElementOption = (element: WorkloadElement): ITargetOption => {
   };
 };
 
-const workloadOption: ITargetOption = { value: ETargetKind.Workload, label: WORKLOAD_OPTION_LABEL };
-
 const targetOptions = computed<ITargetOption[]>(() => {
+  const workloadOption: ITargetOption = { value: ETargetKind.Workload, label: uiText(WORKLOAD_OPTION_LABEL) };
   const concreteElements = elements.value.filter((e) => e.kubernetesRef?.gvk?.kind);
 
   if (props.view === EYamlTabView.Collapsed) {

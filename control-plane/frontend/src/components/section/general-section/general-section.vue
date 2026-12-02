@@ -7,7 +7,7 @@
   <runai-expansion-item
     :prevent-top-padding-when-open="preventTopPaddingWhenOpen"
     class="general-section"
-    label="General"
+    :label="uiText('General')"
     aid="general-section"
     :default-opened="defaultOpened"
     :section-invalid="sectionInvalid"
@@ -29,7 +29,7 @@
       <runai-toggle
         aid="allow-over-quota-input"
         :model-value="generalModel.allowOverQuota || false"
-        :label="`Allow the workload to exceed the project's quota`"
+        :label="uiText('Allow the workload to exceed the project\'s quota')"
         left-label
         @update:model-value="allowOverQuotaChanged"
         :disable="sectionDisabled"
@@ -38,7 +38,7 @@
       <q-banner class="bg-orange-1 q-ml-sm col-5">
         <div class="row no-wrap items-center">
           <q-icon name="ph-bold ph-warning" size="sm" color="warning" />
-          <div class="q-ml-md text-caption">Note: Workloads running over quota may stop at any time</div>
+          <div class="q-ml-md text-caption">{{ uiText("Note: Workloads running over quota may stop at any time") }}</div>
         </div>
       </q-banner>
     </section>
@@ -177,6 +177,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 
 // Components
@@ -370,12 +371,12 @@ export default defineComponent({
 
       if (this.workloadPriorityData?.supportPriorityClass) {
         const priority = this.generalModel.priorityClass || "None";
-        parts.push(`Priority: ${priority}`);
+        parts.push(`${uiText("Priority")}: ${this.generalModel.priorityClass ? priority : uiText(priority)}`);
       }
 
       if (this.supportPreemptibility) {
         const preemptibility = this.generalModel.preemptibility || "None";
-        parts.push(`Preemptibility: ${preemptibility}`);
+        parts.push(`${uiText("Preemptibility")}: ${uiText(preemptibility)}`);
       }
 
       return parts.join(" / ");
@@ -383,13 +384,15 @@ export default defineComponent({
     summary(): string {
       if (this.showOverQuotaSection) {
         const prefix: string = this.generalModel.allowOverQuota ? "Allowed" : "Not allowed";
-        return prefix + " to exceed the project's quota";
+        return uiText(prefix + " to exceed the project's quota");
       }
 
       const parts: string[] = [];
 
       if (this.showBackoffLimit) {
-        parts.push(`Backoff limit (${this.generalModel.backoffLimit || 0}) attempts`);
+        parts.push(
+          uiText("Backoff limit ({count}) attempts").replace("{count}", String(this.generalModel.backoffLimit || 0)),
+        );
       }
 
       if (this.priorityPreemptibilitySummary) {
@@ -486,6 +489,7 @@ export default defineComponent({
     },
   },
   methods: {
+    uiText,
     allowOverQuotaChanged(allowOverQuota: boolean): void {
       if (this.workloadFormType === EWorkloadFormType.Workspace && !allowOverQuota) {
         this.$emit(EGeneralSectionEvents.GeneralModelChanged, {

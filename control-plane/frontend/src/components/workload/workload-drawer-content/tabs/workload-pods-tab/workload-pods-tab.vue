@@ -7,7 +7,7 @@
   <section class="workload-pods-tab column no-wrap">
     <runai-list-modal-search
       v-model="filterBy.searchTerm"
-      placeholder="Search pods"
+      :placeholder="uiText('Search pods')"
       :debounce="300"
       aid="structure-pods-search"
     />
@@ -30,6 +30,8 @@
           v-if="!loading"
           :filter-by="filterBy"
           entity-name="pod"
+          :custom-message="uiText('You don\'t have any pods yet.')"
+          :custom-no-filter-results-message="uiText('No pods match your filters')"
           :show-create-btn="false"
           :show-filter-icon-and-button="false"
         />
@@ -39,6 +41,7 @@
 </template>
 
 <script setup lang="ts">
+import { uiText } from "@/i18n/locale";
 import { computed, ref } from "vue";
 import { RunaiTable } from "@/components/common/runai-table";
 import { RunaiTableNoData } from "@/components/common/runai-table/runai-table-no-data";

@@ -8,7 +8,7 @@
     ref="tableRef"
     class="runai-table"
     :rows="rows"
-    :columns="columns"
+    :columns="displayColumns"
     :visible-columns="filterBy.displayedColumns"
     :pagination="filterBy"
     :filter="searchTerm"
@@ -21,7 +21,7 @@
     :binary-state-sort="true"
     :hide-selected-banner="true"
     table-class="runai-table"
-    rows-per-page-label="Rows per page"
+    :rows-per-page-label="uiText('Rows per page')"
     :loading="loading"
     :hide-pagination="hidePagination"
     :flat="noShadow"
@@ -90,6 +90,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 
 // Components
@@ -112,6 +113,7 @@ export type RowProps = {
 const topRowIndex = -1;
 
 export default defineComponent({
+  setup: () => ({ uiText }),
   components: {
     RunaiTableRow,
     RunaiTableHeader,
@@ -224,6 +226,12 @@ export default defineComponent({
     this.$nextTick(() => this.applySortableHeaderA11y());
   },
   computed: {
+    displayColumns(): ITableColumn[] {
+      return this.columns.map((column) => {
+        const label = uiText(column.label);
+        return label === column.label ? column : { ...column, label };
+      });
+    },
     searchTerm(): string | undefined {
       return this.modalView ? this.filterBy.searchTerm : undefined;
     },

@@ -23,10 +23,10 @@
     <template v-if="hideAverageUtilizationStats" #header="{ titleId }">
       <div class="resource-utilization-drawer-header row items-center q-py-xs q-pl-md">
         <div class="title-tooltip-container">
-          <h3 :id="titleId" class="chart-widget-title text-b-main">Resources utilization</h3>
-          <runai-tooltip-wrapper use-html :tooltip-text="wrapperOptions.tooltipText ?? ''">
+          <h3 :id="titleId" class="chart-widget-title text-b-main">{{ uiText(wrapperOptions.title) }}</h3>
+          <runai-tooltip-wrapper use-html :tooltip-text="uiText(wrapperOptions.tooltipText) ?? ''">
             <template #tooltip-content>
-              <div v-dompurify-html="wrapperOptions.tooltipText" />
+              <div v-dompurify-html="uiText(wrapperOptions.tooltipText)" />
             </template>
             <q-icon class="resource-utilization-help-icon text-icon-default" :name="helpIcon" />
           </runai-tooltip-wrapper>
@@ -48,7 +48,7 @@
           class="resource-utilization-time-range-chart"
           v-if="chartOptions"
           :id="chartId"
-          :option="chartOptions"
+          :option="displayChartOptions"
           autoresize
           ref="chart"
           @datazoom="handleDataZoom"
@@ -74,7 +74,7 @@
             @blur="downplayLegendItem(item.name)"
           >
             <span class="resource-utilization-legend__glyph" :style="{ '--legend-color': item.color }" />
-            <span class="resource-utilization-legend__label">{{ item.name }}</span>
+            <span class="resource-utilization-legend__label">{{ uiText(item.name) }}</span>
           </button>
         </div>
       </div>
@@ -82,6 +82,9 @@
   </chart-widget-wrapper>
 </template>
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
+import { localizedTimeSeriesOptions } from "@/i18n/chart-display";
+import { chineseChartTimestamp } from "@/i18n/date-display";
 import { defineComponent, type PropType } from "vue";
 
 //models
@@ -157,6 +160,7 @@ interface IResourceUtilizationLegendItem {
 }
 
 export default defineComponent({
+  setup: () => ({ uiText }),
   name: "resource-utilization-time-range-widget",
   components: {
     AverageUtilizationSummary,
@@ -247,6 +251,9 @@ export default defineComponent({
     this.startRefreshLoadData();
   },
   computed: {
+    displayChartOptions(): EChartsOption | null {
+      return localizedTimeSeriesOptions(this.chartOptions);
+    },
     resourceUtilizationLegendItems(): Array<IResourceUtilizationLegendItem> {
       return RESOURCE_UTILIZATION_LEGEND_NAMES.map((name, index) => ({
         name,
@@ -265,7 +272,9 @@ export default defineComponent({
       const timestamp = Number(value);
       if (hiddenMin !== undefined && Math.abs(timestamp - hiddenMin) < 1) return "";
 
-      return dateUtil.dateFormat(new Date(timestamp), DATE_FORMATS.STANDARD_DATE_TIME).replace(", ", "\n");
+      const date = new Date(timestamp);
+      return chineseChartTimestamp(date, "\n")
+        ?? dateUtil.dateFormat(date, DATE_FORMATS.STANDARD_DATE_TIME).replace(", ", "\n");
     },
     getXAxisOptions(endDate: Date): EChartsOption["xAxis"] {
       const duration = endDate.getTime() - this.filterByDates.dateStart.getTime();
@@ -328,7 +337,7 @@ export default defineComponent({
             if (!Array.isArray(items) || !items.length) return "";
             const visibleItems = items.filter((item) => !chartUtil.isConnectedTooltipAnchorSeries(item));
             const points: Array<ITooltipPoint> = visibleItems.map((item) => ({
-              name: item.seriesName,
+              name: uiText(item.seriesName),
               y: item.value[1] ? roundToDecimal(item.value[1]) : item.value[1],
               color: item.color,
               symbol: "%",

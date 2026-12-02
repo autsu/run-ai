@@ -21,8 +21,8 @@
         :class="{ 'is-active-link': isExactActive }"
       >
         <div class="menu-label-container">
-          <div class="menu-label-main">{{ route.label }}</div>
-          <div v-if="route.subtitle" class="menu-label-subtitle">{{ route.subtitle }}</div>
+          <div class="menu-label-main">{{ uiText(route.label) }}</div>
+          <div v-if="route.subtitle" class="menu-label-subtitle">{{ uiText(route.subtitle) }}</div>
         </div>
 
         <runai-stage-badge class="q-ml-md" v-if="route.stageBadge" :badge="route.stageBadge" />
@@ -31,10 +31,12 @@
   </router-link>
 </template>
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 import { type ISubjectRoutes } from "../routes-model/routes-model";
 import { RunaiStageBadge } from "@/components/common/runai-stage-badge";
 export default defineComponent({
+  setup: () => ({ uiText }),
   name: "side-nav-menu-item",
   components: {
     RunaiStageBadge,

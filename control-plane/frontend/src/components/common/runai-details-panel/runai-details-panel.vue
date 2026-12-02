@@ -21,7 +21,7 @@
         <runai-details-panel-section
           v-for="section in visibleSections"
           :key="section.id"
-          :title="section.title"
+          :title="uiText(section.title)"
           :expanded="expandedById[section.id] ?? false"
           :suppress-scroll-on-expand="suppressScroll"
           @update:expanded="(val) => onSectionToggle(section.id, val)"
@@ -36,6 +36,7 @@
 </template>
 
 <script setup lang="ts">
+import { uiText } from "@/i18n/locale";
 import { nextTick, ref, toRef } from "vue";
 import RunaiDetailsPanelControls from "./runai-details-panel-controls.vue";
 import RunaiDetailsPanelSection from "./runai-details-panel-section.vue";

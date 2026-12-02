@@ -5,7 +5,7 @@
 
 <template>
   <runai-expansion-item
-    :label="label"
+    :label="uiText(label)"
     :default-opened="false"
     :hide-expend-icon="false"
     :disable-opening="true"
@@ -25,7 +25,7 @@
           @click="onBack"
           aid="back-btn"
         >
-          <q-tooltip anchor="center right" self="center left">{{ backTooltip }}</q-tooltip>
+          <q-tooltip anchor="center right" self="center left">{{ uiText(backTooltip) }}</q-tooltip>
         </runai-btn>
       </div>
     </template>
@@ -33,6 +33,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 
 // components
@@ -65,6 +66,7 @@ export default defineComponent({
     },
   },
   methods: {
+    uiText,
     onBack(): void {
       this.$emit("on-back");
     },

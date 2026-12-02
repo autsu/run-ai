@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { uiMessage } from "@/i18n/locale";
 import { ReportGroupByOptions, ReportStatus } from "@/swagger-models/org-unit-service-client";
 import type { IStatusColOptions } from "@/models/table.model";
 import type { IEnumBasedFilterSelectOption } from "@/models/filter.model";
@@ -119,8 +120,8 @@ export async function remainingDeletingIds(
 }
 
 export const reportBulkDeleteCopy = {
-  title: (amount: number): string => `Permanently delete ${amount} reports?`,
-  confirmLabel: (amount: number): string => `Delete ${amount} reports`,
+  title: (amount: number): string => uiMessage("Permanently delete {count} reports?", { count: amount }),
+  confirmLabel: (amount: number): string => uiMessage("Delete {count} reports", { count: amount }),
   requestFailure: (): string =>
     DOCS.SUPPORT.URL
       ? `Reports couldn't be deleted. Try again. If the issue persists, contact ${DOCS.SUPPORT.LABEL}.`

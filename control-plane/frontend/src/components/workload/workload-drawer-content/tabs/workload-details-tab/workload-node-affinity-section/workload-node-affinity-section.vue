@@ -6,13 +6,13 @@
 <template>
   <div class="workload-node-affinity-section">
     <div v-if="hasRequired" class="affinity-group">
-      <div class="text-b-body1 b-mb-xs">Required:</div>
+      <div class="text-b-body1 b-mb-xs">{{ uiText("Required:") }}</div>
       <div class="b-gap-3xs column">
         <template v-for="(term, termIndex) in requiredTerms" :key="termIndex">
-          <div v-if="termIndex > 0" class="text-b-body1 b-my-xs">--- OR ---</div>
+          <div v-if="termIndex > 0" class="text-b-body1 b-my-xs">{{ uiText("--- OR ---") }}</div>
           <div class="column b-gap-3xs">
             <template v-for="(expr, exprIndex) in term.matchExpressions" :key="exprIndex">
-              <div v-if="exprIndex > 0" class="text-b-body1">AND</div>
+              <div v-if="exprIndex > 0" class="text-b-body1">{{ uiText("AND") }}</div>
               <div class="row items-center b-gap-3xs">
                 <span v-if="exprIndex === 0" class="text-b-body1">(</span>
                 <span class="expression-badge text-b-mono">{{ expr.key }}</span>
@@ -27,7 +27,7 @@
     </div>
 
     <div v-if="hasPreferred" class="affinity-group" :class="{ 'b-mt-m': hasRequired }">
-      <div class="text-b-body1 b-mb-xs">Preferred:</div>
+      <div class="text-b-body1 b-mb-xs">{{ uiText("Preferred:") }}</div>
       <div class="column b-gap-3xs">
         <template v-for="(entry, entryIndex) in preferredTerms" :key="entryIndex">
           <template v-for="(expr, exprIndex) in entry.preference?.matchExpressions" :key="exprIndex">
@@ -45,6 +45,7 @@
 </template>
 
 <script setup lang="ts">
+import { uiText } from "@/i18n/locale";
 import { computed } from "vue";
 import type {
   PodNodeAffinity,

@@ -22,7 +22,7 @@
   >
     <div class="step-number">{{ displayIndex }}</div>
     <div class="step-content">
-      <div class="step-title">{{ step.title }}</div>
+      <div class="step-title">{{ uiText(step.title) }}</div>
       <transition name="sub-steps">
         <div class="sub-steps" v-if="isActive && step.subSteps?.length">
           <sidebar-sub-step
@@ -41,11 +41,13 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 import type { OnboardingSidebarStep, OnboardingSubStep } from "@/components/onboarding/common/onboarding-sidebar/types";
 import SidebarSubStep from "@/components/onboarding/common/sidebar-sub-step";
 
 export default defineComponent({
+  setup: () => ({ uiText }),
   name: "sidebar-step",
   components: {
     SidebarSubStep,

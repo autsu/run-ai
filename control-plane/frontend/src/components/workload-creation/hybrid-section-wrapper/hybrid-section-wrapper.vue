@@ -24,7 +24,7 @@
             @click="$emit('load-section-templates')"
           >
             <q-icon name="ph-bold ph-download-simple" size="20px" />
-            <q-tooltip>Load from existing setup</q-tooltip>
+            <q-tooltip>{{ uiText("Load from existing setup") }}</q-tooltip>
           </q-btn>
           <q-separator class="q-ml-sm" vertical />
         </div>
@@ -42,7 +42,7 @@
                   Link with <span class="text-bold">{{ selectedName }}</span
                   >.
                 </div>
-                <div>Changes made to the setup will be applied to this template.</div>
+                <div>{{ uiText("Changes made to the setup will be applied to this template.") }}</div>
               </q-tooltip>
             </q-btn>
           </template>
@@ -57,13 +57,13 @@
             @click="$emit('reset')"
           >
             <q-icon name="ph-bold ph-arrow-counter-clockwise" size="20px" class="q-mr-sm" />
-            <span class="q-mr-xs">Reset to</span>
+            <span class="q-mr-xs">{{ uiText("Reset to") }}</span>
             <q-item-label aid="selected-name" lines="1" style="max-width: 40ch">{{ selectedName }}</q-item-label>
-            <q-tooltip v-if="isLinked">To reset, first unlink with setup</q-tooltip>
+            <q-tooltip v-if="isLinked">{{ uiText("To reset, first unlink with setup") }}</q-tooltip>
           </q-btn>
           <q-btn :disable="sectionDisabled" aid="clear-btn" flat padding="9px" @click="$emit('clear')">
             <q-icon name="ph-bold ph-x" size="20px" />
-            <q-tooltip>Clear setup</q-tooltip>
+            <q-tooltip>{{ uiText("Clear setup") }}</q-tooltip>
           </q-btn>
         </div>
       </section>
@@ -73,6 +73,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 import { RunaiExpansionItem } from "@/components/common/runai-expansion-item";
 
@@ -155,5 +156,6 @@ export default defineComponent({
       default: false,
     },
   },
+  methods: { uiText },
 });
 </script>

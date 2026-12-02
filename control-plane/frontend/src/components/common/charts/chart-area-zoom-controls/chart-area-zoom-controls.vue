@@ -8,9 +8,9 @@
     class="chart-area-zoom-controls"
     :style="{ transform: `translateY(-${verticalOffset}px)` }"
     role="group"
-    aria-label="Chart zoom controls"
+    :aria-label="uiText('Chart zoom controls')"
   >
-    <runai-tooltip-wrapper tooltip-text="Zoom" anchor="center left" self="center right">
+    <runai-tooltip-wrapper :tooltip-text="uiText('Zoom')" anchor="center left" self="center right">
       <q-btn
         flat
         dense
@@ -19,12 +19,12 @@
         size="sm"
         class="zoom-btn"
         :class="{ 'zoom-btn--active': isZoomActive }"
-        aria-label="Zoom"
+        :aria-label="uiText('Zoom')"
         :aria-pressed="isZoomActive"
         @click="toggleZoom"
       />
     </runai-tooltip-wrapper>
-    <runai-tooltip-wrapper tooltip-text="Zoom reset" anchor="center left" self="center right" disable-break-line>
+    <runai-tooltip-wrapper :tooltip-text="uiText('Zoom reset')" anchor="center left" self="center right" disable-break-line>
       <q-btn
         flat
         dense
@@ -32,15 +32,16 @@
         :icon="resetIcon"
         size="sm"
         class="zoom-btn"
-        aria-label="Reset chart zoom"
+        :aria-label="uiText('Reset chart zoom')"
         @click="handleReset"
       />
     </runai-tooltip-wrapper>
-    <span class="visually-hidden" aria-live="polite" aria-atomic="true">{{ announcement }}</span>
+    <span class="visually-hidden" aria-live="polite" aria-atomic="true">{{ uiText(announcement) }}</span>
   </div>
 </template>
 
 <script lang="ts" setup>
+import { uiText } from "@/i18n/locale";
 import { ref, watch } from "vue";
 import { RunaiTooltipWrapper } from "@/components/common/runai-tooltip-wrapper";
 import { runaiIcons, toQuasarIconName } from "@/plugins/runai-icons.catalog";

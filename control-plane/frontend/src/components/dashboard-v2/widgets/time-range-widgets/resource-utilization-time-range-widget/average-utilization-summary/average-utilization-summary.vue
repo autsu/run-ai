@@ -7,7 +7,7 @@
   <div class="row items-center avg-utilization-summary" aid="avg-utilization-summary">
     <div class="avg-item" v-for="(avg, i) in avgData" :key="avg.name">
       <div class="avg-item-content-wrapper">
-        <div class="avg-title">{{ avg.name }}</div>
+        <div class="avg-title">{{ uiText(avg.name) }}</div>
         <div class="avg-value">{{ avg.value }}</div>
       </div>
       <q-separator vertical v-if="i !== avgData.length - 1" />
@@ -15,8 +15,10 @@
   </div>
 </template>
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 export default defineComponent({
+  setup: () => ({ uiText }),
   name: "average-utilization-summary",
   props: {
     avgData: {

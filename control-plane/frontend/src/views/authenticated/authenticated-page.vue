@@ -24,8 +24,8 @@
       </template>
       <section class="q-py-md q-ml-md version-info" v-if="!isFullHeight && !hideVersion && !isFullPage">
         <div>
-          <div class="app-info" v-if="lastLogin">Last login: {{ lastLogin }}</div>
-          <div class="app-info" v-if="appVersion">Version: {{ appVersion }}</div>
+          <div class="app-info" v-if="lastLogin">{{ uiText("Last login") }}: {{ lastLogin }}</div>
+          <div class="app-info" v-if="appVersion">{{ uiText("Version") }}: {{ appVersion }}</div>
         </div>
       </section>
       <admin-message-modal v-if="adminMessage" :message="adminMessage" @close="closeAdminMessage" />
@@ -38,6 +38,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent } from "vue";
 
 // stores
@@ -101,6 +102,7 @@ import { useRoleStore } from "@/stores/role.store";
 import { useNotificationStore } from "@/stores/notifications.store";
 
 export default defineComponent({
+  setup: () => ({ uiText }),
   components: {
     AdminOnboardingModal,
     CustomBanner,

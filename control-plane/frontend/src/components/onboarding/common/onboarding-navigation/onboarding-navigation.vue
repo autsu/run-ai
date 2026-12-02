@@ -10,7 +10,7 @@
         v-if="showSkipButton"
         flat
         :disable="isLoading"
-        label="SKIP"
+        :label="uiText('SKIP')"
         @click="$emit('skip')"
         class="skip-button q-mr-md"
         color="primary"
@@ -18,7 +18,7 @@
       <q-btn
         :disable="isLoading"
         :loading="isLoading"
-        :label="continueButtonLabel"
+        :label="uiText(continueButtonLabel)"
         @click="$emit('next')"
         color="primary"
         class="continue-button"
@@ -28,10 +28,12 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import type { PropType } from "vue";
 import { defineComponent } from "vue";
 
 export default defineComponent({
+  setup: () => ({ uiText }),
   name: "onboarding-navigation",
   emits: {
     next: () => true,

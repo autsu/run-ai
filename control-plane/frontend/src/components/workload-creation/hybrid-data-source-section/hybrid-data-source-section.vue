@@ -7,7 +7,7 @@
   <hybrid-section-wrapper
     aid="hybrid-data-source-section"
     class="hybrid-data-source-section"
-    :label="sectionLabel"
+    :label="uiText(sectionLabel)"
     @load-section-templates="$emit('load-section-templates')"
     :default-opened="defaultOpened"
     :section-disabled="sectionDisabled"
@@ -18,7 +18,11 @@
     </template>
 
     <slot name="datasource-title">
-      <div>Set the {{ dataSourceTitle }} your workload needs to access</div>
+      <div>
+        {{
+          uiText("Set the {sources} your workload needs to access").replace("{sources}", () => uiText(dataSourceTitle))
+        }}
+      </div>
     </slot>
     <q-field
       ref="validationField"
@@ -34,9 +38,11 @@
             <q-icon name="ph-bold ph-plus" size="20px" color="icon-default" />
             <q-tooltip anchor="top middle" self="bottom middle">
               {{
-                cannotAddOneOffDataSources
-                  ? "Your administrator's policy does not allow adding one-time data or storage."
-                  : "Add a one-time setup for this workload only"
+                uiText(
+                  cannotAddOneOffDataSources
+                    ? "Your administrator's policy does not allow adding one-time data or storage."
+                    : "Add a one-time setup for this workload only",
+                )
               }}
             </q-tooltip>
             <data-source-dropdown
@@ -207,6 +213,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 // Components
 import { HybridSectionWrapper } from "../hybrid-section-wrapper";
@@ -627,10 +634,10 @@ export default defineComponent({
         summary = `${this.assetKindToLabelMap[this.tabs[0].label as TUIDataSourceInstancesKinds]}`;
       }
       if (this.tabs.length > 1) {
-        return summary + ` + ${this.tabs.length - 1} more`;
+        return summary + uiText(" + {count} more").replace("{count}", String(this.tabs.length - 1));
       }
       if (this.tabs.length === 0) {
-        return "None";
+        return uiText("None");
       }
       return summary;
     },
@@ -655,6 +662,7 @@ export default defineComponent({
     },
   },
   methods: {
+    uiText,
     addOneOffStorage(type: TUIDataSourceInstancesKinds): void {
       const storageKey = DS_KIND_TO_STORAGE_FIELDS_KEY[type];
 

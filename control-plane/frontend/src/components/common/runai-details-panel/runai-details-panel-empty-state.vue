@@ -5,12 +5,13 @@
 
 <template>
   <div class="runai-details-panel-empty-state column items-center justify-start" aid="details-panel-empty-state">
-    <p class="message text-b-subtitle2">No results match your filters</p>
+    <p class="message text-b-subtitle2">{{ uiText("No results match your filters") }}</p>
     <i class="empty-icon ph-bold ph-funnel" aria-hidden="true" />
   </div>
 </template>
 
 <script setup lang="ts">
+import { uiText } from "@/i18n/locale";
 defineOptions({ name: "runai-details-panel-empty-state" });
 </script>
 

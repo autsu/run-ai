@@ -6,7 +6,13 @@
 <template>
   <section class="data-volume-instance-section">
     <div class="row">
-      <q-field label="Data volume name" stack-label class="col-6 dv-name-field" disable :loading="loadingVolume">
+      <q-field
+        :label="uiText('Data volume name')"
+        stack-label
+        class="col-6 dv-name-field"
+        disable
+        :loading="loadingVolume"
+      >
         <template v-slot:control>
           <div class="self-center full-width no-outline" tabindex="0">{{ dvName }}</div>
         </template>
@@ -21,7 +27,7 @@
         aid="mount-path-input"
         :model-value="modelValue.mountPath"
         no-error-icon
-        label="Container path"
+        :label="uiText('Container path')"
         stack-label
         placeholder="e.g., /home/local/data"
         input-class="placeholder-italic"
@@ -34,6 +40,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 // Components
 import { PolicyStringField } from "@/components/common/policy-string-field";
@@ -81,6 +88,7 @@ export default defineComponent({
     },
   },
   methods: {
+    uiText,
     async loadDataVolumes(): Promise<void> {
       if (!this.modelValue.dataVolumeId) return;
       try {

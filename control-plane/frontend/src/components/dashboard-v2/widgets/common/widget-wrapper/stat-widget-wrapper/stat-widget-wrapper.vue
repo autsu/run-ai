@@ -7,10 +7,10 @@
   <q-card class="stat-box-wrapper">
     <div class="title-tooltip-container">
       <div class="text-b-main w-sm-100 title" :aid="aidForTitle">
-        {{ options.title }}
-        <runai-tooltip-wrapper use-html v-if="options.tooltipText" :tooltip-text="options.tooltipText">
+        {{ uiText(options.title) }}
+        <runai-tooltip-wrapper use-html v-if="options.tooltipText" :tooltip-text="uiText(options.tooltipText)">
           <template #tooltip-content>
-            <div v-dompurify-html="options.tooltipText" />
+            <div v-dompurify-html="uiText(options.tooltipText)" />
           </template>
           <q-icon :name="helpIcon" size="20px" class="text-icon-default"
         /></runai-tooltip-wrapper>
@@ -22,11 +22,11 @@
     <div v-if="loading">
       <q-skeleton height="80px" square></q-skeleton>
     </div>
-    <div v-else-if="error" class="error-section text-b-sub">Data is not available right now</div>
+    <div v-else-if="error" class="error-section text-b-sub">{{ uiText("Data is not available right now") }}</div>
     <div v-else class="link-and-time-frame-container">
       <widget-link-btn
         v-if="options.linkText"
-        :link-text="options.linkText"
+        :link-text="uiText(options.linkText)"
         :entity-type="options.entityType"
         @click="$emit('link-clicked')"
         class="q-mr-auto"
@@ -35,13 +35,14 @@
 
       <div v-if="options.timeFrame">
         <q-icon name="ph-bold ph-calendar text-black-30 q-mr-xs" size="16px" class="dash-icon" />
-        <span class="text-black-54 time-frame-text">{{ options.timeFrame }}</span>
+        <span class="text-black-54 time-frame-text">{{ uiText(options.timeFrame) }}</span>
       </div>
     </div>
   </q-card>
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 //model
 import type { IWidgetWrapperOptions } from "@/models/chart.model";
@@ -51,6 +52,7 @@ import { RunaiTooltipWrapper } from "@/components/common/runai-tooltip-wrapper";
 import { runaiIcons, toQuasarIconName } from "@/plugins/runai-icons.catalog";
 
 export default defineComponent({
+  setup: () => ({ uiText }),
   name: "stat-widget-wrapper",
   components: { RunaiTooltipWrapper, WidgetLinkBtn },
   emits: ["link-clicked"],

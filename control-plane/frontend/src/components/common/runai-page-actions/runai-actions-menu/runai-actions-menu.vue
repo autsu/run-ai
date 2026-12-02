@@ -10,7 +10,7 @@
     flat
     icon="ph-bold ph-dots-three-vertical"
     :custom-classes="`btn-icon-md ${largeIcon ? 'runai-icon-btn--large' : 'runai-icon-btn--default'}`"
-    :label="hideLabel ? '' : 'More'"
+    :label="hideLabel ? '' : uiText('More')"
     stack
     :round="round"
     :options="actionItems"
@@ -19,12 +19,14 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 
 import { RunaiDropdown } from "@/components/common";
 import type { ActionMenuItem } from "@/components/common/runai-page-actions/model";
 
 export default defineComponent({
+  setup: () => ({ uiText }),
   name: "runai-actions-menu",
   components: { RunaiDropdown },
   props: {

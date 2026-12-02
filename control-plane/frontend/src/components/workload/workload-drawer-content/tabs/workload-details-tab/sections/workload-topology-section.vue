@@ -50,7 +50,7 @@
               :class="constraintStatusByLevel.get(level)?.colorClass || ''"
               size="14px"
             />
-            <q-tooltip max-width="300px">{{ constraintStatusByLevel.get(level)?.tooltip }}</q-tooltip>
+            <q-tooltip max-width="300px">{{ uiText(constraintStatusByLevel.get(level)?.tooltip) }}</q-tooltip>
           </span>
         </div>
       </div>
@@ -59,6 +59,7 @@
 </template>
 
 <script setup lang="ts">
+import { uiText } from "@/i18n/locale";
 import { computed } from "vue";
 import type { WorkloadTopology } from "@/swagger-models/workloads-client";
 import { RunaiDetailsPanelRow } from "@/components/common/runai-details-panel";

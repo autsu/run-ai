@@ -5,15 +5,20 @@
 
 <template>
   <div class="gpu-resources-summary bg-grey-3 q-pa-md">
-    <div class="gpu-resources-title q-mb-md">Total requested GPU resources</div>
+    <div class="gpu-resources-title q-mb-md">{{ uiText("Total requested GPU resources") }}</div>
     <div class="row items-center q-gutter-x-sm">
-      <span class="text-h6">{{ totalGpuResources.totalGpus }}</span>
+      <span class="text-h6">{{
+        totalGpuResources.totalGpus.replace(/([0-9.\-]+) GPUs/, (_, count) =>
+          uiText("{count} GPUs").replace("{count}", count),
+        )
+      }}</span>
       <runai-tooltip :tooltip-text="totalGpuResources.tooltipText" />
     </div>
   </div>
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 import type { IGpuRequestModel } from "@/models/compute-resource.model";
 import { computeResourceUtil, type IGpuResourcesSummary } from "@/utils/compute-resource.util/compute-resource.util";
@@ -45,6 +50,7 @@ export default defineComponent({
       return computeResourceUtil.totalGpuResources(this.gpuResources, this.workers, this.replicas);
     },
   },
+  methods: { uiText },
 });
 </script>
 

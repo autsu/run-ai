@@ -12,7 +12,7 @@
       icon="ph-bold ph-question"
       color="icon-default"
       aid="help-dropdown"
-      aria-label="Help"
+      :aria-label="uiText('Help')"
     >
       <q-menu class="help-dropdown-menu" :anchor="anchor" :self="self">
         <q-list>
@@ -79,7 +79,7 @@
       </q-menu>
     </runai-btn>
     <q-tooltip class="q-pa-sm">
-      <div>Help</div>
+      <div>{{ uiText("Help") }}</div>
     </q-tooltip>
 
     <researcher-download-cli-modal v-if="openCliModal" :open="openCliModal" @close="openCliModal = false" />
@@ -88,6 +88,7 @@
 
 <script lang="ts">
 import { defineComponent } from "vue";
+import { uiText } from "@/i18n/locale";
 import { DOCS } from "@/constants/docs";
 
 // cmps
@@ -166,6 +167,7 @@ export default defineComponent({
     },
   },
   methods: {
+    uiText,
     openCliInstallationModal(): void {
       this.openCliModal = true;
     },

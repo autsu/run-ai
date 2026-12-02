@@ -5,7 +5,7 @@
 
 <template>
   <section :class="['runai-drawer-nodata', wrapperPaddingClass]">
-    <div v-for="(message, index) of messages" class="row justify-center" :key="index">{{ message }}</div>
+    <div v-for="(message, index) of messages" class="row justify-center" :key="index">{{ uiText(message) }}</div>
     <slot name="additional-content" />
     <div class="row justify-center q-pt-xl">
       <q-icon :name="iconName" class="empty-content-icon" :class="iconClass" />
@@ -15,9 +15,11 @@
 
 <script lang="ts">
 import { defineComponent } from "vue";
+import { uiText } from "@/i18n/locale";
 import type { PropType } from "vue";
 
 export default defineComponent({
+  setup: () => ({ uiText }),
   props: {
     messages: {
       type: Array as PropType<Array<string>>,

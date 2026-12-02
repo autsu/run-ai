@@ -26,7 +26,7 @@
           aid="mount-path-input"
           :model-value="modelValue.path"
           no-error-icon
-          label="Container path"
+          :label="uiText('Container path')"
           stack-label
           placeholder="e.g., /home/local/data"
           input-class="placeholder-italic"
@@ -39,7 +39,7 @@
 
     <runai-radio-options
       class="q-mt-md q-mb-xs"
-      title="Storage medium"
+      :title="uiText('Storage medium')"
       :options="emptyDirVolumeOptions"
       :model-value="modelValue.medium || null"
       @update:model-value="updateEmptyDirVolume"
@@ -48,6 +48,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 // Models
 import type { IUIEmptyDirInstance } from "@/models/workload.model";
@@ -111,6 +112,7 @@ export default defineComponent({
     },
   },
   methods: {
+    uiText,
     sizeChanged(size: string): void {
       this.$emit("update:model-value", { ...this.modelValue, sizeLimit: size });
     },

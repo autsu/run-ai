@@ -8,7 +8,8 @@ import { autocompleteUtil } from "@/utils/autocomplete.util";
 import { ECustomCell, USER_DISPLAY_NAME_COL_DEFAULTS, type ITableColumn } from "@/models/table.model";
 import { EWorkloadNodeArchitecture } from "@/models/workload.model";
 import { ScopeType, WorkloadType, type SupersetTemplate } from "@/swagger-models/workloads-client";
-import { dateUtil } from "@/utils/date.util";
+import { workloadDateTime } from "@/i18n/date-display";
+import { uiText } from "@/i18n/locale";
 
 type TemplatesColumnsNames =
   | "name"
@@ -122,7 +123,7 @@ export const allTemplateColumnsMap: Record<TemplatesColumnsNames, ITableColumn> 
     align: "left",
     display: true,
     format: (workloadType: WorkloadType) => {
-      return workloadType === WorkloadType.Distributed ? WorkloadType.Training : workloadType;
+      return uiText(workloadType === WorkloadType.Distributed ? WorkloadType.Training : workloadType);
     },
     filter: {
       type: EColumnFilterType.EnumBased,
@@ -137,7 +138,7 @@ export const allTemplateColumnsMap: Record<TemplatesColumnsNames, ITableColumn> 
     align: "left",
     display: true,
     format: (distributedFramework: string | undefined) =>
-      distributedFramework ? EWorkloadNodeArchitecture.Distributed : EWorkloadNodeArchitecture.Standard,
+      uiText(distributedFramework ? EWorkloadNodeArchitecture.Distributed : EWorkloadNodeArchitecture.Standard),
     hideFilter: true,
   },
   createdBy: {
@@ -159,7 +160,7 @@ export const allTemplateColumnsMap: Record<TemplatesColumnsNames, ITableColumn> 
     field: (row: SupersetTemplate) => row.meta.createdAt,
     sortable: true,
     align: "left",
-    format: (createdAt: string) => createdAt && dateUtil.dateAndTimeFormat(new Date(createdAt)),
+    format: (createdAt: string) => createdAt && workloadDateTime(new Date(createdAt)),
     filter: {
       type: EColumnFilterType.Date,
     },
@@ -175,7 +176,7 @@ export const allTemplateColumnsMap: Record<TemplatesColumnsNames, ITableColumn> 
     filter: {
       type: EColumnFilterType.Date,
     },
-    format: (updatedAt: string) => updatedAt && dateUtil.dateAndTimeFormat(new Date(updatedAt)),
+    format: (updatedAt: string) => updatedAt && workloadDateTime(new Date(updatedAt)),
   },
   cluster: {
     name: CLUSTER_COLUMN_FILTER_NAME,

@@ -10,13 +10,14 @@
     @update:model-value="$emit('update:modelValue', $event)"
     :maxlength="250"
     counter
-    label="Description"
+    :label="uiText('Description')"
     :debounce="300"
     autogrow
   />
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 
 export default defineComponent({
@@ -33,5 +34,6 @@ export default defineComponent({
       required: false,
     },
   },
+  methods: { uiText },
 });
 </script>

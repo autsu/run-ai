@@ -12,11 +12,16 @@
     <div v-if="!$slots.header" class="chart-widget-header row items-center q-py-xs q-pl-md">
       <div class="title-tooltip-container">
         <h3 class="chart-widget-title text-b-main" :id="titleId" :aid="aidForTitle">
-          {{ options.title }}
+          {{ uiText(options.title) }}
         </h3>
-        <runai-tooltip-wrapper use-html v-if="options.tooltipText" :tooltip-text="options.tooltipText" class="q-ml-xs">
+        <runai-tooltip-wrapper
+          use-html
+          v-if="options.tooltipText"
+          :tooltip-text="uiText(options.tooltipText)"
+          class="q-ml-xs"
+        >
           <template #tooltip-content>
-            <div v-dompurify-html="options.tooltipText" />
+            <div v-dompurify-html="uiText(options.tooltipText)" />
           </template>
           <q-icon class="text-icon-default" :name="helpIcon" size="20px"
         /></runai-tooltip-wrapper>
@@ -25,14 +30,14 @@
       <widget-link-btn
         class="q-mr-md"
         v-if="options.linkText"
-        :link-text="options.linkText"
+        :link-text="uiText(options.linkText)"
         :entity-type="options.entityType"
         @click="$emit('link-clicked')"
       />
 
       <div v-if="options.timeFrame && !hideTimeFrame" class="timeframe-container text-black-54 q-mr-xs flex">
         <q-icon name="ph-bold ph-calendar q-mr-sm items-center text-black-30" size="16px" class="dash-icon" />
-        <span class="text-black-54 time-frame-text">{{ options.timeFrame }}</span>
+        <span class="text-black-54 time-frame-text">{{ uiText(options.timeFrame) }}</span>
       </div>
       <runai-actions-menu v-if="!hideActions" round hide-label large-icon :action-items="actionMenuItems" />
     </div>
@@ -45,7 +50,7 @@
       class="chart-semantic-region col flex-1"
       :class="{ 'no-padding-top-and-bottom': bodyNoPadding }"
       role="region"
-      aria-roledescription="chart"
+      :aria-roledescription="uiText('chart')"
       :tabindex="isGrid ? undefined : 0"
       :aria-labelledby="titleId"
       :aria-describedby="`${descriptionId} ${summaryId}`"
@@ -57,10 +62,10 @@
         <q-skeleton class="chart-widget-skeleton" :height="skeletonHeight" width="100%" square></q-skeleton>
       </div>
       <div v-else-if="error" class="centered-container error-section text-b-sub" aid="error-widget-message">
-        Data is not available right now
+        {{ uiText("Data is not available right now") }}
       </div>
       <div v-else-if="empty" class="centered-container empty-section" aid="empty-widget-message">
-        {{ emptyMessage }}
+        {{ uiText(emptyMessage) }}
       </div>
       <template v-else>
         <div class="breadcrumbs-container" v-if="breadcrumbs">
@@ -77,6 +82,7 @@
 </template>
 
 <script lang="ts">
+import { uiLanguage, uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 //model
 import type { IWidgetWrapperOptions } from "@/models/chart.model";
@@ -178,6 +184,7 @@ export default defineComponent({
       ],
     };
   },
+  setup: () => ({ uiText }),
   computed: {
     aidForTitle(): string {
       return stringUtil.slug(this.options.title);
@@ -192,11 +199,23 @@ export default defineComponent({
       return `${this.titleId}-summary`;
     },
     accessibleDescriptionText(): string {
-      if (this.accessibleDescription) return this.accessibleDescription;
+      if (this.accessibleDescription) return uiText(this.accessibleDescription);
+      if (uiLanguage.value === "zh-CN") {
+        const timeFrame = this.options.timeFrame ? uiText(this.options.timeFrame) + " · " : "";
+        return `${timeFrame}${uiText(this.options.title)}图表。`;
+      }
       return `${this.options.title} chart${this.options.timeFrame ? ` for ${this.options.timeFrame}` : ""}.`;
     },
     accessibleSummaryText(): string {
-      if (this.accessibleSummary) return this.accessibleSummary;
+      if (this.accessibleSummary) return uiText(this.accessibleSummary);
+      if (uiLanguage.value === "zh-CN") {
+        const title = uiText(this.options.title);
+        const timeFrame = this.options.timeFrame ? uiText(this.options.timeFrame) + "的" : "";
+        if (this.loading) return `正在加载${title}。`;
+        if (this.error) return `暂时无法获取${title}数据。`;
+        if (this.empty) return `暂无${title}数据。`;
+        return `显示${timeFrame}${title}。`;
+      }
       if (this.loading) return `${this.options.title} is loading.`;
       if (this.error) return `${this.options.title} data is not available right now.`;
       if (this.empty) return `${this.options.title} has no data to display.`;

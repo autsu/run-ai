@@ -20,17 +20,17 @@
     :multiple="multiple"
     :hide-bottom-space="hideBottomSpace"
     :disable="isDisabled"
-    :label="label"
+    :label="uiText(label)"
     :loading="loading"
     :stack-label="stackLabel"
     :dense="dense"
     :clearable="!!clearIcon"
     :clear-icon="clearIcon"
     :virtual-scroll-slice-size="virtualScrollSliceSize"
-    :hint="hint"
+    :hint="uiText(hint)"
     :use-input="filterable && (!hasSelection || multiple)"
     :input-debounce="filterable ? 0 : undefined"
-    :placeholder="filterable ? placeholder : undefined"
+    :placeholder="filterable ? uiText(placeholder) : undefined"
     @filter="onFilter"
   >
     <template v-slot:selected>
@@ -67,7 +67,7 @@
       </div>
       <!-- When filterable, the placeholder is shown by the native input (use-input), not this slot. -->
       <template v-else-if="placeholder && !filterable">
-        <span class="select-placeholder">{{ placeholder }}</span>
+        <span class="select-placeholder">{{ uiText(placeholder) }}</span>
       </template>
     </template>
     <template v-slot:option="scope">
@@ -120,7 +120,7 @@
     </template>
     <template v-slot:no-option>
       <q-item>
-        <q-item-section class="text-grey">{{ noOptionText }}</q-item-section>
+        <q-item-section class="text-grey">{{ uiText(noOptionText) }}</q-item-section>
       </q-item>
       <q-separator v-if="customAction?.text" />
       <q-item v-if="customAction?.text" clickable class="custom-action-item" @click="handleCustomAction">
@@ -158,6 +158,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 // Components
 import { RunaiSvgIcon } from "@/components/common/runai-svg-icon";
@@ -399,6 +400,7 @@ export default defineComponent({
   },
 
   methods: {
+    uiText,
     findOption(
       options: Array<ISelectOption | string | number | boolean>,
     ): ISelectOption | string | number | boolean | null {

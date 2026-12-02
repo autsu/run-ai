@@ -6,7 +6,7 @@
 <template>
   <section class="s3-instance-section">
     <div class="q-mb-md">
-      <div class="q-py-md">Set the data origin</div>
+      <div class="q-py-md">{{ uiText("Set the data origin") }}</div>
       <runai-tooltip-wrapper
         :display-tooltip="allowOnlyContainerPath"
         tooltip-text="This was defined when the setup was created and can't be modified"
@@ -18,7 +18,7 @@
           aid="s3-service-url-input"
           :model-value="modelValue.url"
           no-error-icon
-          label="S3 service URL"
+          :label="uiText('S3 service URL')"
           stack-label
           placeholder="e.g., https://s3.us-west-2.amazonaws.com/"
           input-class="placeholder-italic"
@@ -42,7 +42,7 @@
           aid="s3-bucket-input"
           :model-value="modelValue.bucket"
           no-error-icon
-          label="Bucket name"
+          :label="uiText('Bucket name')"
           stack-label
           placeholder="e.g., my-bucket"
           input-class="placeholder-italic"
@@ -68,7 +68,7 @@
           @update:model-value="$emit('update:model-value', { ...modelValue, accessKeySecret: $event })"
           :options="secretOptions"
           map-options
-          label="Secret"
+          :label="uiText('Secret')"
           emit-value
           :rules="[isSecretSelected]"
         />
@@ -84,7 +84,7 @@
           aid="s3-container-path-input"
           :model-value="modelValue.path"
           no-error-icon
-          label="Container path"
+          :label="uiText('Container path')"
           stack-label
           placeholder="e.g., /home/localdata"
           input-class="placeholder-italic"
@@ -98,6 +98,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 // Components
 import { RunaiSelect } from "@/components/common/runai-select";
@@ -160,6 +161,7 @@ export default defineComponent({
     },
   },
   methods: {
+    uiText,
     isSecretSelected(val: string): boolean | string {
       return this.isSecretValueValid(val) || errorMessages.SELECT_A_VALUE;
     },

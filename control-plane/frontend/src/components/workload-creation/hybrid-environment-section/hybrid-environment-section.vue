@@ -8,7 +8,7 @@
     default-opened
     :prevent-top-padding-when-open="preventTopPaddingWhenOpen"
     aid="hybrid-environment-section"
-    label="Environment"
+    :label="uiText('Environment')"
     :selected-name="selectedName"
     :support-linking="supportLinking"
     :section-disabled="sectionDisabled"
@@ -41,7 +41,7 @@
 
     <serving-endpoint-section
       v-if="supportingServingPort && servingEndpointModel"
-      title="Set an inference serving endpoint"
+      :title="uiText('Set an inference serving endpoint')"
       title-tooltip="Define how applications or services should communicate inference requests to the workload."
       :model-value="servingEndpointModel"
       @update:model-value="onServingPortChanged"
@@ -56,7 +56,7 @@
       :is-distributed-inference="isDistributedInference"
     />
 
-    <runai-folding-sub-section label="Image pull" aid="image-pull-policy-sub-section">
+    <runai-folding-sub-section :label="uiText('Image pull')" aid="image-pull-policy-sub-section">
       <form-image-pull-policy
         :disable="sectionDisabled || isLinked"
         :image-pull-policy="workloadSpec.imagePullPolicy"
@@ -73,7 +73,7 @@
       />
     </runai-folding-sub-section>
 
-    <runai-folding-sub-section v-if="!hideSpecificSections?.tools" label="Tools" aid="tools-section">
+    <runai-folding-sub-section v-if="!hideSpecificSections?.tools" :label="uiText('Tools')" aid="tools-section">
       <form-tools-list
         :section-disabled="sectionDisabled || !!disableFields?.tools || isLinked"
         :tools="workloadSpec.connections"
@@ -87,7 +87,7 @@
       />
     </runai-folding-sub-section>
 
-    <runai-folding-sub-section label="Runtime settings" aid="runtime-settings-sub-section">
+    <runai-folding-sub-section :label="uiText('Runtime settings')" aid="runtime-settings-sub-section">
       <form-runtime-settings
         :disable="sectionDisabled || isLinked"
         :form-type="EEnvVarFormType.Hybrid"
@@ -105,7 +105,7 @@
       />
     </runai-folding-sub-section>
 
-    <runai-folding-sub-section label="Security" aid="security-sub-section">
+    <runai-folding-sub-section :label="uiText('Security')" aid="security-sub-section">
       <form-security-settings
         :disable="sectionDisabled || !!disableFields?.security || isLinked"
         :security-model="securityModel"
@@ -121,6 +121,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 // Stores
 import { useAuthStore } from "@/stores/auth.store";
@@ -334,6 +335,7 @@ export default defineComponent({
     },
   },
   methods: {
+    uiText,
     updateModel(key: string, val: string | number | null | undefined) {
       this.$emit("update", { ...this.workloadSpec, [key]: val });
     },

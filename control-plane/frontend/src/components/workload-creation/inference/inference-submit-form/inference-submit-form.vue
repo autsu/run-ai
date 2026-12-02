@@ -21,7 +21,7 @@
     >
       <title-and-back-section
         v-if="!uiState.isWorkloadTemplate"
-        label="Cluster"
+        :label="uiText('Cluster')"
         :summary="navigation.clusterName || ''"
         back-tooltip="Change cluster"
         @on-back="
@@ -34,7 +34,7 @@
 
       <title-and-back-section
         v-if="!uiState.isWorkloadTemplate"
-        label="Project"
+        :label="uiText('Project')"
         :summary="navigation.projectName || ''"
         back-tooltip="Change project"
         aid="project-section"
@@ -82,7 +82,7 @@
 
           <title-and-back-section
             v-if="navigation.showInferenceType"
-            label="Inference server"
+            :label="uiText('Inference server')"
             :summary="navigation.typeSummary"
             :back-tooltip="uiState.isEditMode ? '' : 'Change server'"
             @on-back="
@@ -105,7 +105,7 @@
 
           <title-and-back-section
             v-if="navigation.modelName"
-            label="Model"
+            :label="uiText('Model')"
             :summary="navigation.modelName"
             :back-tooltip="navigation.canChangeModel ? 'Change model' : undefined"
             aid="model-section"
@@ -146,7 +146,7 @@
             support-authenticated-ngc
             :scope-id="modelValue.scopeId?.toString() || ''"
             :scope-type="modelValue.scopeType"
-            image-title="Set the workload image"
+            :image-title="uiText('Set the workload image')"
           />
 
           <hybrid-compute-resource-section
@@ -163,7 +163,7 @@
             :support-tolerations="supportTolerations"
             :support-linking="uiState.isWorkloadTemplate"
             :is-linked="!!sectionTemplates.selectedTemplates['compute-resource'].isLinked"
-            section-sub-title="Set the resources for each replica"
+            :section-sub-title="uiText('Set the resources for each replica')"
             @load-section-templates="$emit(EEmitName.DisplayComputesList)"
             @update="handleWorkloadSpecUpdate"
             @reset="
@@ -191,7 +191,7 @@
             :cluster-id="modelValue.clusterId"
             :show-volume-persistency-section="false"
             :is-volumes-enabled="features.isVolumesEnabled"
-            custom-section-label="Data & storage"
+            :custom-section-label="uiText('Data & storage')"
           />
 
           <general-section
@@ -231,6 +231,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType, type DefineComponent } from "vue";
 
 // components
@@ -589,6 +590,7 @@ const InferenceSubmitForm = defineComponent({
     },
   },
   methods: {
+    uiText,
     closeDrawer() {
       this.$emit(EEmitName.DrawerAction, { action: EInferenceSubmitFormDrawerActionType.Close });
     },

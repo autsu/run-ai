@@ -22,7 +22,7 @@
           round
           v-close-popup
           @click="emitClose"
-          aria-label="Close filter"
+          :aria-label="uiText('Close filter')"
         ></q-btn>
       </q-card-section>
       <q-card-section class="q-py-sm">
@@ -37,13 +37,14 @@
         <!-- eslint-enable vuejs-accessibility/no-autofocus -->
       </q-card-section>
       <q-card-section class="row justify-end q-py-sm">
-        <q-btn type="submit" flat color="primary" label="Apply" v-close-popup @click="saveFilter" />
+        <q-btn type="submit" flat color="primary" :label="uiText('Apply')" v-close-popup @click="saveFilter" />
       </q-card-section>
     </form>
   </q-menu>
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 import type { IFilterModel } from "@/models/filter.model";
 import { RunaiAutocompleteFilterInput } from "@/components/common/runai-autocomplete-filter-input";
@@ -85,6 +86,7 @@ export default defineComponent({
     this.inputValue = this.filter.term;
   },
   methods: {
+    uiText,
     emitClose(): void {
       this.$emit("close");
     },

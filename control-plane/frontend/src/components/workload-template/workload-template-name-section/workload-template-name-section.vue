@@ -30,13 +30,14 @@
         :input-tooltip="nameInputTooltip"
         no-error-icon
         :auto-focus="autoFocus"
-        label="Name"
+        :label="uiText('Name')"
       />
     </template>
   </runai-name-section>
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import type { PropType } from "vue";
 import { defineComponent } from "vue";
 // Components
@@ -125,8 +126,9 @@ export default defineComponent({
     },
   },
   methods: {
+    uiText,
     isValidFormat(val: string): boolean | string {
-      return isValidRunaiEntityNameFormat(val) || errorMessages.VALID_FORMAT;
+      return isValidRunaiEntityNameFormat(val) || uiText(errorMessages.VALID_FORMAT);
     },
     updateTemplateName(val: string): void {
       this.$emit("update:modelValue", val);

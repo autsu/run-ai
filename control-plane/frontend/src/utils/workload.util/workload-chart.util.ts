@@ -9,6 +9,8 @@ import type { EChartsOption, CustomSeriesRenderItemAPI, CustomSeriesRenderItemPa
 import * as echarts from "echarts/core";
 import { dateUtil } from "@/utils/date.util";
 import { DATE_FORMATS } from "@/constants/date-formats";
+import { uiText } from "@/i18n/locale";
+import { chineseChartTimestamp } from "@/i18n/date-display";
 import { chartUtil } from "@/utils/chart.util";
 
 export const workloadChartUtil = { getWorkloadXRangeOptions };
@@ -128,14 +130,18 @@ function getWorkloadXRangeOptions(historyRecords: HistoryRecord[]): EChartsOptio
         const point = visibleDataPoints[dataIndex];
         if (!point) return "";
         const phase = filteredCategories[point.categoryIndex];
-        const startTime = dateUtil.dateFormat(new Date(point.startTime), DATE_FORMATS.STANDARD_DATE_TIME);
-        const endTime = dateUtil.dateFormat(new Date(point.endTime), DATE_FORMATS.STANDARD_DATE_TIME);
+        const startTime =
+          chineseChartTimestamp(new Date(point.startTime)) ??
+          dateUtil.dateFormat(new Date(point.startTime), DATE_FORMATS.STANDARD_DATE_TIME);
+        const endTime =
+          chineseChartTimestamp(new Date(point.endTime)) ??
+          dateUtil.dateFormat(new Date(point.endTime), DATE_FORMATS.STANDARD_DATE_TIME);
         const statusColor = PHASES_WITH_WHITE_TOOLTIP_COLOR.includes(phase) ? "white" : phaseColors[phase];
-        return `<span style="text-align: start;">Status: <b style="color: ${statusColor};">${phase}</b></span><br/><span style="text-align: start;">${startTime} - ${endTime}</span>`;
+        return `<span style="text-align: start;">${uiText("Status")}: <b style="color: ${statusColor};">${uiText(_getPhaseText(phase))}</b></span><br/><span style="text-align: start;">${startTime} - ${endTime}</span>`;
       },
     }),
     title: {
-      text: "Status over time",
+      text: uiText("Status over time"),
       padding: 0,
       textStyle: {
         fontSize: 14,
@@ -160,7 +166,11 @@ function getWorkloadXRangeOptions(historyRecords: HistoryRecord[]): EChartsOptio
       },
       axisLabel: {
         ...chartUtil.getDatetimeAxisLabelOptions<number>((value: number) => {
-          return dateUtil.dateFormat(new Date(value), DATE_FORMATS.STANDARD_DATE_TIME).replace(", ", ",\n");
+          const date = new Date(value);
+          return (
+            chineseChartTimestamp(date, "\n") ??
+            dateUtil.dateFormat(date, DATE_FORMATS.STANDARD_DATE_TIME).replace(", ", ",\n")
+          );
         }),
         fontSize: 11,
         lineHeight: 14,
@@ -181,7 +191,7 @@ function getWorkloadXRangeOptions(historyRecords: HistoryRecord[]): EChartsOptio
         fontSize: 12,
         formatter: (value: string) => {
           const phase = value as Phase;
-          return `{${phase}|${_getPhaseText(phase)}}`;
+          return `{${phase}|${uiText(_getPhaseText(phase))}}`;
         },
         rich: filteredCategories.reduce(
           (acc, phase) => {

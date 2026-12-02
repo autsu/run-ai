@@ -31,6 +31,7 @@
 </template>
 
 <script setup lang="ts">
+import { uiText } from "@/i18n/locale";
 import { computed } from "vue";
 import { RunaiBtn } from "@/components/common/runai-btn";
 import { RunaiGeneralSearch } from "@/components/common/runai-general-search";
@@ -51,7 +52,7 @@ const toggleIcon = computed(() =>
   props.allExpanded ? "ph-bold ph-arrows-in-line-vertical" : "ph-bold ph-arrows-out-line-vertical",
 );
 
-const toggleTooltip = computed(() => (props.allExpanded ? "Collapse all" : "Expand all"));
+const toggleTooltip = computed(() => uiText(props.allExpanded ? "Collapse all" : "Expand all"));
 
 function onSearch(value: string): void {
   emit("update:model-value", value);

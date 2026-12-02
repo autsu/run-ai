@@ -7,7 +7,7 @@
   <runai-expansion-item
     class="inference-server-section"
     aid="inference-server-section"
-    label="Inference server"
+    :label="uiText('Inference server')"
     :section-invalid="sectionInvalid"
     :default-opened="isSelectable"
     :disable-opening="!isSelectable"
@@ -21,9 +21,9 @@
     </template>
 
     <runai-radio-options
-      title="Set the inference server"
+      :title="uiText('Set the inference server')"
       :model-value="modelValue"
-      :options="serverOptions"
+      :options="localizedServerOptions"
       @update:model-value="onSelectionChanged"
       tooltip-width="273px"
       title-tooltip-width="273px"
@@ -32,6 +32,7 @@
 </template>
 
 <script lang="ts">
+import { uiText } from "@/i18n/locale";
 import { defineComponent, type PropType } from "vue";
 
 // Components
@@ -82,6 +83,13 @@ export default defineComponent({
     this.buildServerOptions();
   },
   computed: {
+    localizedServerOptions(): ISelectOption[] {
+      return this.serverOptions.map((option) => ({
+        ...option,
+        label: uiText(option.label),
+        toolTip: uiText(option.toolTip),
+      }));
+    },
     sectionInvalid(): boolean {
       return false;
     },
@@ -97,6 +105,7 @@ export default defineComponent({
     },
   },
   methods: {
+    uiText,
     buildServerOptions(): void {
       const options: Array<ISelectOption> = [];
       const isNimSupported =

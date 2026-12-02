@@ -19,7 +19,7 @@
       <runai-select
         aid="workload-details-spec-select"
         :model-value="selectedSpec"
-        :options="specOptions"
+        :options="specOptions.map((option) => ({ ...option, label: uiText(option.label) }))"
         emit-value
         dense
         hide-bottom-space
@@ -56,6 +56,7 @@
 </template>
 
 <script setup lang="ts">
+import { uiText } from "@/i18n/locale";
 import type { IDetailsPanelSectionDef } from "@/models/details-panel.model";
 import type {
   IGeneralSectionData,
