@@ -59,7 +59,7 @@ func (a *configMapsDBAccessor) ListConfigMaps(ctx context.Context, filter *model
 	record := models.NewConfigMap(filter)
 	dbErr := api.NewError(http.StatusServiceUnavailable, record.ErrorMessage("list"), nil)
 
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	query, err := filter.Apply(ctx, db.Model(record), options.IncludeAncestors, options.IncludeDescendants)
 	if err != nil {
@@ -86,7 +86,7 @@ func (a *configMapsDBAccessor) CreateConfigMap(ctx context.Context, configMap *m
 
 	dbErr := api.NewError(http.StatusServiceUnavailable, configMap.ErrorMessage("insert"), nil)
 
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	// FirstOrCreate will return the first record that matches the condition or create a new record if no records match
 	if _, err := db.FirstOrCreate(configMap, configMap); err != nil {
@@ -109,7 +109,7 @@ func (a *configMapsDBAccessor) DeleteConfigMap(ctx context.Context, filters *mod
 	record := models.NewConfigMap(filters)
 	dbErr := api.NewError(http.StatusServiceUnavailable, record.ErrorMessage("delete"), nil)
 
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	if _, err := db.Where(filters).Delete(record); err != nil {
 		dbErr = dbErr.WithDetails(err)
@@ -125,7 +125,7 @@ func (a *configMapsDBAccessor) ApplyConfigMaps(ctx context.Context, filters *mod
 	record := models.NewConfigMap(filters)
 	dbErr := api.NewError(http.StatusServiceUnavailable, record.ErrorMessage("apply"), nil)
 
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	tx := db.Begin()
 	committed := false

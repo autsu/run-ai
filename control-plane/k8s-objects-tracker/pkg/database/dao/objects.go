@@ -26,7 +26,7 @@ func ListObjects(ctx context.Context, filter *models.ObjectFilters) ([]*models.O
 	record := models.Object{}
 	dbErr := api.NewError(http.StatusServiceUnavailable, record.ErrorMessage("list"), nil)
 
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	objects := make([]*models.Object, 0)
 	if err := db.Model(record).Where(filter).Find(&objects); err != nil {
@@ -40,7 +40,7 @@ func ListStorageClassWithOptionalConfig(ctx context.Context, filter *models.Obje
 	record := models.Object{}
 	dbErr := api.NewError(http.StatusServiceUnavailable, record.ErrorMessage("list"), nil)
 
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	filter.Type = models.ObjectTypeStorageClass
 
@@ -75,7 +75,7 @@ func ListStorageClassWithOptionalConfig(ctx context.Context, filter *models.Obje
 // DeviceClass and StorageClass flows that have no per-row downstream work.
 func UpsertObject(ctx context.Context, obj *models.Object) (bool, *api.Error) {
 	dbErr := api.NewError(http.StatusServiceUnavailable, obj.ErrorMessage("upsert"), nil)
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	existing := &models.Object{ObjectFilters: obj.ObjectFilters}
 	err := db.Model(existing).Where(existing).First(existing)
@@ -108,7 +108,7 @@ func UpsertObjects(ctx context.Context, filter *models.ObjectFilters, objects []
 	}
 	filterRecord := models.NewObject(filter)
 	dbErr := api.NewError(http.StatusServiceUnavailable, filterRecord.ErrorMessage("upsert"), nil)
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	onConflict, err := objectsOnConflictFor(filter.Type)
 	if err != nil {
@@ -167,7 +167,7 @@ func Delete(ctx context.Context, filters *models.ObjectFilters) *api.Error {
 	record := models.NewObject(filters)
 	dbErr := api.NewError(http.StatusServiceUnavailable, record.ErrorMessage("delete"), nil)
 
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	if _, err := db.Where(filters).Delete(record); err != nil {
 		return dbErr.WithDetails(err)
@@ -203,7 +203,7 @@ func DeleteObjectsNotInCluster(ctx context.Context, filter *models.ObjectFilters
 	filterRecord := models.NewObject(filter)
 	dbErr := api.NewError(http.StatusServiceUnavailable, filterRecord.ErrorMessage("delete"), nil)
 
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	tx := db.Model(filterRecord).Where(filter)
 	if len(objects) > 0 {
@@ -244,7 +244,7 @@ func DeleteObjectsNotInScopedKeys(ctx context.Context, filter *models.ObjectFilt
 	filterRecord := models.NewObject(filter)
 	dbErr := api.NewError(http.StatusServiceUnavailable, filterRecord.ErrorMessage("delete"), nil)
 
-	tx := runaidb.DB().WithContext(ctx).Begin()
+	tx := runaidb.DBForContext(ctx).WithContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 

@@ -211,7 +211,7 @@ func (ps *PvcsService) SyncPvcs(ctx context.Context, clusterId string, scopeType
 		},
 	}
 
-	tx := runaidb.DB().Begin()
+	tx := runaidb.DBForContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 

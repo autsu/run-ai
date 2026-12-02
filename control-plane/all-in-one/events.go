@@ -11,6 +11,7 @@ import (
 
 	authpubsub "github.com/dsx-ai-factory/run-ai/control-plane/authorization/pkg/pubsub"
 	clusterasync "github.com/dsx-ai-factory/run-ai/control-plane/cluster-service/pkg/services/async"
+	tracker "github.com/dsx-ai-factory/run-ai/control-plane/k8s-objects-tracker/pkg/services"
 	orgpubsub "github.com/dsx-ai-factory/run-ai/control-plane/org-unit-service/pkg/pubsub"
 	orgservices "github.com/dsx-ai-factory/run-ai/control-plane/org-unit-service/pkg/services"
 	policies "github.com/dsx-ai-factory/run-ai/control-plane/policy-service/pkg/services"
@@ -21,7 +22,7 @@ import (
 	"github.com/dsx-ai-factory/run-ai/runai-common-packages/runaipubsub"
 )
 
-func registerEvents(workloadService, managerService serviceRuntime, org organizationService, cluster clusterService, auth authorizationService, policy serviceRuntime, identity identityService) {
+func registerEvents(workloadService, managerService serviceRuntime, org organizationService, cluster clusterService, auth authorizationService, policy serviceRuntime, identity identityService, objectsTracker serviceRuntime) {
 	subscribe(auth.runtime, authpubsub.ClusterPendingDeleteHandler())
 	runaipubsub.SubscribeAsync(func(ctx context.Context, event *events.AssetModified) error {
 		return errors.Join(
@@ -54,6 +55,7 @@ func registerEvents(workloadService, managerService serviceRuntime, org organiza
 		return errors.Join(
 			manager.HandleProjectDeletedEvent(managerService.context(ctx), event),
 			deleteAccessRulesForProject(auth.runtime.context(ctx), event),
+			tracker.HandleProjectDeletedEvent(objectsTracker.context(ctx), event),
 		)
 	})
 	runaipubsub.SubscribeAsync(func(ctx context.Context, event *events.TenantDelete) error {
@@ -64,6 +66,7 @@ func registerEvents(workloadService, managerService serviceRuntime, org organiza
 			clusterTenantDelete.TenantDeleteSubscribeHandler(cluster.runtime.context(ctx), event),
 			deleteAccessRulesForTenant(auth.runtime.context(ctx), event),
 			policies.HandleTenantDeleteRequest(policy.context(ctx), event),
+			tracker.HandleTenantDeleteEvent(objectsTracker.context(ctx), event),
 		)
 	})
 	runaipubsub.SubscribeAsync(func(ctx context.Context, event *events.ClusterDelete) error {
@@ -75,6 +78,7 @@ func registerEvents(workloadService, managerService serviceRuntime, org organiza
 			deleteAccessRulesForCluster(auth.runtime.context(ctx), event),
 			policies.HandleClusterDeleteRequest(policy.context(ctx), event),
 			identity.handleClusterDelete(ctx, event),
+			tracker.HandleClusterDeleteEvent(objectsTracker.context(ctx), event),
 		)
 	})
 }

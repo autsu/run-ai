@@ -86,7 +86,9 @@ func publicAPI(p string) bool {
 		"/api/v1/access-keys", "/api/v1/administration/access-keys", "/api/v1/logout",
 		"/api/v1/logo", "/api/v1/notifications/settings", "/api/v1/system-notification", "/api/v1/ui-workloads/settings",
 		"/api/v1/ui-appearance/settings", "/api/v1/branding/settings",
-		"/v1/k8s/clusters",
+		"/api/v1/secrets", "/api/v1/config-maps", "/api/v1/pvcs", "/api/v2/pvcs",
+		"/api/v1/storage-class", "/api/v2/storage-class", "/api/v1/device-classes", "/api/v1/resource-claim-templates",
+		"/v1/k8s/clusters", "/v1/k8s/setting",
 	} {
 		if p == prefix || strings.HasPrefix(p, prefix+"/") {
 			return true

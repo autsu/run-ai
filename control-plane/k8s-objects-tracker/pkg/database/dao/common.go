@@ -43,7 +43,7 @@ type clueterer interface {
 func deleteEntitiesByScope(ctx context.Context, scopeType authorizationClient.ScopeType, tenantId int32, targetId string, scoper scoper) *api.Error {
 	dbErr := api.NewError(http.StatusServiceUnavailable, "Failed to delete project entities", nil)
 
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	rows, err := db.Table(scoper.TableName()).
 		Where(fmt.Sprintf("%s = ?", scoper.TenantIdColumn()), tenantId).
@@ -68,7 +68,7 @@ func deleteEntitiesByScope(ctx context.Context, scopeType authorizationClient.Sc
 func deleteClusterEntities(ctx context.Context, tenantId int32, clusterId string, clusterer clueterer) *api.Error {
 	dbErr := api.NewError(http.StatusServiceUnavailable, "Failed to delete cluster entities", nil)
 
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	_, err := db.Table(clusterer.TableName()).
 		Where(fmt.Sprintf("%s = ?", clusterer.TenantIdColumn()), tenantId).
@@ -88,7 +88,7 @@ func deleteClusterEntities(ctx context.Context, tenantId int32, clusterId string
 // deleteTenantEntities deletes all rows that has the target tenant id
 func deleteTenantEntities(ctx context.Context, tenantId int32, scoper scoper) *api.Error {
 	dbErr := api.NewError(http.StatusServiceUnavailable, "Failed to delete tenant entities", nil)
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	_, err := db.Table(scoper.TableName()).
 		Where(fmt.Sprintf("%s = ?", scoper.TenantIdColumn()), tenantId).

@@ -61,7 +61,7 @@ func ListPvcs(ctx context.Context, filter *models.PvcFilters, options *models.Li
 	record := models.NewPvc(filter)
 	dbErr := api.NewError(http.StatusServiceUnavailable, record.ErrorMessage("list"), nil)
 
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	query, err := filter.Apply(ctx, db.Model(record), options.IncludeAncestors, options.IncludeDescendants)
 	if err != nil {
@@ -84,7 +84,7 @@ func ListPvcs(ctx context.Context, filter *models.PvcFilters, options *models.Li
 func CreatePvc(ctx context.Context, pvc *models.Pvc) (*models.Pvc, *bool, *api.Error) {
 	dbErr := api.NewError(http.StatusServiceUnavailable, pvc.ErrorMessage("insert"), nil)
 
-	db := runaidb.DB()
+	db := runaidb.DBForContext(ctx)
 
 	isNewPvc, err := upsertPvc(db, pvc)
 
@@ -102,7 +102,7 @@ func DeletePvc(ctx context.Context, filters *models.PvcFilters) *api.Error {
 	record := models.NewPvc(filters)
 	dbErr := api.NewError(http.StatusServiceUnavailable, record.ErrorMessage("delete"), nil)
 
-	db := runaidb.DB()
+	db := runaidb.DBForContext(ctx)
 
 	if _, err := db.
 		Where(filters).
@@ -122,7 +122,7 @@ func ApplyPvcs(ctx context.Context, filters *models.PvcFilters, pvcs []api.Pvc) 
 	record := models.NewPvc(filters)
 	dbErr := api.NewError(http.StatusServiceUnavailable, record.ErrorMessage("apply"), nil)
 
-	db := runaidb.DB()
+	db := runaidb.DBForContext(ctx)
 
 	tx := db.Begin()
 	committed := false
@@ -188,7 +188,7 @@ func DeletePvcsNotInCluster(ctx context.Context, filters *models.PvcFilters, pvc
 	record := models.NewPvc(filters)
 	dbErr := api.NewError(http.StatusServiceUnavailable, record.ErrorMessage("delete"), nil)
 
-	db := runaidb.DB()
+	db := runaidb.DBForContext(ctx)
 
 	tenantId, err := common.TenantIdFromContext(ctx)
 	if err != nil {

@@ -29,7 +29,7 @@ func ListStorageClassConfigurations(ctx context.Context, filterBy []queryapi.Fil
 	limit int32, permittedScopes *openapi.PermittedScopes) ([]models.StorageClassConfiguration, *api.Error) {
 	storageClassConfigurations := &[]models.StorageClassConfiguration{}
 
-	query := runaidb.DB().WithContext(ctx).Model(&models.StorageClassConfiguration{})
+	query := runaidb.DBForContext(ctx).WithContext(ctx).Model(&models.StorageClassConfiguration{})
 	query = query.WithEnricher(querydbenrich.Filters(filterBy))
 
 	if permittedScopes != nil {
@@ -61,7 +61,7 @@ func GetStorageClassConfigurationById(ctx context.Context, id string, tenantId i
 	record := &models.StorageClassConfiguration{}
 	dbErr := api.NewError(http.StatusServiceUnavailable, record.ErrorMessage("get"), nil)
 
-	db := runaidb.DB()
+	db := runaidb.DBForContext(ctx)
 
 	uuidVal, err := uuid.Parse(id)
 	if err != nil {
@@ -97,7 +97,7 @@ func GetStorageClassConfigurationByName(ctx context.Context, clusterId string, n
 		Name:      convutils.Ref(name),
 	}
 
-	db := runaidb.DB()
+	db := runaidb.DBForContext(ctx)
 
 	if err := db.Model(&record).Where(&filter).First(record); err != nil {
 		dbErr = dbErr.WithDetails(err)
@@ -112,7 +112,7 @@ func GetStorageClassConfigurationByName(ctx context.Context, clusterId string, n
 func CreateStorageClassConfiguration(ctx context.Context, storageClassConfiguration *models.StorageClassConfiguration) (*models.StorageClassConfiguration, *api.Error) {
 	dbErr := api.NewError(http.StatusServiceUnavailable, storageClassConfiguration.ErrorMessage("create"), nil)
 
-	db := runaidb.DB()
+	db := runaidb.DBForContext(ctx)
 
 	if _, err := db.Create(storageClassConfiguration); err != nil {
 		dbErr = dbErr.WithDetails(err)
@@ -127,7 +127,7 @@ func CreateStorageClassConfiguration(ctx context.Context, storageClassConfigurat
 func DeleteStorageClassConfiguration(ctx context.Context, id string, tenantId int32) *api.Error {
 	dbErr := api.NewError(http.StatusServiceUnavailable, "Failed to delete storage class configuration", nil)
 
-	db := runaidb.DB()
+	db := runaidb.DBForContext(ctx)
 
 	uuidVal, err := uuid.Parse(id)
 	if err != nil {
@@ -173,7 +173,7 @@ func DeleteTenantStorageClasses(ctx context.Context, tenantId int32) *api.Error 
 func UpdateStorageClassConfiguration(ctx context.Context, id string, storageClassConfiguration *models.StorageClassConfiguration, tenantId int32) (*models.StorageClassConfiguration, *api.Error) {
 	dbErr := api.NewError(http.StatusServiceUnavailable, storageClassConfiguration.ErrorMessage("update"), nil)
 
-	db := runaidb.DB()
+	db := runaidb.DBForContext(ctx)
 
 	uuidVal, err := uuid.Parse(id)
 	if err != nil {

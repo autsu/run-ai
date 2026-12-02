@@ -302,7 +302,10 @@ func NewCachedClient(ctx context.Context, writerClient client.Client,
 
 func supportedTypes() []SupportedType {
 	if config.Config().UseNamespaceProjectLabels {
-		return []SupportedType{NodeType, PodType, WorkloadRunnerType, ExternalWorkloadType, ServiceType, ConfigMapType}
+		return []SupportedType{
+			NodeType, PodType, WorkloadRunnerType, ExternalWorkloadType, ServiceType,
+			PersistentVolumeClaimType, SecretType, ConfigMapType, StorageClassType, DeviceClassType, ResourceClaimTemplateType,
+		}
 	}
 	return append([]SupportedType{}, AllSupportedTypes...)
 }

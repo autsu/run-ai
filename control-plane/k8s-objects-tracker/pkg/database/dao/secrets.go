@@ -38,7 +38,7 @@ func ListSecrets(ctx context.Context, filter *models.SecretFilters, options *mod
 	record := models.NewSecret(filter)
 	dbErr := api.NewError(http.StatusServiceUnavailable, record.ErrorMessage("list"), nil)
 
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	query, err := filter.Apply(ctx, db.Model(record), options.IncludeAncestors, options.IncludeDescendants)
 	if err != nil {
@@ -63,7 +63,7 @@ func ListSecrets(ctx context.Context, filter *models.SecretFilters, options *mod
 func CreateSecret(ctx context.Context, secret *models.Secret) (*models.Secret, *api.Error) {
 	dbErr := api.NewError(http.StatusServiceUnavailable, secret.ErrorMessage("insert"), nil)
 
-	db := runaidb.DB()
+	db := runaidb.DBForContext(ctx)
 
 	if err := upsertSecret(db, secret); err != nil {
 		dbErr = dbErr.WithDetails(err)
@@ -94,7 +94,7 @@ func DeleteSecret(ctx context.Context, filters *models.SecretFilters) *api.Error
 	record := models.NewSecret(filters)
 	dbErr := api.NewError(http.StatusServiceUnavailable, record.ErrorMessage("delete"), nil)
 
-	db := runaidb.DB()
+	db := runaidb.DBForContext(ctx)
 
 	if _, err := db.
 		Where(filters).
@@ -112,7 +112,7 @@ func ApplySecrets(ctx context.Context, filters *models.SecretFilters, secrets []
 	record := models.NewSecret(filters)
 	dbErr := api.NewError(http.StatusServiceUnavailable, record.ErrorMessage("apply"), nil)
 
-	db := runaidb.DB()
+	db := runaidb.DBForContext(ctx)
 
 	tx := db.Begin()
 	committed := false
@@ -194,7 +194,7 @@ func DeleteSecretsNotInCluster(ctx context.Context, filters *models.SecretFilter
 	record := models.NewSecret(filters)
 	dbErr := api.NewError(http.StatusServiceUnavailable, record.ErrorMessage("delete"), nil)
 
-	db := runaidb.DB()
+	db := runaidb.DBForContext(ctx)
 
 	tenantId, err := common.TenantIdFromContext(ctx)
 	if err != nil {

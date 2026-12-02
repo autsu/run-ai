@@ -175,6 +175,9 @@ func run(ctx context.Context) (runErr error) {
 	if err := connectLocalClients(address, identityEnabled); err != nil {
 		return err
 	}
+	if err := connectK8sObjectsTrackerClients(address); err != nil {
+		return fmt.Errorf("configure Kubernetes objects tracker clients: %w", err)
+	}
 	managerstartup.InitializeClients()
 	workloadstartup.InitializeClients()
 	authclient.Init(&authclient.Config{Url: address})
@@ -196,6 +199,12 @@ func run(ctx context.Context) (runErr error) {
 	}
 	defer func() { runErr = errors.Join(runErr, legacyDB.Close()) }()
 	legacyRouter, legacyService := legacystartup.CreateRouter(globalconfig.Get[*legacyconfig.ServicesConfig](), legacyDB)
+	trackerDB, err := openK8sObjectsTrackerDB(base)
+	if err != nil {
+		return err
+	}
+	defer func() { runErr = errors.Join(runErr, trackerDB.Close()) }()
+	trackerRuntime := serviceRuntime{db: trackerDB}
 	legacyBackend := legacySettingsBackend{service: legacyService}
 	workloadService := newServiceRuntime(workloadDB, legacyBackend)
 	managerService := newServiceRuntime(managerDB, nil)
@@ -278,7 +287,7 @@ func run(ctx context.Context) (runErr error) {
 	}
 	policy := newPolicyService(ctx, serviceRuntime{db: policyDB})
 	tenant := newTenantService(serviceRuntime{db: tenantDB})
-	registerEvents(workloadService, managerService, org, clusters, auth, policy.runtime, identity)
+	registerEvents(workloadService, managerService, org, clusters, auth, policy.runtime, identity, trackerRuntime)
 
 	assets, err := frontendAssets()
 	if err != nil {
@@ -300,6 +309,7 @@ func run(ctx context.Context) (runErr error) {
 			tenant.router,
 			bff,
 			workloadrouter.CreateHelperRouter(),
+			newK8sObjectsTracker(trackerRuntime),
 		},
 		frontend: frontend,
 	}

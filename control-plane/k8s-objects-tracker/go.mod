@@ -204,3 +204,5 @@ replace github.com/dsx-ai-factory/run-ai/control-plane/org-unit-service/pkg/clie
 replace github.com/dsx-ai-factory/run-ai/control-plane/workloads/pkg/client => ../../control-plane/workloads/pkg/client
 
 replace github.com/dsx-ai-factory/run-ai/runai-cluster/common/cluster-capabilities => ../../runai-cluster/common/cluster-capabilities
+
+replace github.com/dsx-ai-factory/run-ai/runai-common-packages/runaidb => ../../runai-common-packages/runaidb

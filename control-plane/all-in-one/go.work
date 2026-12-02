@@ -7,6 +7,7 @@ use (
 	../cluster-service
 	../gateway-hub
 	../identity-manager
+	../k8s-objects-tracker
 	../org-unit-service
 	../policy-service
 	../temp-backend-settings
@@ -34,6 +35,18 @@ replace github.com/dsx-ai-factory/run-ai/control-plane/temp-backend-settings/pkg
 replace github.com/dsx-ai-factory/run-ai/control-plane/tenants-manager/pkg/client => ../tenants-manager/pkg/client
 
 replace github.com/dsx-ai-factory/run-ai/runai-application-packages/client-utils => ../../runai-application-packages/client-utils
+
+replace github.com/dsx-ai-factory/run-ai/runai-application-packages/convutils => ../../runai-application-packages/convutils
+
+replace github.com/dsx-ai-factory/run-ai/runai-application-packages/datastructs => ../../runai-application-packages/datastructs
+
+replace github.com/dsx-ai-factory/run-ai/runai-application-packages/patching => ../../runai-application-packages/patching
+
+replace github.com/dsx-ai-factory/run-ai/runai-application-packages/queryapi => ../../runai-application-packages/queryapi
+
+replace github.com/dsx-ai-factory/run-ai/runai-application-packages/testutils => ../../runai-application-packages/testutils
+
+replace github.com/dsx-ai-factory/run-ai/runai-application-packages/validation => ../../runai-application-packages/validation
 
 replace github.com/dsx-ai-factory/run-ai/runai-common-packages/fips => ../../runai-common-packages/fips
 

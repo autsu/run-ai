@@ -28,7 +28,7 @@ func ListResourceIssues(ctx context.Context, filter *models.ResourceIssueFilters
 	record := models.NewResourceIssue(filter)
 	dbErr := api.NewError(http.StatusServiceUnavailable, record.ErrorMessage("list"), nil)
 
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	issues := &[]models.ResourceIssue{}
 
@@ -46,7 +46,7 @@ func ListResourceIssuesByIds(ctx context.Context, ids []string) ([]models.Resour
 	record := models.NewResourceIssue(&models.ResourceIssueFilters{})
 	dbErr := api.NewError(http.StatusServiceUnavailable, record.ErrorMessage("list"), nil)
 
-	db := runaidb.DB().WithContext(ctx)
+	db := runaidb.DBForContext(ctx).WithContext(ctx)
 
 	issues := []models.ResourceIssue{}
 
@@ -61,7 +61,7 @@ func ListResourceIssuesByIds(ctx context.Context, ids []string) ([]models.Resour
 }
 
 func UpdateResourceIssues(ctx context.Context, tenantId int32, clusterId string, resourceId string, issues []models.ResourceIssue) (*IssuesChanges, *api.Error) {
-	tx := runaidb.DB().Begin()
+	tx := runaidb.DBForContext(ctx).Begin()
 	committed := false
 	defer orm.FinalizeTransaction(tx, &committed)
 
